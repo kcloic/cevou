@@ -1,0 +1,116 @@
+# cv-outil
+
+Un CV adapté à chaque offre, sans coder et 100 % en local.
+
+On saisit **une fois** tout ce qui peut figurer sur le CV (formations, projets, expériences avec leurs puces).
+Pour chaque offre, une **version** choisit ce qui figure, dans quel ordre, avec quelles puces.
+Le rendu passe par [Typst](https://typst.app), embarqué dans l'outil : PDF propres et lisibles par les ATS,
+une page, rien à installer, aucune donnée envoyée sur le réseau.
+
+> État : le cœur et la ligne de commande fonctionnent. L'application de bureau (formulaires, aperçu en direct)
+> est la prochaine étape, voir [Feuille de route](#feuille-de-route).
+
+## Essayer
+
+Prérequis : Rust (`cargo`).
+
+```bash
+cargo run -q -p cv-outil -- pdf example/profile.json                       # toutes les versions, tous les modèles -> pdf/
+cargo run -q -p cv-outil -- score example/profile.json backend offre.txt   # compétences de l'offre présentes / absentes
+cargo run -q -p cv-outil -- suggest example/profile.json offre.txt acme    # ajoute une version adaptée à l'offre
+```
+
+Pour votre propre CV : copier `example/profile.json` ailleurs (il contient vos données personnelles,
+ne le commitez pas dans ce dépôt) et le modifier.
+
+## Le profil (`profile.json`)
+
+Le profil est un [JSON Resume](https://jsonresume.org/schema) standard : un fichier exporté d'un autre
+outil se charge tel quel, et nos ajouts sont ignorés par les autres outils. Les champs et sections non
+affichés (awards, publications…) sont conservés quand l'outil réécrit le fichier.
+
+| Clé | Utilisé pour |
+| --- | --- |
+| `basics` | `name` (le dernier mot est le nom de famille), `label`, `email`, `phone`, `url`, `image` (photo, chemin relatif au profil), `location.city`, `profiles` (`network`, `url`) |
+| `education` | `studyType` + `area` (titre), `institution`, dates |
+| `projects` | `name`, `description`, `highlights` (puces), dates |
+| `work` | `position` (titre), `name` + `location` (lieu), `highlights`, dates |
+| `skills` (`name`, `keywords`), `languages` (`language`, `fluency`) | Affichés tels quels |
+| `cvOutil` | Nos ajouts : `format`, `summaries` (résumés, `id` + `text`), `versions` |
+
+- Chaque entrée de `education`, `projects` et `work` a un `id` (généré s'il manque : `project-1`…).
+- Dates : `startDate` / `endDate` au format `2025`, `2025-04` ou `2025-04-01` ; sans `endDate` :
+  « aujourd'hui ».
+- Sans `cvOutil`, `basics.summary` devient le résumé `summary` et une version `default` est créée.
+- `cv-outil schema` donne le JSON Schema (`schema/profile.schema.json`) pour l'autocomplétion des éditeurs.
+
+Une version :
+
+```json
+{
+  "id": "acme",
+  "base": "default",
+  "notes": "Stage backend chez Acme, réf 4521",
+  "summary": "backend",
+  "projects": [{ "id": "biblio" }, { "id": "meteo", "bullets": [1, 3] }],
+  "photo": false
+}
+```
+
+- `base` : un champ absent est repris de cette version. Une liste réécrite remplace celle de la base.
+- `education`, `projects`, `work` : entrées retenues, dans l'ordre ; `"bullets": [1, 3]` : seulement
+  les puces 1 et 3 (numérotées à partir de 1) ; toutes si absent.
+- Dans les textes, un seul balisage : `[texte](https://lien)`. Tout le reste est affiché tel quel.
+
+## Modèles
+
+| Modèle | Style | Quand l'utiliser |
+| --- | --- | --- |
+| `classic` | Une colonne, sobre, sans photo | Portails RH / ATS |
+| `minimal` | En-tête photo + nom, deux colonnes | Envoi direct à un recruteur |
+
+Un modèle est un fichier Typst de `templates/` qui lit `/cv.json` (la version déjà appliquée) et ne contient
+aucun contenu. Pour en ajouter un : créer le fichier et l'ajouter à `TEMPLATES` dans `core/src/render/mod.rs`.
+
+## Analyse ATS
+
+Comparaison par mots-clés et synonymes, comme un ATS simple : `referentiel/mots-cles.txt` (manuel, un concept
+et ses variantes par ligne) + `referentiel/mots-cles-wikidata.txt` (synonymes fr/en générés depuis Wikidata,
+CC0, par `./referentiel/wikidata.sh`, seul accès réseau, ponctuel).
+Limites : pas de compréhension du sens ; une compétence absente du référentiel est ignorée ;
+les URL des liens `[texte](url)` comptent dans le texte analysé.
+
+## Organisation
+
+| Dossier | Rôle |
+| --- | --- |
+| `core/` | Bibliothèque : profil, versions et validation (`profile/`), rendu Typst embarqué (`render/`), ATS (`ats/`), erreurs (`error.rs`) |
+| `cli/` | Ligne de commande |
+| `templates/` | Mises en page Typst (`common.typ` : lecture des données, liens) |
+| `referentiel/` | Compétences et synonymes pour l'ATS |
+| `example/` | Profil fictif, sert aussi aux tests |
+| `assets/fonts/` | Lato (licence OFL), intégrée au binaire |
+
+`cargo test` vérifie entre autres que chaque version de l'exemple tient sur 1 page dans chaque modèle.
+Au chargement, un profil est entièrement validé : identifiants uniques et sans caractère spécial,
+chaque version se génère sans erreur.
+
+## Feuille de route
+
+Décisions prises :
+
+1. **Cœur Rust + CLI** : fait.
+2. **Application de bureau** Tauri 2 + Svelte 5 (TypeScript) sur le même cœur : formulaires du profil,
+   versions (cocher, réordonner, choisir les puces), aperçu en direct (SVG), export PDF, alerte si plus d'une page.
+   Données dans un seul fichier local.
+3. **Écran ATS** en deux colonnes : offre collée avec compétences surlignées (présentes / absentes), score,
+   et pour chaque manquante « je l'ai » (où l'ajouter) ou « je ne l'ai pas ».
+4. **Matching par le sens** : embeddings locaux (petit modèle multilingue) pour classer projets et puces
+   par proximité avec l'offre, en plus des mots-clés. Contrôle de la lecture du PDF façon ATS
+   (ordre du texte, rubriques, coordonnées).
+5. **Aligner le vocabulaire sans IA générative** : proposer le terme exact de l'offre quand une puce
+   utilise un synonyme du référentiel.
+6. **Reformulation par IA locale (Ollama), en option et en dernier** : uniquement des puces existantes,
+   jamais de compétence inventée, avant/après à accepter ou refuser.
+7. **Installeurs** (Windows, macOS, Linux) générés par la CI. Sans signature de code, les systèmes affichent
+   un avertissement « éditeur inconnu ».
