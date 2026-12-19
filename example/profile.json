@@ -1,0 +1,241 @@
+{
+  "$schema": "../schema/profile.schema.json",
+  "basics": {
+    "name": "Camille MARTIN",
+    "label": "Étudiante en Master Informatique - Génie logiciel",
+    "email": "camille.martin@exemple.fr",
+    "phone": "06 00 00 00 00",
+    "location": {
+      "city": "Lyon (69)"
+    },
+    "profiles": [
+      {
+        "network": "LinkedIn",
+        "url": "https://www.linkedin.com/in/exemple"
+      },
+      {
+        "network": "GitHub",
+        "url": "https://github.com/exemple"
+      }
+    ]
+  },
+  "education": [
+    {
+      "id": "master",
+      "studyType": "Master",
+      "area": "Informatique - Génie logiciel",
+      "institution": "Université de Lyon",
+      "startDate": "2025"
+    },
+    {
+      "id": "licence",
+      "studyType": "Licence",
+      "area": "Informatique",
+      "institution": "Université de Lyon",
+      "startDate": "2022",
+      "endDate": "2025"
+    },
+    {
+      "id": "bac",
+      "area": "Baccalauréat général, spécialités Mathématiques et NSI",
+      "institution": "Lycée Ampère, Lyon",
+      "endDate": "2022"
+    }
+  ],
+  "projects": [
+    {
+      "id": "biblio",
+      "name": "Biblio+ - gestion de prêts pour une médiathèque",
+      "description": "Projet universitaire en équipe · Java, Spring Boot, React",
+      "highlights": [
+        "API REST Spring Boot sécurisée par JWT, base PostgreSQL migrée avec Flyway",
+        "Interface React consommant l'API, documentée avec OpenAPI",
+        "Déploiement Docker Compose et pipeline GitLab CI (tests, build, image)"
+      ],
+      "endDate": "2026"
+    },
+    {
+      "id": "meteo",
+      "name": "Station météo connectée",
+      "description": "Projet personnel · Python, Raspberry Pi · code : [github.com/exemple/meteo](https://github.com/exemple/meteo)",
+      "highlights": [
+        "Collecte de mesures par capteurs et stockage dans une base SQLite",
+        "Tableau de bord web avec graphiques en temps réel (WebSocket)",
+        "Tests unitaires avec pytest et intégration continue"
+      ],
+      "endDate": "2025"
+    },
+    {
+      "id": "compilo",
+      "name": "Mini-compilateur pour un langage pédagogique",
+      "description": "Projet universitaire · C++",
+      "highlights": [
+        "Analyseurs lexical et syntaxique, arbre syntaxique abstrait",
+        "Génération de code pour une machine à pile",
+        "Suite de tests de non-régression"
+      ],
+      "endDate": "2025"
+    },
+    {
+      "id": "bdd",
+      "name": "Base de données de réservation de salles",
+      "description": "Projet universitaire · SQL / PL-SQL",
+      "highlights": [
+        "Modélisation relationnelle, procédures stockées et déclencheurs",
+        "Optimisation de requêtes par index"
+      ],
+      "endDate": "2024"
+    }
+  ],
+  "work": [
+    {
+      "id": "stage",
+      "name": "Entreprise Exemple",
+      "location": "Lyon",
+      "position": "Stagiaire développeuse - outil interne de suivi de tickets",
+      "highlights": [
+        "Ajout de fonctionnalités à une application Java existante",
+        "Écriture de tests unitaires et revue de code en équipe"
+      ],
+      "startDate": "2025-04",
+      "endDate": "2025-06"
+    },
+    {
+      "id": "job",
+      "name": "Commerce de proximité",
+      "location": "Lyon",
+      "position": "Employée polyvalente (job étudiant)",
+      "highlights": [
+        "Activité salariée menée en parallèle des études"
+      ],
+      "startDate": "2023"
+    }
+  ],
+  "skills": [
+    {
+      "name": "Langages",
+      "keywords": [
+        "Java",
+        "Python",
+        "C++",
+        "TypeScript",
+        "SQL"
+      ]
+    },
+    {
+      "name": "Bases de données",
+      "keywords": [
+        "PostgreSQL",
+        "SQLite",
+        "Oracle"
+      ]
+    },
+    {
+      "name": "Outils & environnements",
+      "keywords": [
+        "Git",
+        "GitLab CI/CD",
+        "Docker",
+        "Linux"
+      ]
+    },
+    {
+      "name": "Conception & qualité",
+      "keywords": [
+        "UML",
+        "Tests unitaires",
+        "Revue de code"
+      ]
+    },
+    {
+      "name": "Divers",
+      "keywords": [
+        "Permis B"
+      ]
+    }
+  ],
+  "languages": [
+    {
+      "language": "Français",
+      "fluency": "langue maternelle"
+    },
+    {
+      "language": "Anglais",
+      "fluency": "niveau B2"
+    }
+  ],
+  "cvOutil": {
+    "format": 1,
+    "summaries": [
+      {
+        "id": "generale",
+        "text": "Étudiante en deuxième année de Master Informatique, orientée génie logiciel. J'aime concevoir des applications structurées, testées et maintenables. Je recherche un stage de fin d'études de six mois en développement logiciel."
+      },
+      {
+        "id": "backend",
+        "text": "Étudiante en Master Informatique, à l'aise avec Java / Spring Boot et les bonnes pratiques de qualité logicielle. Je recherche un stage de fin d'études de six mois en développement backend."
+      }
+    ],
+    "versions": [
+      {
+        "id": "default",
+        "notes": "Version générique, pour les candidatures spontanées.",
+        "summary": "generale",
+        "education": [
+          {
+            "id": "master"
+          },
+          {
+            "id": "licence"
+          },
+          {
+            "id": "bac"
+          }
+        ],
+        "projects": [
+          {
+            "id": "biblio"
+          },
+          {
+            "id": "meteo"
+          },
+          {
+            "id": "compilo"
+          },
+          {
+            "id": "bdd"
+          }
+        ],
+        "work": [
+          {
+            "id": "stage"
+          },
+          {
+            "id": "job"
+          }
+        ]
+      },
+      {
+        "id": "backend",
+        "base": "default",
+        "notes": "Exemple de version ciblée : stage backend Java. Projets réordonnés, puces choisies.",
+        "summary": "backend",
+        "projects": [
+          {
+            "id": "biblio"
+          },
+          {
+            "id": "bdd"
+          },
+          {
+            "id": "meteo",
+            "bullets": [
+              1,
+              3
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,372 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Profile",
+  "type": "object",
+  "properties": {
+    "basics": {
+      "$ref": "#/$defs/Basics",
+      "default": {
+        "name": ""
+      }
+    },
+    "cvOutil": {
+      "$ref": "#/$defs/Extension",
+      "default": {
+        "format": 1,
+        "summaries": [],
+        "versions": []
+      }
+    },
+    "education": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Education"
+      }
+    },
+    "languages": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Language"
+      }
+    },
+    "projects": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Project"
+      }
+    },
+    "skills": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Skill"
+      }
+    },
+    "work": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Work"
+      }
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "Basics": {
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string"
+        },
+        "image": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Location"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string",
+          "default": ""
+        },
+        "phone": {
+          "type": "string"
+        },
+        "profiles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SocialProfile"
+          }
+        },
+        "summary": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "Education": {
+      "type": "object",
+      "properties": {
+        "area": {
+          "type": "string"
+        },
+        "endDate": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "institution": {
+          "type": "string",
+          "default": ""
+        },
+        "startDate": {
+          "type": "string"
+        },
+        "studyType": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "Extension": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "integer",
+          "format": "uint32",
+          "default": 1,
+          "minimum": 0
+        },
+        "summaries": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Summary"
+          }
+        },
+        "versions": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Version"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "Language": {
+      "type": "object",
+      "properties": {
+        "fluency": {
+          "type": "string",
+          "default": ""
+        },
+        "language": {
+          "type": "string",
+          "default": ""
+        }
+      },
+      "additionalProperties": true
+    },
+    "Location": {
+      "type": "object",
+      "properties": {
+        "city": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "Project": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "endDate": {
+          "type": "string"
+        },
+        "highlights": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "default": ""
+        },
+        "startDate": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "Selection": {
+      "type": "object",
+      "properties": {
+        "bullets": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0
+          }
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true,
+      "required": [
+        "id"
+      ]
+    },
+    "Skill": {
+      "type": "object",
+      "properties": {
+        "keywords": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "name": {
+          "type": "string",
+          "default": ""
+        }
+      },
+      "additionalProperties": true
+    },
+    "SocialProfile": {
+      "type": "object",
+      "properties": {
+        "network": {
+          "type": "string",
+          "default": ""
+        },
+        "url": {
+          "type": "string",
+          "default": ""
+        }
+      },
+      "additionalProperties": true
+    },
+    "Summary": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true,
+      "required": [
+        "id",
+        "text"
+      ]
+    },
+    "Version": {
+      "type": "object",
+      "properties": {
+        "base": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "education": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Selection"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "photo": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "projects": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Selection"
+          }
+        },
+        "summary": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "work": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Selection"
+          }
+        }
+      },
+      "additionalProperties": true,
+      "required": [
+        "id"
+      ]
+    },
+    "Work": {
+      "type": "object",
+      "properties": {
+        "endDate": {
+          "type": "string"
+        },
+        "highlights": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "default": ""
+        },
+        "position": {
+          "type": "string",
+          "default": ""
+        },
+        "startDate": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}
