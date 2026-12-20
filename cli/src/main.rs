@@ -2,7 +2,7 @@ use std::{fs, path::Path, process::ExitCode};
 
 use cv_core::{
     ats::{self, Found, Group, SkillCatalog},
-    profile::{self, Cv, DEFAULT_VERSION, Profile},
+    profile::{self, DEFAULT_VERSION, Profile},
     render,
 };
 
@@ -23,25 +23,9 @@ fn load(path: &str) -> Result<Profile, String> {
     Profile::from_json(&read(path)?).map_err(|e| format!("{path} : {e}"))
 }
 
-fn file_name(cv: &Cv, version: &str) -> String {
-    let mut n = format!("CV {} {}", cv.identity.first_name, cv.identity.last_name);
-    if version != DEFAULT_VERSION {
-        n += &format!(" {version}");
-    }
-    n.split(|c: char| c.is_whitespace() || "/\\:".contains(c))
-        .filter(|s| !s.is_empty())
-        .collect::<Vec<_>>()
-        .join("_")
-}
-
 fn pdf(path: &str, version: Option<&str>, out: &str, all: bool) -> Result<(), String> {
     let p = load(path)?;
-    let local_image = p
-        .basics
-        .image
-        .as_ref()
-        .filter(|f| !f.is_empty() && !f.contains("://"));
-    let photo = match local_image {
+    let photo = match p.local_photo() {
         Some(f) => {
             let f = Path::new(path).parent().unwrap_or(Path::new(".")).join(f);
             Some((
@@ -70,7 +54,7 @@ fn pdf(path: &str, version: Option<&str>, out: &str, all: bool) -> Result<(), St
             let doc = render::compile(&cv, photo, t).map_err(|e| format!("{v}/{t} : {e}"))?;
             let dir = Path::new(out).join(v).join(t);
             fs::create_dir_all(&dir).map_err(|e| format!("{} : {e}", dir.display()))?;
-            let f = dir.join(file_name(&cv, v) + ".pdf");
+            let f = dir.join(cv.file_name(v) + ".pdf");
             fs::write(&f, render::pdf(&doc)?).map_err(|e| format!("{} : {e}", f.display()))?;
             let pages = doc.pages().len();
             println!(

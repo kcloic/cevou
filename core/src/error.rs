@@ -124,7 +124,11 @@ impl fmt::Display for Error {
                 "police inconnue « {name} » : {}",
                 crate::render::FONT_NAMES.join(", ")
             ),
-            Error::InvalidPhoto(ext) => write!(f, "format de photo non pris en charge : « {ext} »"),
+            Error::InvalidPhoto(ext) => write!(
+                f,
+                "format de photo non pris en charge : « {ext} » (formats acceptés : {})",
+                crate::render::PHOTO_FORMATS.join(", ")
+            ),
             Error::Typst(m) => write!(f, "erreur de mise en page : {m}"),
             Error::Inaccessible(m) => write!(
                 f,

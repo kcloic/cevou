@@ -1,0 +1,8 @@
+.git
+.env
+.env.*
+secrets
+target
+web/node_modules
+web/dist
+web/src/wasm

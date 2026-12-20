@@ -47,6 +47,13 @@ fn joined(parts: &[&str], separator: &str) -> String {
 }
 
 impl Profile {
+    pub fn local_photo(&self) -> Option<&str> {
+        self.basics
+            .image
+            .as_deref()
+            .filter(|f| !f.is_empty() && !f.contains("://"))
+    }
+
     pub fn version(&self, id: &str) -> Result<&Version, Error> {
         self.extension
             .versions

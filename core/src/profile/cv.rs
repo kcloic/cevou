@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-use super::Settings;
+use super::{DEFAULT_VERSION, Settings};
 use crate::render;
 
 pub const DEFAULT_TEMPLATE: &str = "simple";
@@ -83,6 +83,20 @@ impl Cv {
             .unwrap_or(DEFAULT_TEMPLATE)
     }
 
+    pub fn file_name(&self, version: &str) -> String {
+        let mut n = format!(
+            "CV {} {}",
+            self.identity.first_name, self.identity.last_name
+        );
+        if version != DEFAULT_VERSION {
+            n += &format!(" {version}");
+        }
+        n.split(|c: char| c.is_whitespace() || "/\\:".contains(c))
+            .filter(|s| !s.is_empty())
+            .collect::<Vec<_>>()
+            .join("_")
+    }
+
     pub fn visible_sections(&self) -> Vec<String> {
         let defaults = render::info(self.template()).map(|i| i.settings);
         let settings = self.settings.over(&defaults.unwrap_or_default());
@@ -120,5 +134,21 @@ impl Cv {
             }
         }
         t.join("\n")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::profile::{DEFAULT_VERSION, example};
+
+    #[test]
+    fn file_name_follows_identity_and_version() {
+        let p = example();
+        let mut cv = p.cv(DEFAULT_VERSION).unwrap();
+        assert_eq!(cv.file_name(DEFAULT_VERSION), "CV_Camille_MARTIN");
+        assert_eq!(cv.file_name("backend"), "CV_Camille_MARTIN_backend");
+        cv.identity.first_name = "Jean  Paul".into();
+        cv.identity.last_name = "D/U:P\\ONT".into();
+        assert_eq!(cv.file_name(DEFAULT_VERSION), "CV_Jean_Paul_D_U_P_ONT");
     }
 }

@@ -158,6 +158,8 @@ fn messages(diags: &[SourceDiagnostic]) -> String {
         .join("\n")
 }
 
+pub const PHOTO_FORMATS: [&str; 6] = ["png", "jpg", "jpeg", "gif", "webp", "svg"];
+
 pub fn compile(cv: &Cv, photo: Option<Photo>, template: &str) -> Result<PagedDocument, Error> {
     let t = TEMPLATES
         .iter()
@@ -166,11 +168,13 @@ pub fn compile(cv: &Cv, photo: Option<Photo>, template: &str) -> Result<PagedDoc
     let info = info(t.name).expect("every template has a settings.json");
     let mut cv = cv.clone();
     cv.settings = cv.settings.over(&info.settings);
+    if let Some(p) = &photo
+        && !PHOTO_FORMATS.contains(&p.extension.to_lowercase().as_str())
+    {
+        return Err(Error::InvalidPhoto(p.extension.into()));
+    }
     let photo = match (photo, &cv.identity.photo) {
         (Some(p), Some(_)) if info.photo => {
-            if p.extension.is_empty() || !p.extension.chars().all(|c| c.is_ascii_alphanumeric()) {
-                return Err(Error::InvalidPhoto(p.extension.into()));
-            }
             let path = format!("/photo.{}", p.extension.to_lowercase());
             cv.identity.photo = Some(path.clone());
             Some((path, p.bytes.to_vec()))
@@ -847,5 +851,21 @@ mod tests {
             compile(&cv, Some(photo), "moderne").unwrap_err(),
             Error::InvalidPhoto("x/y".into())
         );
+        for (extension, template) in [("heic", "moderne"), ("bmp", "simple")] {
+            let photo = Photo {
+                bytes: PIXEL,
+                extension,
+            };
+            assert_eq!(
+                compile(&cv, Some(photo), template).unwrap_err(),
+                Error::InvalidPhoto(extension.into()),
+                "{template}"
+            );
+        }
+        let photo = Photo {
+            bytes: PIXEL,
+            extension: "PNG",
+        };
+        assert!(compile(&cv, Some(photo), "moderne").is_ok());
     }
 }
