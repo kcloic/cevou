@@ -2,6 +2,9 @@ use std::collections::HashSet;
 
 use super::resolve::split_name;
 use super::{DEFAULT_VERSION, FORMAT, Profile, SECTIONS, Settings, Summary, Version};
+use unicode_normalization::UnicodeNormalization;
+use unicode_normalization::char::is_combining_mark;
+
 use crate::Error;
 use crate::ats::is_known_job;
 use crate::render;
@@ -61,6 +64,13 @@ impl Profile {
         for settings in std::iter::once(&x.settings).chain(version_settings) {
             check_settings(settings)?;
         }
+        let mut languages = HashSet::new();
+        for l in &self.languages {
+            let key = comparable(&l.language);
+            if !key.is_empty() && !languages.insert(key) {
+                return Err(Error::DuplicateLanguage(l.language.trim().into()));
+            }
+        }
         self.education_entries()?;
         self.project_entries()?;
         self.work_entries()?;
@@ -117,6 +127,14 @@ fn in_range(
         value: value.to_string(),
         range,
     })
+}
+
+pub fn comparable(text: &str) -> String {
+    text.trim()
+        .nfd()
+        .filter(|c| !is_combining_mark(*c))
+        .flat_map(char::to_lowercase)
+        .collect()
 }
 
 pub fn contrast_with_white(color: &str) -> Option<f64> {
@@ -420,6 +438,24 @@ mod tests {
             "Couleur trop claire : le texte serait difficile à lire (contraste 1,7:1, il faut au moins 4,5:1)."
         );
         assert!(check_contrast("#204060").is_ok());
+    }
+
+    #[test]
+    fn duplicate_language_is_refused() {
+        let profile = |a: &str, b: &str| {
+            Profile::from_json(&format!(
+                r#"{{ "basics": {{ "name": "A B" }}, "languages": [{{ "language": "{a}" }}, {{ "language": "{b}" }}] }}"#
+            ))
+        };
+        let e = profile("Anglais", "anglais").unwrap_err();
+        assert_eq!(e, Error::DuplicateLanguage("anglais".into()));
+        assert_eq!(
+            e.to_string(),
+            "Langue en double : anglais (une seule ligne par langue)."
+        );
+        assert!(profile("Français", " francais ").is_err());
+        assert!(profile("Anglais", "Allemand").is_ok());
+        assert!(profile("", " ").is_ok());
     }
 
     #[test]

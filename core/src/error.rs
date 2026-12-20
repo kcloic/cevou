@@ -43,6 +43,7 @@ pub enum Error {
     UnknownTemplate(String),
     InvalidColor(String),
     LowContrast(String),
+    DuplicateLanguage(String),
     SettingOutOfRange {
         label: &'static str,
         value: String,
@@ -110,6 +111,10 @@ impl fmt::Display for Error {
             Error::InvalidColor(c) => {
                 write!(f, "couleur invalide « {c} » : attendu #RRGGBB, ex. #1a4fa0")
             }
+            Error::DuplicateLanguage(language) => write!(
+                f,
+                "Langue en double : {language} (une seule ligne par langue)."
+            ),
             Error::LowContrast(ratio) => write!(
                 f,
                 "Couleur trop claire : le texte serait difficile à lire (contraste {ratio}:1, il faut au moins 4,5:1)."

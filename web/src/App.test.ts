@@ -50,6 +50,8 @@ vi.mock('./lib/core', () => ({
     fileName: (_json: string, version: string) => `CV_${version}.pdf`,
     withIds: (json: string) => json,
     nameParts: () => ['', ''],
+    languageNames: () => [],
+    canonicalLanguage: () => undefined,
     setSetting: (json: string, version: string, _key: string, value: string) => {
       const d = parse(json)
       d.versions = (d.versions ?? VERSIONS).map((v) => (v.id === version ? { ...v, template: JSON.parse(value) } : v))

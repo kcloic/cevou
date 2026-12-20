@@ -19,8 +19,20 @@ function nameParts(d: Doc) {
   return at < 0 ? ['', name] : [name.slice(0, at), name.slice(at + 1)]
 }
 
+function plain(text: string): string {
+  return text.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+}
+
+const LANGUAGES = ['Anglais', 'Espagnol', 'Français', 'Langue des signes française (LSF)']
+
 function needsName(d: Doc) {
   if (d.basics && nameParts(d)[1] === '') throw 'nom manquant'
+  const seen = new Set<string>()
+  for (const l of d.languages ?? []) {
+    const key = plain(l.language ?? '')
+    if (key && seen.has(key)) throw `Langue en double : ${l.language.trim()} (une seule ligne par langue).`
+    seen.add(key)
+  }
 }
 
 vi.mock('./lib/core', () => ({
@@ -47,6 +59,8 @@ vi.mock('./lib/core', () => ({
     exportPdf: () => new Uint8Array(),
     fileName: () => 'CV.pdf',
     nameParts: (json: string) => nameParts(parse(json)),
+    languageNames: () => LANGUAGES,
+    canonicalLanguage: (name: string) => LANGUAGES.find((l) => plain(l) === plain(name)),
     withIds: (json: string) => {
       const d = parse(json)
       d.work?.forEach((w: Doc, i: number) => (w.id ??= `work-${i + 1}`))
@@ -222,6 +236,57 @@ describe('niveau de langue', () => {
     expect(level.selectedOptions[0]).toHaveTextContent('Choisir un niveau')
     await retype(screen.getByLabelText('Langue'), 'Espagnol')
     expect(last().languages[0]).toEqual({ language: 'Espagnol', fluency: 'niveau B2' })
+  })
+})
+
+describe('langue dans une liste', () => {
+  beforeEach(() => render(App))
+
+  it('le champ propose la liste des langues', async () => {
+    await open({ basics: { name: 'A' }, languages: [{ language: 'Anglais' }] })
+    await section('Langues')
+    const field = screen.getByLabelText('Langue') as HTMLInputElement
+    const list = field.list!
+    expect([...list.options].map((o) => o.value)).toContain('Espagnol')
+  })
+
+  it('harmonise l’écriture en quittant le champ, avertit hors liste', async () => {
+    await open({ basics: { name: 'A' }, languages: [{ language: 'Anglais' }] })
+    await section('Langues')
+    await retype(screen.getByLabelText('Langue'), 'langue des signes française (lsf)')
+    await userEvent.tab()
+    expect(last().languages[0].language).toBe('Langue des signes française (LSF)')
+    expect(screen.getByLabelText('Langue')).toHaveValue('Langue des signes française (LSF)')
+    expect(screen.queryByText("Langue absente de la liste : vérifiez l'orthographe.")).toBeNull()
+    await retype(screen.getByLabelText('Langue'), 'Créole haïtien du Nord')
+    await userEvent.tab()
+    expect(last().languages[0].language).toBe('Créole haïtien du Nord')
+    expect(screen.getByText("Langue absente de la liste : vérifiez l'orthographe.")).toBeInTheDocument()
+  })
+
+  it('une langue en double est refusée', async () => {
+    await open({ basics: { name: 'A' }, languages: [{ language: 'Anglais' }, { language: 'Espagnol' }] })
+    await section('Langues')
+    await retype(screen.getAllByLabelText('Langue')[1], 'anglais')
+    expect(screen.getByRole('alert')).toHaveTextContent('Langue en double : anglais (une seule ligne par langue).')
+    expect(last().languages[1].language).not.toBe('anglais')
+  })
+})
+
+describe('langue en double avec accès direct', () => {
+  it('rien n’est écrit tant que le doublon reste', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const disk = directAccess({ basics: { name: 'A' }, languages: [{ language: 'Anglais' }, { language: 'Espagnol' }] })
+    render(App)
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir mon profil' }))
+    await section('Langues')
+    await retype(screen.getAllByLabelText('Langue')[1], 'anglais')
+    await vi.advanceTimersByTimeAsync(1100)
+    expect(disk.written).toHaveLength(0)
+    expect(screen.getByRole('alert')).toHaveTextContent('Langue en double : anglais')
+    await retype(screen.getAllByLabelText('Langue')[1], 'Allemand')
+    await vi.advanceTimersByTimeAsync(1100)
+    expect(disk.written).toHaveLength(1)
   })
 })
 

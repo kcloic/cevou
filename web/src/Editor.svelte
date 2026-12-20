@@ -22,6 +22,8 @@
 
   let open = $state('basics')
   let pending = $state<{ index: number; versions: string[] } | null>(null)
+  const languages = core.languageNames()
+  let typingLanguage = $state<number | null>(null)
   let first = $state('')
   let last = $state('')
 
@@ -76,6 +78,12 @@
       if (value === '' && /date/i.test(leaf)) delete at[leaf]
       else at[leaf] = value
     })
+  }
+
+  function tidyLanguage(index: number, key: string, typed: string) {
+    typingLanguage = null
+    const known = core.canonicalLanguage(typed)
+    if (known && known !== typed) setField(index, key, known)
   }
 
   function setSummary(text: string) {
@@ -137,7 +145,19 @@
   {:else}
     <label>
       {field.label}
-      {#if field.kind === 'level'}
+      {#if field.kind === 'language'}
+        <input
+          list="language-names"
+          value={item[field.key] ?? ''}
+          oninput={(e) => setField(index, field.key, e.currentTarget.value)}
+          onfocus={() => (typingLanguage = index)}
+          onblur={(e) => tidyLanguage(index, field.key, e.currentTarget.value)}
+          spellcheck="false"
+        />
+        {#if typingLanguage !== index && item[field.key]?.trim() && !core.canonicalLanguage(item[field.key])}
+          <span class="warning">Langue absente de la liste : vérifiez l'orthographe.</span>
+        {/if}
+      {:else if field.kind === 'level'}
         <select
           value={LEVELS.includes(item[field.key]) ? item[field.key] : ''}
           onchange={(e) => setField(index, field.key, e.currentTarget.value)}
@@ -169,6 +189,12 @@
     </label>
   {/if}
 {/snippet}
+
+<datalist id="language-names">
+  {#each languages as name (name)}
+    <option value={name}></option>
+  {/each}
+</datalist>
 
 <section class="editor" aria-label="Modifier le profil">
   <nav>
@@ -297,6 +323,9 @@
 </section>
 
 <style>
+  .warning {
+    color: #7a4b00;
+  }
   .editor {
     display: grid;
     gap: 0.75rem;

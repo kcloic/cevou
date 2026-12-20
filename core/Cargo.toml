@@ -11,6 +11,7 @@ typst = "0.15.1"
 typst-layout = "0.15.1"
 typst-pdf = "0.15.1"
 typst-svg = "0.15.1"
+unicode-normalization = "0.1.26"
 
 [dev-dependencies]
 pdf-extract = "0.12.1"

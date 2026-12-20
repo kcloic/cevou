@@ -1,4 +1,4 @@
-export type Kind = 'text' | 'long' | 'email' | 'tel' | 'url' | 'date' | 'keywords' | 'plain' | 'level'
+export type Kind = 'text' | 'long' | 'email' | 'tel' | 'url' | 'date' | 'keywords' | 'plain' | 'level' | 'language'
 export type Field = { key: string; label: string; kind: Kind }
 export type Section = {
   key: string
@@ -84,7 +84,10 @@ export const SECTIONS: Section[] = [
     label: 'Langues',
     path: ['languages'],
     list: true,
-    fields: [text('language', 'Langue'), { key: 'fluency', label: 'Niveau', kind: 'level' }],
+    fields: [
+      { key: 'language', label: 'Langue', kind: 'language' },
+      { key: 'fluency', label: 'Niveau', kind: 'level' },
+    ],
   },
   {
     key: 'certificates',
