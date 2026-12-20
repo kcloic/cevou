@@ -33,6 +33,9 @@ Ne rien faire de ce que la spec met hors périmètre.
   et référentiel sont intégrés au binaire par `include_str!`/`include_bytes!`. Tout fichier de
   `templates/` doit être listé dans `render::FILES` (un test le vérifie). Une erreur dans un `.typ` ne
   se voit ni à `check` ni à `clippy`, seulement au test `render::tests` : le lancer après toute modif.
+- Le PDF est exporté en PDF/UA-1 : Typst refuse un modèle dont le premier titre lu n'est pas le nom
+  (`heading(level: 1)`) ou dont une image n'a pas de `alt`. L'ordre de lecture d'une grille suit ses
+  colonnes, pas l'ordre du code (voir `creatif`, écrit en `dir: rtl`).
 - Les identifiants de modèles sont des noms de style en français (`simple`, `creatif`…) : seule
   exception à « noms de fichiers en anglais », car l'utilisateur les écrit dans son profil.
 - Les modèles ne lisent que `/cv.json` (struct `Cv` de `core/src/profile/cv.rs`, version déjà
