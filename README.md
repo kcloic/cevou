@@ -36,12 +36,12 @@ affichés (awards, publications…) sont conservés quand l'outil réécrit le f
 | `projects` | `name`, `description`, `highlights` (puces), dates |
 | `work` | `position` (titre), `name` + `location` (lieu), `highlights`, dates |
 | `skills` (`name`, `keywords`), `languages` (`language`, `fluency`) | Affichés tels quels |
-| `cvOutil` | Nos ajouts : `format`, `summaries` (résumés, `id` + `text`), `versions` |
+| `x-cv` | Nos ajouts : `format`, `summaries` (résumés, `id` + `text`), `versions` |
 
 - Chaque entrée de `education`, `projects` et `work` a un `id` (généré s'il manque : `project-1`…).
 - Dates : `startDate` / `endDate` au format `2025`, `2025-04` ou `2025-04-01` ; sans `endDate` :
   « aujourd'hui ».
-- Sans `cvOutil`, `basics.summary` devient le résumé `summary` et une version `default` est créée.
+- Sans `x-cv`, `basics.summary` devient le résumé `summary` et une version `default` est créée.
 - `cv-outil schema` donne le JSON Schema (`schema/profile.schema.json`) pour l'autocomplétion des éditeurs.
 
 Une version :
@@ -74,9 +74,23 @@ aucun contenu. Pour en ajouter un : créer le fichier et l'ajouter à `TEMPLATES
 
 ## Analyse ATS
 
-Comparaison par mots-clés et synonymes, comme un ATS simple : `referentiel/mots-cles.txt` (manuel, un concept
-et ses variantes par ligne) + `referentiel/mots-cles-wikidata.txt` (synonymes fr/en générés depuis Wikidata,
-CC0, par `./referentiel/wikidata.sh`, seul accès réseau, ponctuel).
+Comparaison par mots-clés et synonymes, comme la première étape d'un ATS. `score` range les compétences
+de l'offre en quatre groupes, pondère les mots cœur de métier des métiers du profil (`x-cv.jobs`), liste
+les mots du métier absents du CV et les « termes à vérifier » : mots de l'offre qui ressemblent à un
+outil ou un sigle mais que le référentiel ne connaît pas (à ajouter dans `skills/keywords.txt` si besoin ;
+un outil qui ouvre une phrase ou une puce n'est pas repéré).
+
+Le référentiel (`skills/`) réunit :
+
+| Fichier | Contenu | Source et licence |
+| --- | --- | --- |
+| `keywords.txt` | Ajouts et corrections à la main : un concept et ses variantes par ligne | Ce dépôt |
+| `jobalign-*.tsv` | Mots-clés de CV, métiers ROME et intitulés de poste | [JobAlign](https://www.data.gouv.fr/datasets/mots-cles-de-cv-par-metier), d'après le ROME 4.0 de France Travail, Licence Ouverte 2.0 |
+| `esco*.tsv` | Connaissances (outils, domaines) | [ESCO](https://esco.ec.europa.eu) v1.2.1 de la Commission européenne, réutilisation libre ; seules les « connaissances » en français sont reprises |
+
+Les fichiers générés se mettent à jour par `./skills/update.sh` (seul accès réseau du projet, ~8 min).
+Ce sont des tables en forme normale (une valeur par cellule, une ligne d'en-tête) ; `skills/schema.sql`
+déclare leurs clés et les charge pour les interroger en SQL : `duckdb -c ".read skills/schema.sql"`.
 Limites : pas de compréhension du sens ; une compétence absente du référentiel est ignorée ;
 les URL des liens `[texte](url)` comptent dans le texte analysé.
 
@@ -87,7 +101,7 @@ les URL des liens `[texte](url)` comptent dans le texte analysé.
 | `core/` | Bibliothèque : profil, versions et validation (`profile/`), rendu Typst embarqué (`render/`), ATS (`ats/`), erreurs (`error.rs`) |
 | `cli/` | Ligne de commande |
 | `templates/` | Mises en page Typst (`common.typ` : lecture des données, liens) |
-| `referentiel/` | Compétences et synonymes pour l'ATS |
+| `skills/` | Compétences, synonymes et métiers pour l'ATS |
 | `example/` | Profil fictif, sert aussi aux tests |
 | `assets/fonts/` | Lato (licence OFL), intégrée au binaire |
 

@@ -21,7 +21,7 @@
       "Edit(./.env.*)",
       "Edit(./secrets/**)",
       "Edit(./target/**)",
-      "Edit(./referentiel/mots-cles-wikidata.txt)"
+      "Edit(./skills/*.tsv)"
     ]
   }
 }

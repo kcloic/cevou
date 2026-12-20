@@ -3,7 +3,7 @@
 Workspace Rust : `core/` (bibliothèque cv-core) + `cli/` (binaire cv-outil). Pas de front pour l'instant.
 
 `core/src/` : `profile/` (model JSON Resume, dates, cv, resolve, validate, schema), `render/` (API + sandbox
-Typst), `ats/` (taxonomy, coverage, suggest), `error.rs` (enum `Error`, messages en français).
+Typst), `ats/` (catalog, coverage, suggest), `error.rs` (enum `Error`, messages en français).
 
 ## Commandes (depuis la racine)
 
@@ -36,8 +36,8 @@ Ne rien faire de ce que la spec met hors périmètre.
   appliquée). Changer `Cv` = changer tous les modèles.
 - `example/profile.json` est la donnée de presque tous les tests, dont « chaque version tient sur
   1 page dans chaque modèle ». Allonger l'exemple peut casser ce test.
-- `referentiel/mots-cles-wikidata.txt` est généré par `referentiel/wikidata.sh` (seul accès
-  réseau du projet) : ne jamais l'éditer, modifier `referentiel/mots-cles.txt`.
+- `skills/*.tsv` sont générés par `skills/update.sh` (seul accès réseau du projet) : ne jamais les
+  éditer ; corriger ou compléter dans `skills/keywords.txt` (prioritaire sur JobAlign et ESCO).
 - Aucun accès réseau ni disque pendant le rendu (`render/`) : garder ce principe.
 - Changer un type de `profile/model.rs` change le schéma : régénérer
   `cargo run -q -p cv-outil -- schema > schema/profile.schema.json` (sinon un test échoue).
@@ -46,7 +46,6 @@ Ne rien faire de ce que la spec met hors périmètre.
 
 - Code en anglais : identifiants, commentaires, clés JSON, noms de fichiers. Ce que l'utilisateur
   lit reste en français : messages d'erreur, sorties CLI, titres des rubriques du CV.
-- `referentiel/` garde ses noms français tant que `mots-cles-wikidata.txt` n'est pas régénéré.
 - Erreurs : une variante de `cv_core::Error` par cas, message `Display` compréhensible par un
   non-codeur ; les tests comparent la variante, pas le texte. Jamais de panic sur une donnée
   utilisateur. Un profil se charge par `Profile::from_json` (valide tout, versions comprises).
