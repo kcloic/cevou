@@ -1,4 +1,4 @@
-#import "/lib/data.typ": cv, settings, accent, id, full-name, page-setup
+#import "/lib/data.typ": spread, tight, cv, settings, accent, id, full-name, page-setup
 #import "/lib/rich.typ": rich
 #import "/lib/section.typ": section
 #import "/lib/entry.typ": entry
@@ -11,8 +11,8 @@
 
 #show: page-setup
 #set text(fill: luma(30))
-#set par(justify: false, leading: 0.72em, spacing: 1em)
-#set list(marker: text(fill: accent)[•], indent: 0.2em, body-indent: 0.5em, spacing: 0.6em)
+#set par(justify: false, leading: 0.72em * tight, spacing: 1em * spread)
+#set list(marker: text(fill: accent)[•], indent: 0.2em, body-indent: 0.5em, spacing: 0.6em * tight)
 
 #let has-photo = id.at("photo", default: none) != none
 

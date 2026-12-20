@@ -3,6 +3,8 @@
 #let accent = rgb(settings.accent)
 #let id = cv.identity
 #let full-name = id.first_name + " " + id.last_name
+#let spread = cv.spacing
+#let tight = calc.min(cv.spacing, 1)
 
 #let page-setup(body) = {
   set document(title: "CV - " + full-name, author: full-name)

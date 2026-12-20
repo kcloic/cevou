@@ -51,7 +51,7 @@ fn pdf(path: &str, version: Option<&str>, out: &str, all: bool) -> Result<(), St
                 bytes,
                 extension: f.extension().and_then(|e| e.to_str()).unwrap_or(""),
             });
-            let doc = render::compile(&cv, photo, t).map_err(|e| format!("{v}/{t} : {e}"))?;
+            let doc = render::fit(&cv, photo, t).map_err(|e| format!("{v}/{t} : {e}"))?;
             let dir = Path::new(out).join(v).join(t);
             fs::create_dir_all(&dir).map_err(|e| format!("{} : {e}", dir.display()))?;
             let f = dir.join(cv.file_name(v) + ".pdf");

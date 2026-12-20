@@ -253,6 +253,7 @@ impl Profile {
                 .settings
                 .unwrap_or_default()
                 .over(&self.extension.settings),
+            spacing: 1.0,
         })
     }
 }

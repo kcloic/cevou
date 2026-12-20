@@ -1,8 +1,8 @@
-#import "data.typ": settings, accent
+#import "data.typ": settings, accent, spread
 
 #let section(title, centered: false) = block(
-  above: 2em,
-  below: 0.6em,
+  above: 2em * spread,
+  below: 0.6em * spread,
   sticky: true,
   width: 100%,
 )[

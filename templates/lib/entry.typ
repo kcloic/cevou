@@ -1,4 +1,5 @@
 #import "rich.typ": rich
+#import "data.typ": spread
 
 #let muted = luma(90)
 #let entry-dates(e) = text(fill: muted, number-width: "tabular", e.dates)
@@ -9,8 +10,8 @@
 }
 
 #let entry(e, dates-right: true, dates-left: false, narrow: false, centered: false) = block(
-  above: 0.7em,
-  below: 0.4em,
+  above: 0.7em * spread,
+  below: 0.4em * spread,
   breakable: false,
 )[
   #if centered {

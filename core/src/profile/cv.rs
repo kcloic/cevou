@@ -73,6 +73,7 @@ pub struct Cv {
     pub publications: Vec<Entry>,
     pub interests: Vec<SkillGroup>,
     pub settings: Settings,
+    pub spacing: f64,
 }
 
 impl Cv {

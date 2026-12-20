@@ -1,4 +1,4 @@
-#import "/lib/data.typ": cv, settings, accent, id, full-name, page-setup
+#import "/lib/data.typ": spread, tight, cv, settings, accent, id, full-name, page-setup
 #import "/lib/rich.typ": rich
 #import "/lib/section.typ": section
 #import "/lib/timeline.typ": timeline-entry
@@ -6,8 +6,8 @@
 #import "/lib/sections.typ": sections
 
 #show: page-setup
-#set par(justify: false, leading: 0.6em, spacing: 0.8em)
-#set list(marker: [–], indent: 0em, body-indent: 0.4em, spacing: 0.35em)
+#set par(justify: false, leading: 0.6em * tight, spacing: 0.8em * spread)
+#set list(marker: [–], indent: 0em, body-indent: 0.4em, spacing: 0.35em * tight)
 
 #heading(level: 1, text(size: 3em, weight: "bold", full-name))
 #v(-0.8em)

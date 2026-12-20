@@ -141,6 +141,7 @@ fn file(path: &str) -> Option<&'static str> {
         .map(|(_, text)| *text)
 }
 
+#[derive(Clone, Copy)]
 pub struct Photo<'a> {
     pub bytes: &'a [u8],
     pub extension: &'a str,
@@ -203,6 +204,41 @@ fn run(
     typst::compile::<PagedDocument>(&Sandbox::new(main, source, json, photo))
         .output
         .map_err(|e| typst_error(&e))
+}
+
+pub fn fit(cv: &Cv, photo: Option<Photo>, template: &str) -> Result<PagedDocument, Error> {
+    let mut cv = cv.clone();
+    cv.spacing = fit_spacing(|spacing| {
+        cv.spacing = spacing;
+        Ok(compile(&cv, photo, template)?.pages().len())
+    })?;
+    compile(&cv, photo, template)
+}
+
+const SPACING: (f64, f64) = (0.7, 1.5);
+
+fn fit_spacing(mut pages: impl FnMut(f64) -> Result<usize, Error>) -> Result<f64, Error> {
+    let (tightest, widest) = SPACING;
+    let (mut fits, mut overflows) = if pages(1.0)? == 1 {
+        if pages(widest)? == 1 {
+            return Ok(widest);
+        }
+        (1.0, widest)
+    } else {
+        if pages(tightest)? > 1 {
+            return Ok(tightest);
+        }
+        (tightest, 1.0)
+    };
+    while overflows - fits >= 0.05 {
+        let middle = (fits + overflows) / 2.0;
+        if pages(middle)? == 1 {
+            fits = middle;
+        } else {
+            overflows = middle;
+        }
+    }
+    Ok(fits)
 }
 
 pub fn pdf(doc: &PagedDocument) -> Result<Vec<u8>, Error> {
@@ -1532,6 +1568,164 @@ mod tests {
                     r.size
                 );
             }
+        }
+    }
+
+    #[test]
+    fn fit_spacing_finds_the_widest_that_fits() {
+        for (limit, low, high, max_calls) in [
+            (1.23, 1.18, 1.23, 6),
+            (9.0, 1.5, 1.5, 2),
+            (0.82, 0.77, 0.82, 6),
+            (0.5, 0.7, 0.7, 6),
+        ] {
+            let mut calls = 0;
+            let s = fit_spacing(|s| {
+                calls += 1;
+                Ok(if s <= limit { 1 } else { 2 })
+            })
+            .unwrap();
+            assert!((low..=high).contains(&s), "limit {limit}: {s}");
+            assert!(calls <= max_calls, "limit {limit}: {} calls", calls);
+        }
+    }
+
+    #[test]
+    fn fit_spacing_returns_render_errors() {
+        let mut calls = 0;
+        let e = fit_spacing(|_| {
+            calls += 1;
+            Err(Error::UnknownTemplate("nope".into()))
+        })
+        .unwrap_err();
+        assert_eq!(e, Error::UnknownTemplate("nope".into()));
+        assert_eq!(calls, 1);
+    }
+
+    fn summary_line_gap(runs: &[Run], cv: &Cv) -> f64 {
+        let start = squash(&cv.summary.chars().take(20).collect::<String>());
+        let first = runs
+            .iter()
+            .find(|r| squash(&r.text).starts_with(&start))
+            .unwrap();
+        let summary = squash(&cv.summary);
+        runs.iter()
+            .filter(|r| r.y > first.y + 1.0 && summary.contains(&squash(&r.text)))
+            .map(|r| r.y - first.y)
+            .fold(f64::MAX, f64::min)
+    }
+
+    fn first_section_gap(runs: &[Run], cv: &Cv, template: &str) -> f64 {
+        let (title, _) = shown_sections(cv, template)
+            .into_iter()
+            .find(|(_, e)| !e.is_empty())
+            .unwrap();
+        let heading = runs
+            .iter()
+            .find(|r| squash(&r.text) == squash(title))
+            .unwrap();
+        heading.y - line_above(runs, heading).unwrap()
+    }
+
+    #[test]
+    fn spacing_scales_gaps_not_text() {
+        for t in TEMPLATES {
+            let at = |spacing: f64| {
+                let mut cv = example().cv(DEFAULT_VERSION).unwrap();
+                cv.spacing = spacing;
+                let (runs, _) = layout(&compile(&cv, None, t.name).unwrap());
+                (cv, runs)
+            };
+            let (cv, normal) = at(1.0);
+            assert_eq!(example().cv(DEFAULT_VERSION).unwrap().spacing, 1.0);
+            let (_, tight) = at(0.7);
+            let (_, wide) = at(1.5);
+            let gap = |runs: &[Run]| first_section_gap(runs, &cv, t.name);
+            let leading = |runs: &[Run]| summary_line_gap(runs, &cv);
+            assert!(
+                gap(&wide) > gap(&normal) + 1.0,
+                "{}: wide section gap",
+                t.name
+            );
+            assert!(
+                gap(&tight) < gap(&normal) - 1.0,
+                "{}: tight section gap",
+                t.name
+            );
+            assert!(
+                (leading(&wide) - leading(&normal)).abs() < 0.01,
+                "{}: wide leading",
+                t.name
+            );
+            assert!(
+                leading(&tight) < leading(&normal) - 0.1,
+                "{}: tight leading",
+                t.name
+            );
+            for runs in [&tight, &wide] {
+                for (a, b) in runs.iter().zip(&normal) {
+                    assert_eq!(a.text, b.text, "{}: same text order", t.name);
+                    assert!(
+                        (a.size - b.size).abs() < 0.01,
+                        "{}: size of {}",
+                        t.name,
+                        a.text
+                    );
+                }
+                let corner = |r: &[Run]| {
+                    (
+                        r.iter().map(|r| r.x).fold(f64::MAX, f64::min),
+                        r.iter().map(|r| r.y).fold(f64::MAX, f64::min),
+                    )
+                };
+                let (a, b) = (corner(runs), corner(&normal));
+                assert!(
+                    (a.0 - b.0).abs() < 0.01 && (a.1 - b.1).abs() < 0.01,
+                    "{}: corner",
+                    t.name
+                );
+            }
+        }
+    }
+
+    fn lowest_text(doc: &PagedDocument) -> f64 {
+        let (runs, _) = layout(doc);
+        runs.iter().map(|r| r.y).fold(f64::MIN, f64::max)
+    }
+
+    #[test]
+    fn fit_fills_elegant() {
+        let cv = example().cv(DEFAULT_VERSION).unwrap();
+        let fitted = fit(&cv, None, "elegant").unwrap();
+        assert_eq!(fitted.pages().len(), 1);
+        let normal = compile(&cv, None, "elegant").unwrap();
+        assert!(lowest_text(&fitted) > lowest_text(&normal) + 20.0);
+    }
+
+    #[test]
+    fn fit_saves_a_slightly_long_cv() {
+        let mut cv = example().cv(DEFAULT_VERSION).unwrap();
+        while compile(&cv, None, "simple").unwrap().pages().len() == 1 {
+            let bullet = cv.experience[0].bullets[0].clone();
+            cv.experience[0].bullets.push(bullet);
+        }
+        assert_eq!(fit(&cv, None, "simple").unwrap().pages().len(), 1);
+    }
+
+    #[test]
+    fn fit_keeps_long_sidebar_on_two_pages() {
+        let mut cv = example().cv(DEFAULT_VERSION).unwrap();
+        let group = cv.skills[0].clone();
+        cv.skills.extend(std::iter::repeat_n(group, 12));
+        assert_eq!(fit(&cv, None, "creatif").unwrap().pages().len(), 2);
+    }
+
+    #[test]
+    fn fitted_cv_exports_pdf_ua() {
+        let cv = example().cv(DEFAULT_VERSION).unwrap();
+        for t in TEMPLATES {
+            let doc = fit(&cv, None, t.name).unwrap();
+            assert!(pdf(&doc).unwrap().starts_with(b"%PDF"), "{}", t.name);
         }
     }
 }

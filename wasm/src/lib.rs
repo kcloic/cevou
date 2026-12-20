@@ -85,7 +85,7 @@ fn document(
 ) -> Result<(Cv, PagedDocument), String> {
     let cv = load(json)?.cv(version).map_err(|e| e.to_string())?;
     let photo = photo.map(|(bytes, extension)| Photo { bytes, extension });
-    let doc = render::compile(&cv, photo, template).map_err(|e| e.to_string())?;
+    let doc = render::fit(&cv, photo, template).map_err(|e| e.to_string())?;
     Ok((cv, doc))
 }
 
@@ -208,6 +208,14 @@ mod tests {
     fn preview_gives_svg_pages() {
         let pages = preview_pages(EXAMPLE, "default", "simple", None).unwrap();
         assert_eq!(pages.len(), 1);
+        let cv = load(EXAMPLE).unwrap().cv("default").unwrap();
+        let fitted = render::fit(&cv, None, "elegant").unwrap();
+        assert_eq!(
+            preview_pages(EXAMPLE, "default", "elegant", None).unwrap(),
+            render::svg(&fitted)
+        );
+        let (bytes, _) = export_pdf(EXAMPLE, "default", "elegant", None).unwrap();
+        assert_eq!(bytes, render::pdf(&fitted).unwrap());
         assert!(pages[0].starts_with("<svg"));
         let creatif = preview_pages(EXAMPLE, "default", "creatif", None).unwrap();
         assert_ne!(creatif, pages);

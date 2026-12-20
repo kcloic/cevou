@@ -1,4 +1,4 @@
-#import "/lib/data.typ": cv, settings, accent, id, full-name, page-setup
+#import "/lib/data.typ": spread, tight, cv, settings, accent, id, full-name, page-setup
 #import "/lib/rich.typ": rich
 #import "/lib/section.typ": section
 #import "/lib/entry.typ": entry
@@ -6,7 +6,7 @@
 #import "/lib/sections.typ": sections
 
 #show: page-setup
-#set par(justify: false, leading: 0.7em, spacing: 0.95em)
+#set par(justify: false, leading: 0.7em * tight, spacing: 0.95em * spread)
 #set align(center)
 
 #align(center)[
