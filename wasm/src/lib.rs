@@ -3,6 +3,7 @@ use cv_core::render::{self, PagedDocument, Photo};
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
+pub mod ats;
 pub mod edit;
 pub mod languages;
 pub mod settings;

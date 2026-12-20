@@ -583,6 +583,19 @@ mod tests {
     }
 
     #[test]
+    fn offer_is_not_inherited() {
+        let mut p = example();
+        let mut a = version("a", DEFAULT_VERSION, vec![]);
+        a.offer = "https://acme.fr/offre".into();
+        p.extension.versions.extend([a, version("b", "a", vec![])]);
+        assert_eq!(
+            p.resolved_version("a").unwrap().offer,
+            "https://acme.fr/offre"
+        );
+        assert_eq!(p.resolved_version("b").unwrap().offer, "");
+    }
+
+    #[test]
     fn jobs_follow_version_inheritance() {
         let mut p = example();
         let mut a = version("a", DEFAULT_VERSION, vec![]);

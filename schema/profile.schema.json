@@ -499,6 +499,10 @@
         "notes": {
           "type": "string"
         },
+        "offer": {
+          "description": "Lien de l'offre visée par cette version (http:// ou https://) ; non hérité, non imprimé.",
+          "type": "string"
+        },
         "photo": {
           "type": [
             "boolean",

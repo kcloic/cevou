@@ -39,11 +39,11 @@ pub enum Error {
         entry: String,
         number: usize,
     },
-    NoMatchingProject,
     UnknownTemplate(String),
     InvalidColor(String),
     LowContrast(String),
     DuplicateLanguage(String),
+    InvalidOfferLink,
     SettingOutOfRange {
         label: &'static str,
         value: String,
@@ -100,10 +100,6 @@ impl fmt::Display for Error {
             } => {
                 write!(f, "version {version} : {entry} n'a pas de puce n°{number}")
             }
-            Error::NoMatchingProject => write!(
-                f,
-                "aucun projet ne correspond à l'offre : compléter skills/keywords.txt ?"
-            ),
             Error::UnknownTemplate(name) => write!(
                 f,
                 "modèle inconnu « {name} » : la liste est donnée par cv-outil modeles"
@@ -111,6 +107,10 @@ impl fmt::Display for Error {
             Error::InvalidColor(c) => {
                 write!(f, "couleur invalide « {c} » : attendu #RRGGBB, ex. #1a4fa0")
             }
+            Error::InvalidOfferLink => write!(
+                f,
+                "Lien de l'offre invalide : il doit commencer par http:// ou https://"
+            ),
             Error::DuplicateLanguage(language) => write!(
                 f,
                 "Langue en double : {language} (une seule ligne par langue)."

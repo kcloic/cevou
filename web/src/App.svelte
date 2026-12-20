@@ -19,6 +19,7 @@
   let conflict = $state(false)
   let pendingDiscard = $state<(() => void) | null>(null)
   let everywhere = $state(false)
+  let offer = $state('')
   let onDisk = ''
   let saveTimer: ReturnType<typeof setTimeout> | undefined
   let stopWatching = () => {}
@@ -359,7 +360,7 @@
       {/if}
 
       <div class="workspace">
-        <Editor {json} {version} bind:everywhere onchange={edit} />
+        <Editor {json} {version} bind:everywhere bind:offer onchange={edit} />
         <div class="pages">
           {#each pages as page, i (i)}
             <img src={svgSource(page)} alt="Aperçu, page {i + 1}" />

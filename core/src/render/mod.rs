@@ -813,6 +813,16 @@ mod tests {
         }
     }
 
+    #[test]
+    fn offer_link_is_not_printed() {
+        let mut p = example();
+        p.extension.versions[0].offer = "https://acme.fr/offre".into();
+        let cv = p.cv(DEFAULT_VERSION).unwrap();
+        for t in TEMPLATES {
+            assert!(!pdf_text_of(&cv, t.name).contains("acme"), "{}", t.name);
+        }
+    }
+
     fn pdf_text(template: &str) -> String {
         pdf_text_of(&example().cv(DEFAULT_VERSION).unwrap(), template)
     }

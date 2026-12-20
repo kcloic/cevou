@@ -1,7 +1,7 @@
 use std::{fs, path::Path, process::ExitCode};
 
 use cv_core::{
-    ats::{self, Found, Group, SkillCatalog},
+    ats::{self, Found, Group, NO_MATCHING_PROJECT, SkillCatalog},
     profile::{self, DEFAULT_VERSION, Profile},
     render,
 };
@@ -121,6 +121,9 @@ fn suggest(path: &str, offer: &str, name: &str) -> Result<(), String> {
     let mut p = load(path)?;
     let v = SkillCatalog::default().suggest_version(&p, &read(offer)?, name, DEFAULT_VERSION)?;
     println!("{}", serde_json::to_string_pretty(&v).unwrap());
+    if v.projects.is_none() {
+        println!("{NO_MATCHING_PROJECT}");
+    }
     p.extension.versions.push(v);
     p.validate()?;
     let tmp = format!("{path}.tmp");

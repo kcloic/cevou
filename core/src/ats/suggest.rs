@@ -4,6 +4,8 @@ use crate::profile::{Entry, Profile, Selection, Version};
 
 const MAX_PROJECTS: usize = 4;
 
+pub const NO_MATCHING_PROJECT: &str = "Aucun de vos projets ne correspond aux compétences de l'offre : ils sont repris tels quels. Le score ci-dessous montre ce qui manque.";
+
 impl SkillCatalog {
     fn rank<'a>(&self, offer_weights: &[usize], entries: &'a [Entry]) -> Vec<(&'a Entry, usize)> {
         let mut ranked: Vec<_> = entries
@@ -50,7 +52,12 @@ impl SkillCatalog {
             .take(MAX_PROJECTS)
             .collect();
         if projects.is_empty() {
-            return Err(Error::NoMatchingProject);
+            return Ok(Version {
+                id: id.into(),
+                base: Some(base.into()),
+                notes: "Proposée d'après l'offre : aucun projet ne correspond.".into(),
+                ..Default::default()
+            });
         }
         let experience = self.rank(&offer, &work_entries);
         let scores = |v: &[(&Entry, usize)]| {
@@ -109,10 +116,19 @@ mod tests {
             t.suggest_version(&p, OFFER, "acme", "nope").unwrap_err(),
             Error::UnknownVersion("nope".into())
         );
-        assert_eq!(
-            t.suggest_version(&p, "Boulanger, pâtisserie", "acme", DEFAULT_VERSION)
-                .unwrap_err(),
-            Error::NoMatchingProject
-        );
+    }
+
+    #[test]
+    fn unrelated_offer_keeps_the_base_choices() {
+        let mut p = example();
+        let v = SkillCatalog::default()
+            .suggest_version(&p, "Boulanger, pâtisserie", "acme", "backend")
+            .unwrap();
+        assert_eq!(v.base.as_deref(), Some("backend"));
+        assert!(v.projects.is_none() && v.work.is_none());
+        p.extension.versions.push(v);
+        p.validate().unwrap();
+        let shown = |id: &str| serde_json::to_string(&p.cv(id).unwrap()).unwrap();
+        assert_eq!(shown("acme"), shown("backend"));
     }
 }

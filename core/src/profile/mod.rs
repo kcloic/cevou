@@ -13,7 +13,9 @@ pub use dates::Period;
 pub use model::*;
 pub use resolve::split_name;
 pub use schema::schema;
-pub use validate::{check_contrast, check_settings, comparable, contrast_with_white};
+pub use validate::{
+    check_contrast, check_offer_link, check_settings, comparable, contrast_with_white,
+};
 
 pub const DEFAULT_VERSION: &str = "default";
 

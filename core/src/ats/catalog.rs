@@ -108,6 +108,10 @@ pub fn is_known_job(code: &str) -> bool {
     JOB_NAMES.contains_key(code)
 }
 
+pub fn job_name(code: &str) -> Option<&'static str> {
+    JOB_NAMES.get(code).copied()
+}
+
 pub const MAX_JOBS_SHOWN: usize = 20;
 
 pub struct JobMatch {

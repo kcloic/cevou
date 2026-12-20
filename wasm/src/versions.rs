@@ -1,4 +1,4 @@
-use cv_core::profile::{DEFAULT_VERSION, Profile, Version};
+use cv_core::profile::{DEFAULT_VERSION, Profile, Version, check_offer_link};
 use serde_json::{Value, json};
 use wasm_bindgen::prelude::*;
 
@@ -7,7 +7,8 @@ use unicode_normalization::char::is_combining_mark;
 
 use crate::edit::{chain, entries, parse, pretty, push, versions};
 
-const NAME_ERROR: &str = "Donnez un nom à la version (au moins une lettre ou un chiffre).";
+pub(crate) const NAME_ERROR: &str =
+    "Donnez un nom à la version (au moins une lettre ou un chiffre).";
 
 fn slug(name: &str) -> String {
     let plain: String = name
@@ -39,7 +40,7 @@ fn ids(p: &Value) -> Vec<String> {
         .collect()
 }
 
-fn free_id(p: &Value, name: &str, current: Option<&str>) -> Result<String, String> {
+pub(crate) fn free_id(p: &Value, name: &str, current: Option<&str>) -> Result<String, String> {
     let wanted = slug(name);
     if wanted.is_empty() {
         return Err(NAME_ERROR.into());
@@ -168,6 +169,9 @@ pub fn set_version_field(
     key: &str,
     value: Option<String>,
 ) -> Result<String, String> {
+    if key == "offer" {
+        check_offer_link(value.as_deref().unwrap_or_default()).map_err(|e| e.to_string())?;
+    }
     let mut p = parse(json)?;
     explicit(&mut p)?;
     let v = find_mut(&mut p, version)?;
@@ -474,6 +478,23 @@ mod tests {
     fn base_choices_avoid_loops() {
         assert!(base_choices(EXAMPLE, "default").unwrap().is_empty());
         assert_eq!(base_choices(EXAMPLE, "backend").unwrap(), ["default"]);
+    }
+
+    #[test]
+    fn offer_link_is_checked_on_write() {
+        let link = Some("https://exemple.fr/offre/42".to_string());
+        let p = set_version_field(EXAMPLE, "backend", "offer", link).unwrap();
+        assert_eq!(
+            version(&value(&p), "backend")["offer"],
+            "https://exemple.fr/offre/42"
+        );
+        let e = set_version_field(&p, "backend", "offer", Some("exemple.fr/offre".into()));
+        assert_eq!(
+            e.unwrap_err(),
+            "Lien de l'offre invalide : il doit commencer par http:// ou https://"
+        );
+        let p = set_version_field(&p, "backend", "offer", Some(String::new())).unwrap();
+        assert!(version(&value(&p), "backend").get("offer").is_none());
     }
 
     #[test]

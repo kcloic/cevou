@@ -60,6 +60,9 @@ impl Profile {
         if let Some(code) = x.jobs.iter().chain(version_jobs).find(|c| !is_known_job(c)) {
             return Err(Error::UnknownJob(code.clone()));
         }
+        for v in &x.versions {
+            check_offer_link(&v.offer)?;
+        }
         let version_settings = x.versions.iter().filter_map(|v| v.settings.as_ref());
         for settings in std::iter::once(&x.settings).chain(version_settings) {
             check_settings(settings)?;
@@ -127,6 +130,14 @@ fn in_range(
         value: value.to_string(),
         range,
     })
+}
+
+pub fn check_offer_link(link: &str) -> Result<(), Error> {
+    if link.is_empty() || link.starts_with("http://") || link.starts_with("https://") {
+        Ok(())
+    } else {
+        Err(Error::InvalidOfferLink)
+    }
 }
 
 pub fn comparable(text: &str) -> String {
@@ -438,6 +449,26 @@ mod tests {
             "Couleur trop claire : le texte serait difficile à lire (contraste 1,7:1, il faut au moins 4,5:1)."
         );
         assert!(check_contrast("#204060").is_ok());
+    }
+
+    #[test]
+    fn offer_link_must_be_http() {
+        let with_offer = |link: &str| {
+            let mut p = example();
+            p.extension.versions[0].offer = link.into();
+            p.validate()
+        };
+        assert!(with_offer("https://exemple.fr/offre/42").is_ok());
+        assert!(with_offer("http://exemple.fr/offre").is_ok());
+        assert!(with_offer("").is_ok());
+        for bad in ["exemple.fr/offre", "javascript:alert(1)"] {
+            let e = with_offer(bad).unwrap_err();
+            assert_eq!(e, Error::InvalidOfferLink);
+            assert_eq!(
+                e.to_string(),
+                "Lien de l'offre invalide : il doit commencer par http:// ou https://"
+            );
+        }
     }
 
     #[test]
