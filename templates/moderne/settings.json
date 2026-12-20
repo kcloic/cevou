@@ -1,0 +1,13 @@
+{
+  "name": "Moderne",
+  "description": "colonne étroite à gauche (formation, compétences), expériences à droite",
+  "photo": true,
+  "settings": {
+    "accent": "#2b3a55",
+    "font": "Lato",
+    "size": 10,
+    "margins": { "x": 1.4, "y": 1.2 },
+    "sections": ["education", "skills", "languages", "projects", "experience", "volunteer"],
+    "titles": {}
+  }
+}

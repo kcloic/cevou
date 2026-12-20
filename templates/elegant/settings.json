@@ -1,0 +1,13 @@
+{
+  "name": "Élégant",
+  "description": "police à empattements, centré, très sobre (profils académiques, cadres)",
+  "photo": false,
+  "settings": {
+    "accent": "#3a3a3a",
+    "font": "Source Serif 4",
+    "size": 10,
+    "margins": { "x": 1.6, "y": 1.2 },
+    "sections": ["education", "experience", "publications", "awards", "certificates", "skills", "languages"],
+    "titles": {}
+  }
+}

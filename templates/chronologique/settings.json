@@ -1,0 +1,13 @@
+{
+  "name": "Chronologique",
+  "description": "expériences et formations sur une frise verticale, dates en marge",
+  "photo": false,
+  "settings": {
+    "accent": "#2a7f62",
+    "font": "Lato",
+    "size": 9.5,
+    "margins": { "x": 1.3, "y": 1.0 },
+    "sections": ["experience", "education", "projects", "volunteer", "skills", "languages"],
+    "titles": {}
+  }
+}

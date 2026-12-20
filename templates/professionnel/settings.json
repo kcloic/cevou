@@ -1,0 +1,13 @@
+{
+  "name": "Professionnel",
+  "description": "nom et coordonnées dans un bandeau de couleur, corps en une colonne",
+  "photo": true,
+  "settings": {
+    "accent": "#2d4a7a",
+    "font": "Lato",
+    "size": 9.5,
+    "margins": { "x": 1.4, "y": 1.0 },
+    "sections": ["experience", "projects", "education", "skills", "certificates", "languages", "interests"],
+    "titles": {}
+  }
+}

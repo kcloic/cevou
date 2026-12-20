@@ -1,5 +1,23 @@
 use serde::Serialize;
 
+use super::Settings;
+use crate::render;
+
+pub const DEFAULT_TEMPLATE: &str = "simple";
+
+pub const SECTIONS: [&str; 10] = [
+    "education",
+    "projects",
+    "experience",
+    "skills",
+    "languages",
+    "certificates",
+    "volunteer",
+    "awards",
+    "publications",
+    "interests",
+];
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Identity {
     pub first_name: String,
@@ -49,25 +67,57 @@ pub struct Cv {
     pub experience: Vec<Entry>,
     pub skills: Vec<SkillGroup>,
     pub languages: Vec<LanguageLevel>,
+    pub certificates: Vec<Entry>,
+    pub volunteer: Vec<Entry>,
+    pub awards: Vec<Entry>,
+    pub publications: Vec<Entry>,
+    pub interests: Vec<SkillGroup>,
+    pub settings: Settings,
 }
 
 impl Cv {
+    pub fn template(&self) -> &str {
+        self.settings
+            .template
+            .as_deref()
+            .unwrap_or(DEFAULT_TEMPLATE)
+    }
+
+    pub fn visible_sections(&self) -> Vec<String> {
+        let defaults = render::info(self.template()).map(|i| i.settings);
+        let settings = self.settings.over(&defaults.unwrap_or_default());
+        settings.sections.unwrap_or_default()
+    }
+
     pub fn text(&self) -> String {
         let mut t = vec![self.identity.title.clone(), self.summary.clone()];
-        for e in self
-            .education
-            .iter()
-            .chain(&self.projects)
-            .chain(&self.experience)
-        {
-            t.extend([e.title.clone(), e.place.clone()]);
-            t.extend(e.bullets.iter().cloned());
-        }
-        for s in &self.skills {
-            t.extend(s.items.iter().cloned());
-        }
-        for l in &self.languages {
-            t.push(l.language.clone());
+        for key in self.visible_sections() {
+            let entries: &[Entry] = match key.as_str() {
+                "education" => &self.education,
+                "projects" => &self.projects,
+                "experience" => &self.experience,
+                "certificates" => &self.certificates,
+                "volunteer" => &self.volunteer,
+                "awards" => &self.awards,
+                "publications" => &self.publications,
+                "skills" => {
+                    t.extend(self.skills.iter().flat_map(|s| s.items.clone()));
+                    &[]
+                }
+                "interests" => {
+                    t.extend(self.interests.iter().flat_map(|s| s.items.clone()));
+                    &[]
+                }
+                "languages" => {
+                    t.extend(self.languages.iter().map(|l| l.language.clone()));
+                    &[]
+                }
+                _ => &[],
+            };
+            for e in entries {
+                t.extend([e.title.clone(), e.place.clone()]);
+                t.extend(e.bullets.iter().cloned());
+            }
         }
         t.join("\n")
     }

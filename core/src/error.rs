@@ -41,6 +41,14 @@ pub enum Error {
     },
     NoMatchingProject,
     UnknownTemplate(String),
+    InvalidColor(String),
+    SettingOutOfRange {
+        label: &'static str,
+        value: String,
+        range: &'static str,
+    },
+    UnknownSection(String),
+    UnknownFont(String),
     InvalidPhoto(String),
     Typst(String),
 }
@@ -93,7 +101,28 @@ impl fmt::Display for Error {
                 f,
                 "aucun projet ne correspond à l'offre : compléter skills/keywords.txt ?"
             ),
-            Error::UnknownTemplate(name) => write!(f, "modèle inconnu : {name}"),
+            Error::UnknownTemplate(name) => write!(
+                f,
+                "modèle inconnu « {name} » : la liste est donnée par cv-outil modeles"
+            ),
+            Error::InvalidColor(c) => {
+                write!(f, "couleur invalide « {c} » : attendu #RRGGBB, ex. #1a4fa0")
+            }
+            Error::SettingOutOfRange {
+                label,
+                value,
+                range,
+            } => write!(f, "{label} {value} hors limites : {range}"),
+            Error::UnknownSection(s) => write!(
+                f,
+                "rubrique inconnue « {s} » : {}",
+                crate::profile::SECTIONS.join(", ")
+            ),
+            Error::UnknownFont(name) => write!(
+                f,
+                "police inconnue « {name} » : {}",
+                crate::render::FONT_NAMES.join(", ")
+            ),
             Error::InvalidPhoto(ext) => write!(f, "format de photo non pris en charge : « {ext} »"),
             Error::Typst(m) => write!(f, "erreur de mise en page : {m}"),
         }

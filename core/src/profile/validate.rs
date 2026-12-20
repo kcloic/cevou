@@ -1,8 +1,9 @@
 use std::collections::HashSet;
 
-use super::{DEFAULT_VERSION, FORMAT, Profile, Summary, Version};
+use super::{DEFAULT_VERSION, FORMAT, Profile, SECTIONS, Settings, Summary, Version};
 use crate::Error;
 use crate::ats::is_known_job;
+use crate::render;
 
 impl Profile {
     pub fn from_json(json: &str) -> Result<Profile, Error> {
@@ -54,6 +55,10 @@ impl Profile {
         if let Some(code) = x.jobs.iter().chain(version_jobs).find(|c| !is_known_job(c)) {
             return Err(Error::UnknownJob(code.clone()));
         }
+        let version_settings = x.versions.iter().filter_map(|v| v.settings.as_ref());
+        for settings in std::iter::once(&x.settings).chain(version_settings) {
+            check_settings(settings)?;
+        }
         self.education_entries()?;
         self.project_entries()?;
         self.work_entries()?;
@@ -95,10 +100,65 @@ fn check_ids<'a>(kind: &'static str, ids: impl Iterator<Item = &'a str>) -> Resu
     Ok(())
 }
 
+fn in_range(
+    value: f64,
+    min: f64,
+    max: f64,
+    label: &'static str,
+    range: &'static str,
+) -> Result<(), Error> {
+    if (min..=max).contains(&value) {
+        return Ok(());
+    }
+    Err(Error::SettingOutOfRange {
+        label,
+        value: value.to_string(),
+        range,
+    })
+}
+
+pub(crate) fn check_settings(s: &Settings) -> Result<(), Error> {
+    if let Some(t) = s.template.as_ref().filter(|t| render::info(t).is_none()) {
+        return Err(Error::UnknownTemplate(t.clone()));
+    }
+    if let Some(c) = &s.accent {
+        let hex = c.strip_prefix('#').unwrap_or("");
+        if hex.len() != 6 || !hex.chars().all(|c| c.is_ascii_hexdigit()) {
+            return Err(Error::InvalidColor(c.clone()));
+        }
+    }
+    if let Some(f) = s
+        .font
+        .as_ref()
+        .filter(|f| !render::FONT_NAMES.contains(&f.as_str()))
+    {
+        return Err(Error::UnknownFont(f.clone()));
+    }
+    if let Some(size) = s.size {
+        in_range(size, 8.0, 12.0, "taille du texte", "entre 8 et 12 pt")?;
+    }
+    if let Some(m) = s.margins {
+        for value in [m.x, m.y].into_iter().flatten() {
+            in_range(value, 0.5, 3.0, "marge", "entre 0.5 et 3 cm")?;
+        }
+    }
+    let titles = s.titles.iter().flat_map(|t| t.keys());
+    if let Some(name) = s
+        .sections
+        .iter()
+        .flatten()
+        .chain(titles)
+        .find(|n| !SECTIONS.contains(&n.as_str()))
+    {
+        return Err(Error::UnknownSection(name.clone()));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::profile::{Selection, example};
+    use crate::profile::{Margins, Selection, Settings, example};
 
     #[test]
     fn example_is_valid() {
@@ -214,6 +274,85 @@ mod tests {
             e.to_string(),
             "métier inconnu « Z9999 » : cherchez le code avec cv-outil metiers <intitulé>"
         );
+    }
+
+    fn settings_error(settings: Settings) -> Error {
+        let mut p = example();
+        p.extension.versions[0].settings = Some(settings);
+        p.validate().unwrap_err()
+    }
+
+    #[test]
+    fn invalid_color_is_rejected() {
+        let e = settings_error(Settings {
+            accent: Some("#12".into()),
+            ..Default::default()
+        });
+        assert_eq!(e, Error::InvalidColor("#12".into()));
+        assert_eq!(
+            e.to_string(),
+            "couleur invalide « #12 » : attendu #RRGGBB, ex. #1a4fa0"
+        );
+    }
+
+    #[test]
+    fn size_and_margins_out_of_range_are_rejected() {
+        let size = settings_error(Settings {
+            size: Some(40.0),
+            ..Default::default()
+        });
+        assert!(matches!(size, Error::SettingOutOfRange { .. }));
+        assert_eq!(
+            size.to_string(),
+            "taille du texte 40 hors limites : entre 8 et 12 pt"
+        );
+        let margin = settings_error(Settings {
+            margins: Some(Margins {
+                x: Some(0.1),
+                y: None,
+            }),
+            ..Default::default()
+        });
+        assert!(matches!(margin, Error::SettingOutOfRange { .. }));
+        assert_eq!(
+            margin.to_string(),
+            "marge 0.1 hors limites : entre 0.5 et 3 cm"
+        );
+    }
+
+    #[test]
+    fn unknown_section_is_rejected_in_sections_and_titles() {
+        let e = settings_error(Settings {
+            sections: Some(vec!["loisirs".into()]),
+            ..Default::default()
+        });
+        assert_eq!(e, Error::UnknownSection("loisirs".into()));
+        assert!(
+            e.to_string()
+                .starts_with("rubrique inconnue « loisirs » : education, projects")
+        );
+        let titles = [("loisirs".to_string(), "Loisirs".to_string())].into();
+        let e = settings_error(Settings {
+            titles: Some(titles),
+            ..Default::default()
+        });
+        assert_eq!(e, Error::UnknownSection("loisirs".into()));
+    }
+
+    #[test]
+    fn unknown_font_and_template_are_rejected_at_load() {
+        let e = settings_error(Settings {
+            font: Some("Comic Sans".into()),
+            ..Default::default()
+        });
+        assert_eq!(e, Error::UnknownFont("Comic Sans".into()));
+        assert!(e.to_string().contains("Lato"));
+        let e = settings_error(Settings {
+            template: Some("nope".into()),
+            ..Default::default()
+        });
+        assert_eq!(e, Error::UnknownTemplate("nope".into()));
+        assert!(e.to_string().contains("cv-outil modeles"));
     }
 
     #[test]

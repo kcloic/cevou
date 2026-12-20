@@ -3,10 +3,22 @@
   "title": "Profile",
   "type": "object",
   "properties": {
+    "awards": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Award"
+      }
+    },
     "basics": {
       "$ref": "#/$defs/Basics",
       "default": {
         "name": ""
+      }
+    },
+    "certificates": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Certificate"
       }
     },
     "education": {
@@ -14,6 +26,12 @@
       "default": [],
       "items": {
         "$ref": "#/$defs/Education"
+      }
+    },
+    "interests": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Interest"
       }
     },
     "languages": {
@@ -30,11 +48,23 @@
         "$ref": "#/$defs/Project"
       }
     },
+    "publications": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Publication"
+      }
+    },
     "skills": {
       "type": "array",
       "default": [],
       "items": {
         "$ref": "#/$defs/Skill"
+      }
+    },
+    "volunteer": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Volunteer"
       }
     },
     "work": {
@@ -55,6 +85,24 @@
   },
   "additionalProperties": true,
   "$defs": {
+    "Award": {
+      "type": "object",
+      "properties": {
+        "awarder": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
     "Basics": {
       "type": "object",
       "properties": {
@@ -102,6 +150,21 @@
       },
       "additionalProperties": true
     },
+    "Certificate": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string"
+        },
+        "issuer": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
     "Education": {
       "type": "object",
       "properties": {
@@ -142,6 +205,9 @@
             "type": "string"
           }
         },
+        "settings": {
+          "$ref": "#/$defs/Settings"
+        },
         "summaries": {
           "type": "array",
           "default": [],
@@ -155,6 +221,21 @@
           "items": {
             "$ref": "#/$defs/Version"
           }
+        }
+      },
+      "additionalProperties": true
+    },
+    "Interest": {
+      "type": "object",
+      "properties": {
+        "keywords": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "name": {
+          "type": "string"
         }
       },
       "additionalProperties": true
@@ -181,6 +262,25 @@
         }
       },
       "additionalProperties": true
+    },
+    "Margins": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "y": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        }
+      }
     },
     "Project": {
       "type": "object",
@@ -211,6 +311,21 @@
       },
       "additionalProperties": true
     },
+    "Publication": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "publisher": {
+          "type": "string"
+        },
+        "releaseDate": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
     "Selection": {
       "type": "object",
       "properties": {
@@ -233,6 +348,65 @@
       "required": [
         "id"
       ]
+    },
+    "Settings": {
+      "type": "object",
+      "properties": {
+        "accent": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "font": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "margins": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Margins"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sections": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "size": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "template": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "titles": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": true
     },
     "Skill": {
       "type": "object",
@@ -329,6 +503,16 @@
             "$ref": "#/$defs/Selection"
           }
         },
+        "settings": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Settings"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "summary": {
           "type": [
             "string",
@@ -349,6 +533,30 @@
       "required": [
         "id"
       ]
+    },
+    "Volunteer": {
+      "type": "object",
+      "properties": {
+        "endDate": {
+          "type": "string"
+        },
+        "highlights": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "organization": {
+          "type": "string"
+        },
+        "position": {
+          "type": "string"
+        },
+        "startDate": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
     },
     "Work": {
       "type": "object",

@@ -7,13 +7,17 @@ use typst::text::{Font, FontBook};
 use typst::utils::LazyHash;
 use typst::{Library, LibraryExt, World};
 
-const COMMON: &str = include_str!("../../../templates/common.typ");
-
 static FONTS: LazyLock<Vec<Font>> = LazyLock::new(|| {
     [
         &include_bytes!("../../../assets/fonts/Lato-Regular.ttf")[..],
         include_bytes!("../../../assets/fonts/Lato-Bold.ttf"),
         include_bytes!("../../../assets/fonts/Lato-Italic.ttf"),
+        include_bytes!("../../../assets/fonts/SourceSerif4-Regular.ttf"),
+        include_bytes!("../../../assets/fonts/SourceSerif4-Bold.ttf"),
+        include_bytes!("../../../assets/fonts/SourceSerif4-Italic.ttf"),
+        include_bytes!("../../../assets/fonts/Inter-Regular.ttf"),
+        include_bytes!("../../../assets/fonts/Inter-Bold.ttf"),
+        include_bytes!("../../../assets/fonts/Inter-Italic.ttf"),
     ]
     .into_iter()
     .flat_map(|b| Font::iter(Bytes::new(b)))
@@ -25,7 +29,7 @@ static LIBRARY: LazyLock<LazyHash<Library>> = LazyLock::new(|| LazyHash::new(Lib
 
 pub(super) struct Sandbox {
     main: Source,
-    common: Source,
+    library: Vec<Source>,
     cv: Bytes,
     photo: Option<(FileId, Bytes)>,
 }
@@ -50,8 +54,12 @@ impl Sandbox {
         photo: Option<(String, Vec<u8>)>,
     ) -> Self {
         Sandbox {
-            main: Source::new(file_id(&format!("/{template}.typ")), source.into()),
-            common: Source::new(file_id("/common.typ"), COMMON.into()),
+            main: Source::new(file_id(template), source.into()),
+            library: super::FILES
+                .iter()
+                .filter(|(path, _)| path.ends_with(".typ"))
+                .map(|(path, text)| Source::new(file_id(path), (*text).into()))
+                .collect(),
             cv: Bytes::new(cv),
             photo: photo.map(|(path, bytes)| (file_id(&path), Bytes::new(bytes))),
         }
@@ -69,8 +77,8 @@ impl World for Sandbox {
         self.main.id()
     }
     fn source(&self, id: FileId) -> FileResult<Source> {
-        [&self.main, &self.common]
-            .into_iter()
+        std::iter::once(&self.main)
+            .chain(&self.library)
             .find(|s| s.id() == id)
             .cloned()
             .ok_or_else(|| not_found(id))

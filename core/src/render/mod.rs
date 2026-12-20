@@ -4,24 +4,142 @@ use typst::diag::SourceDiagnostic;
 pub use typst_layout::PagedDocument;
 
 use crate::Error;
-use crate::profile::Cv;
+#[cfg(test)]
+use crate::profile::Entry;
+#[cfg(test)]
+use crate::profile::Margins;
+use crate::profile::{Cv, Settings};
 use sandbox::Sandbox;
+
+pub(crate) const FILES: &[(&str, &str)] = &[
+    (
+        "/lib/data.typ",
+        include_str!("../../../templates/lib/data.typ"),
+    ),
+    (
+        "/lib/rich.typ",
+        include_str!("../../../templates/lib/rich.typ"),
+    ),
+    (
+        "/lib/section.typ",
+        include_str!("../../../templates/lib/section.typ"),
+    ),
+    (
+        "/lib/entry.typ",
+        include_str!("../../../templates/lib/entry.typ"),
+    ),
+    (
+        "/lib/rows.typ",
+        include_str!("../../../templates/lib/rows.typ"),
+    ),
+    (
+        "/lib/skills.typ",
+        include_str!("../../../templates/lib/skills.typ"),
+    ),
+    (
+        "/lib/languages.typ",
+        include_str!("../../../templates/lib/languages.typ"),
+    ),
+    (
+        "/lib/header.typ",
+        include_str!("../../../templates/lib/header.typ"),
+    ),
+    (
+        "/lib/sections.typ",
+        include_str!("../../../templates/lib/sections.typ"),
+    ),
+    (
+        "/simple/main.typ",
+        include_str!("../../../templates/simple/main.typ"),
+    ),
+    (
+        "/moderne/main.typ",
+        include_str!("../../../templates/moderne/main.typ"),
+    ),
+    (
+        "/simple/settings.json",
+        include_str!("../../../templates/simple/settings.json"),
+    ),
+    (
+        "/moderne/settings.json",
+        include_str!("../../../templates/moderne/settings.json"),
+    ),
+    (
+        "/lib/timeline.typ",
+        include_str!("../../../templates/lib/timeline.typ"),
+    ),
+    (
+        "/creatif/main.typ",
+        include_str!("../../../templates/creatif/main.typ"),
+    ),
+    (
+        "/creatif/settings.json",
+        include_str!("../../../templates/creatif/settings.json"),
+    ),
+    (
+        "/professionnel/main.typ",
+        include_str!("../../../templates/professionnel/main.typ"),
+    ),
+    (
+        "/professionnel/settings.json",
+        include_str!("../../../templates/professionnel/settings.json"),
+    ),
+    (
+        "/chronologique/main.typ",
+        include_str!("../../../templates/chronologique/main.typ"),
+    ),
+    (
+        "/chronologique/settings.json",
+        include_str!("../../../templates/chronologique/settings.json"),
+    ),
+    (
+        "/elegant/main.typ",
+        include_str!("../../../templates/elegant/main.typ"),
+    ),
+    (
+        "/elegant/settings.json",
+        include_str!("../../../templates/elegant/settings.json"),
+    ),
+];
+
+pub const FONT_NAMES: [&str; 3] = ["Lato", "Source Serif 4", "Inter"];
 
 pub struct Template {
     pub name: &'static str,
-    source: &'static str,
+}
+
+#[derive(serde::Deserialize)]
+pub struct TemplateInfo {
+    pub name: String,
+    pub description: String,
+    pub photo: bool,
+    pub settings: Settings,
+}
+
+pub fn info(template: &str) -> Option<TemplateInfo> {
+    let json = file(&format!("/{template}/settings.json"))?;
+    Some(serde_json::from_str(json).expect("template settings are checked by tests"))
 }
 
 pub const TEMPLATES: &[Template] = &[
+    Template { name: "simple" },
+    Template { name: "moderne" },
+    Template { name: "creatif" },
     Template {
-        name: "classic",
-        source: include_str!("../../../templates/classic.typ"),
+        name: "professionnel",
     },
     Template {
-        name: "minimal",
-        source: include_str!("../../../templates/minimal.typ"),
+        name: "chronologique",
     },
+    Template { name: "elegant" },
 ];
+
+fn file(path: &str) -> Option<&'static str> {
+    FILES
+        .iter()
+        .find(|(p, _)| *p == path)
+        .map(|(_, text)| *text)
+}
 
 pub struct Photo<'a> {
     pub bytes: &'a [u8],
@@ -43,9 +161,11 @@ pub fn compile(cv: &Cv, photo: Option<Photo>, template: &str) -> Result<PagedDoc
         .iter()
         .find(|t| t.name == template)
         .ok_or_else(|| Error::UnknownTemplate(template.into()))?;
+    let info = info(t.name).expect("every template has a settings.json");
     let mut cv = cv.clone();
+    cv.settings = cv.settings.over(&info.settings);
     let photo = match (photo, &cv.identity.photo) {
-        (Some(p), Some(_)) => {
+        (Some(p), Some(_)) if info.photo => {
             if p.extension.is_empty() || !p.extension.chars().all(|c| c.is_ascii_alphanumeric()) {
                 return Err(Error::InvalidPhoto(p.extension.into()));
             }
@@ -58,8 +178,23 @@ pub fn compile(cv: &Cv, photo: Option<Photo>, template: &str) -> Result<PagedDoc
             None
         }
     };
-    let json = serde_json::to_vec(&cv).expect("Cv always serializes");
-    typst::compile::<PagedDocument>(&Sandbox::new(t.name, t.source, json, photo))
+    let main = format!("/{}/main.typ", t.name);
+    run(
+        &main,
+        file(&main).expect("every template has a main.typ"),
+        &cv,
+        photo,
+    )
+}
+
+fn run(
+    main: &str,
+    source: &str,
+    cv: &Cv,
+    photo: Option<(String, Vec<u8>)>,
+) -> Result<PagedDocument, Error> {
+    let json = serde_json::to_vec(cv).expect("Cv always serializes");
+    typst::compile::<PagedDocument>(&Sandbox::new(main, source, json, photo))
         .output
         .map_err(|e| typst_error(&e))
 }
@@ -94,12 +229,453 @@ mod tests {
         }
     }
 
+    fn files_on_disk(dir: &std::path::Path, root: &std::path::Path, out: &mut Vec<String>) {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                files_on_disk(&path, root, out);
+            } else {
+                let relative = path.strip_prefix(root).unwrap().to_str().unwrap();
+                out.push(format!("/{relative}"));
+            }
+        }
+    }
+
+    #[test]
+    fn every_template_file_is_embedded() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../templates");
+        let mut on_disk = Vec::new();
+        files_on_disk(&root, &root, &mut on_disk);
+        on_disk.sort();
+        let mut embedded: Vec<String> = FILES.iter().map(|(p, _)| p.to_string()).collect();
+        embedded.sort();
+        assert_eq!(embedded, on_disk);
+    }
+
+    #[test]
+    fn missing_import_is_a_typst_error() {
+        let cv = example().cv(DEFAULT_VERSION).unwrap();
+        let e = run("/test.typ", "#import \"/lib/nope.typ\": x", &cv, None).unwrap_err();
+        assert!(
+            matches!(&e, Error::Typst(m) if m.contains("/lib/nope.typ")),
+            "{e}"
+        );
+    }
+
+    #[test]
+    fn shared_bricks_are_not_redefined() {
+        for (path, source) in FILES
+            .iter()
+            .filter(|(p, _)| p.ends_with(".typ") && !p.starts_with("/lib/"))
+        {
+            for brick in ["let entry", "let section", "let rich"] {
+                assert!(!source.contains(brick), "{path} redefines {brick}");
+            }
+        }
+    }
+
+    fn text(doc: &PagedDocument) -> String {
+        fn walk(frame: &typst::layout::Frame, out: &mut String) {
+            for (_, item) in frame.items() {
+                match item {
+                    typst::layout::FrameItem::Text(t) => {
+                        out.push_str(&t.text);
+                        out.push(' ');
+                    }
+                    typst::layout::FrameItem::Group(g) => walk(&g.frame, out),
+                    _ => {}
+                }
+            }
+        }
+        let mut out = String::new();
+        for page in doc.pages() {
+            walk(&page.frame, &mut out);
+        }
+        out.to_lowercase()
+    }
+
+    fn render_with(settings: Settings, template: &str) -> PagedDocument {
+        let mut cv = example().cv(DEFAULT_VERSION).unwrap();
+        cv.settings = settings;
+        compile(&cv, None, template).unwrap()
+    }
+
+    #[test]
+    fn sections_choose_and_order() {
+        let t = text(&render_with(
+            Settings {
+                sections: Some(vec!["skills".into(), "education".into()]),
+                ..Default::default()
+            },
+            "simple",
+        ));
+        let skills = t.find("compétences").unwrap();
+        assert!(skills < t.find("formation").unwrap());
+        for hidden in ["projets", "expérience professionnelle", "langues"] {
+            assert!(!t.contains(hidden), "{hidden}");
+        }
+    }
+
+    #[test]
+    fn titles_override_defaults() {
+        let titles = [("experience".to_string(), "Expériences".to_string())].into();
+        let t = text(&render_with(
+            Settings {
+                titles: Some(titles),
+                ..Default::default()
+            },
+            "simple",
+        ));
+        assert!(t.contains("expériences"));
+        assert!(!t.contains("expérience professionnelle"));
+    }
+
+    #[test]
+    fn accent_size_and_margins_change_rendering() {
+        let svg = |s: Settings| svg(&render_with(s, "simple")).concat();
+        let default = svg(Settings::default());
+        let green = svg(Settings {
+            accent: Some("#00aa00".into()),
+            ..Default::default()
+        });
+        assert!(green.contains("#00aa00"));
+        let bigger = svg(Settings {
+            size: Some(11.0),
+            ..Default::default()
+        });
+        let wider = svg(Settings {
+            margins: Some(Margins {
+                x: Some(2.5),
+                y: Some(2.0),
+            }),
+            ..Default::default()
+        });
+        assert_ne!(default, bigger);
+        assert_ne!(default, wider);
+    }
+
+    #[test]
+    fn template_settings_are_complete_and_valid() {
+        for t in TEMPLATES {
+            let info = info(t.name).unwrap();
+            assert!(
+                !info.name.is_empty() && !info.description.is_empty(),
+                "{}",
+                t.name
+            );
+            let s = &info.settings;
+            let complete = s.accent.is_some()
+                && s.font.is_some()
+                && s.size.is_some()
+                && s.margins.is_some_and(|m| m.x.is_some() && m.y.is_some())
+                && s.sections.is_some()
+                && s.titles.is_some();
+            assert!(complete, "{} settings are incomplete", t.name);
+            crate::profile::check_settings(s).unwrap_or_else(|e| panic!("{}: {e}", t.name));
+        }
+    }
+
+    fn extra_cv(sections: &[&str]) -> Cv {
+        let mut cv = crate::profile::example_with(crate::profile::extra_sections())
+            .unwrap()
+            .cv(DEFAULT_VERSION)
+            .unwrap();
+        cv.settings.sections = Some(sections.iter().map(|s| s.to_string()).collect());
+        cv
+    }
+
+    #[test]
+    fn certificates_show_in_every_template() {
+        let cv = extra_cv(&["certificates"]);
+        for t in TEMPLATES {
+            let t_text = text(&compile(&cv, None, t.name).unwrap());
+            let title = t_text
+                .find("certifications")
+                .unwrap_or_else(|| panic!("{}", t.name));
+            assert!(
+                title < t_text.find("iso 27001 lead implementer").unwrap(),
+                "{}",
+                t.name
+            );
+            assert!(t_text.contains("pecb"), "{}", t.name);
+        }
+    }
+
+    #[test]
+    fn volunteer_awards_publications_interests_render() {
+        let cv = extra_cv(&["volunteer", "awards", "publications", "interests"]);
+        let t = text(&compile(&cv, None, "simple").unwrap());
+        for expected in [
+            "bénévolat",
+            "bénévole logistique",
+            "restos du cœur",
+            "prix et distinctions",
+            "prix du meilleur projet",
+            "publications",
+            "analyse de logs en rust",
+            "centres d'intérêt",
+            "escalade",
+            "bloc, falaise",
+        ] {
+            assert!(t.contains(expected), "{expected}");
+        }
+    }
+
+    fn pdf_mentions(doc: &PagedDocument, font: &str) -> bool {
+        let bytes = pdf(doc).unwrap();
+        bytes.windows(font.len()).any(|w| w == font.as_bytes())
+    }
+
+    #[test]
+    fn font_setting_embeds_the_chosen_font() {
+        for (name, postscript) in [
+            ("Inter", "Inter"),
+            ("Source Serif 4", "SourceSerif4"),
+            ("Lato", "Lato"),
+        ] {
+            let doc = render_with(
+                Settings {
+                    font: Some(name.into()),
+                    ..Default::default()
+                },
+                "simple",
+            );
+            assert!(pdf_mentions(&doc, postscript), "{name}");
+        }
+    }
+
+    const PIXEL: &[u8] = &[
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44,
+        0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f,
+        0x15, 0xc4, 0x89, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0xf8,
+        0xcf, 0xc0, 0xf0, 0x1f, 0x00, 0x05, 0x00, 0x01, 0xff, 0x89, 0x99, 0x3d, 0x1d, 0x00, 0x00,
+        0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+    ];
+
+    #[test]
+    fn six_templates_are_listed() {
+        let names: Vec<&str> = TEMPLATES.iter().map(|t| t.name).collect();
+        assert_eq!(
+            names,
+            [
+                "simple",
+                "moderne",
+                "creatif",
+                "professionnel",
+                "chronologique",
+                "elegant"
+            ]
+        );
+    }
+
+    #[test]
+    fn default_sections_differ_by_template() {
+        let cv = crate::profile::example_with(crate::profile::extra_sections())
+            .unwrap()
+            .cv(DEFAULT_VERSION)
+            .unwrap();
+        let shows = |t: &str| text(&compile(&cv, None, t).unwrap()).contains("centres d'intérêt");
+        assert!(!shows("elegant"));
+        assert!(shows("creatif"));
+    }
+
+    fn text_offsets(doc: &PagedDocument) -> f64 {
+        fn walk(frame: &typst::layout::Frame, origin: typst::layout::Point, sum: &mut f64) {
+            for (pos, item) in frame.items() {
+                let at = origin + *pos;
+                match item {
+                    typst::layout::FrameItem::Text(_) => *sum += at.x.to_pt() + at.y.to_pt(),
+                    typst::layout::FrameItem::Group(g) => walk(&g.frame, at, sum),
+                    _ => {}
+                }
+            }
+        }
+        let mut sum = 0.0;
+        walk(
+            &doc.pages()[0].frame,
+            typst::layout::Point::zero(),
+            &mut sum,
+        );
+        sum
+    }
+
+    #[test]
+    fn no_empty_photo_slot_without_photo() {
+        let mut with = example().cv(DEFAULT_VERSION).unwrap();
+        with.identity.photo = Some("photo.png".into());
+        let mut without = with.clone();
+        without.identity.photo = None;
+        for t in TEMPLATES.iter().filter(|t| info(t.name).unwrap().photo) {
+            let photo = Photo {
+                bytes: PIXEL,
+                extension: "png",
+            };
+            let shown = text_offsets(&compile(&with, Some(photo), t.name).unwrap());
+            let absent = text_offsets(&compile(&without, None, t.name).unwrap());
+            assert!(absent < shown, "{}: text does not move up or left", t.name);
+        }
+    }
+
+    #[test]
+    fn partial_margins_take_the_template_default() {
+        let doc = render_with(
+            Settings {
+                margins: Some(Margins {
+                    x: Some(2.0),
+                    y: None,
+                }),
+                ..Default::default()
+            },
+            "simple",
+        );
+        assert_eq!(doc.pages().len(), 1);
+    }
+
+    #[test]
+    fn photo_only_where_the_template_has_a_slot() {
+        let mut cv = example().cv(DEFAULT_VERSION).unwrap();
+        cv.identity.photo = Some("photo.png".into());
+        let has_image = |cv: &Cv, t: &str| {
+            let photo = Photo {
+                bytes: PIXEL,
+                extension: "png",
+            };
+            svg(&compile(cv, Some(photo), t).unwrap())
+                .concat()
+                .contains("<image")
+        };
+        for t in TEMPLATES {
+            let slot = info(t.name).unwrap().photo;
+            assert_eq!(has_image(&cv, t.name), slot, "{}", t.name);
+        }
+        cv.identity.photo = None;
+        for t in TEMPLATES {
+            assert!(
+                !svg(&compile(&cv, None, t.name).unwrap())
+                    .concat()
+                    .contains("<image"),
+                "{}",
+                t.name
+            );
+        }
+    }
+
+    #[test]
+    fn elegant_defaults_to_source_serif() {
+        let cv = example().cv(DEFAULT_VERSION).unwrap();
+        assert!(pdf_mentions(
+            &compile(&cv, None, "elegant").unwrap(),
+            "SourceSerif4"
+        ));
+    }
+
+    fn pdf_text(template: &str) -> String {
+        pdf_text_of(&example().cv(DEFAULT_VERSION).unwrap(), template)
+    }
+
+    fn pdf_text_of(cv: &Cv, template: &str) -> String {
+        let bytes = pdf(&compile(cv, None, template).unwrap()).unwrap();
+        let text = pdf_extract::extract_text_from_mem(&bytes).unwrap();
+        text.split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase()
+    }
+
+    fn squash(s: &str) -> String {
+        s.split_whitespace().collect::<String>().to_lowercase()
+    }
+
+    fn letter_spaced(text: &str) -> bool {
+        let single = |t: &&str| t.chars().count() == 1 && t.chars().all(char::is_alphabetic);
+        text.split(' ')
+            .collect::<Vec<_>>()
+            .windows(4)
+            .any(|w| w.iter().all(single))
+    }
+
+    fn shown_sections(cv: &Cv, template: &str) -> Vec<(&'static str, Vec<Entry>)> {
+        let titles = [
+            ("education", "formation", &cv.education),
+            ("projects", "projets", &cv.projects),
+            ("experience", "expérience professionnelle", &cv.experience),
+        ];
+        let shown = info(template).unwrap().settings.sections.unwrap();
+        let mut out: Vec<(&str, Vec<Entry>)> = titles
+            .into_iter()
+            .filter(|(key, _, entries)| shown.contains(&key.to_string()) && !entries.is_empty())
+            .map(|(_, title, entries)| (title, entries.clone()))
+            .collect();
+        for (key, title, present) in [
+            ("skills", "compétences", !cv.skills.is_empty()),
+            ("languages", "langues", !cv.languages.is_empty()),
+        ] {
+            if present && shown.contains(&key.to_string()) {
+                out.push((title, vec![]));
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn pdf_text_has_key_information() {
+        let cv = example().cv(DEFAULT_VERSION).unwrap();
+        let id = &cv.identity;
+        for t in TEMPLATES {
+            let spaced = pdf_text(t.name);
+            assert!(!letter_spaced(&spaced), "{}: letter-spaced words", t.name);
+            let text = squash(&spaced);
+            for expected in [&id.first_name, &id.last_name, &id.email, &id.phone] {
+                assert!(text.contains(&squash(expected)), "{}: {expected}", t.name);
+            }
+            for (title, entries) in shown_sections(&cv, t.name) {
+                assert!(text.contains(&squash(title)), "{}: {title}", t.name);
+                for e in entries {
+                    assert!(text.contains(&squash(&e.title)), "{}: {}", t.name, e.title);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn entry_title_precedes_its_first_bullet() {
+        let cv = example().cv(DEFAULT_VERSION).unwrap();
+        for t in TEMPLATES {
+            let text = squash(&pdf_text(t.name));
+            for (heading, entries) in shown_sections(&cv, t.name) {
+                let mut from = text.find(&squash(heading)).unwrap();
+                for e in &entries {
+                    let found = text[from..].find(&squash(&e.title));
+                    from += found.unwrap_or_else(|| panic!("{}: {}", t.name, e.title));
+                    let title = from;
+                    if e.bullets.is_empty() {
+                        continue;
+                    }
+                    let words: Vec<&str> = e.bullets[0].split_whitespace().take(4).collect();
+                    let bullet = squash(&words.join(" "));
+                    assert!(text[title..].contains(&bullet), "{}: {}", t.name, e.title);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn markdown_links_extract_as_labels() {
+        let mut cv = example().cv(DEFAULT_VERSION).unwrap();
+        cv.summary = "Voir [mon portfolio](https://example.org/p) en ligne.".into();
+        for t in TEMPLATES {
+            let text = squash(&pdf_text_of(&cv, t.name));
+            assert!(text.contains("monportfolioenligne"), "{}", t.name);
+            assert!(!text.contains("example.org"), "{}", t.name);
+        }
+    }
+
     #[test]
     fn links_render_and_special_characters_stay_literal() {
         let mut p = example();
         p.projects[0].highlights[0] =
             "C# et *gras* _x_ @ref $x$ #sys <a> voir [le site](https://exemple.org)".into();
-        let doc = compile(&p.cv(DEFAULT_VERSION).unwrap(), None, "classic").unwrap();
+        let doc = compile(&p.cv(DEFAULT_VERSION).unwrap(), None, "simple").unwrap();
         assert!(svg(&doc).concat().contains("https://exemple.org"));
     }
 
@@ -116,7 +692,7 @@ mod tests {
             extension: "x/y",
         };
         assert_eq!(
-            compile(&cv, Some(photo), "minimal").unwrap_err(),
+            compile(&cv, Some(photo), "moderne").unwrap_err(),
             Error::InvalidPhoto("x/y".into())
         );
     }

@@ -7,10 +7,12 @@ use cv_core::{
 };
 
 const USAGE: &str = "usage :
-  cv-outil pdf     <profile.json> [version] [-o dossier]   PDF de chaque version et modèle
+  cv-outil pdf     <profile.json> [version] [-o dossier] [--tous]
+                   PDF de chaque version dans son modèle (--tous : dans chaque modèle)
   cv-outil score   <profile.json> <version> <offre.txt>    compétences de l'offre présentes / absentes
   cv-outil suggest <profile.json> <offre.txt> <nom>        ajoute au profil une version adaptée à l'offre
   cv-outil metiers <intitulé>                             codes ROME des métiers correspondants
+  cv-outil modeles                                        modèles disponibles (réglage \"template\")
   cv-outil schema                                         JSON Schema du profil";
 
 fn read(path: &str) -> Result<String, String> {
@@ -32,7 +34,7 @@ fn file_name(cv: &Cv, version: &str) -> String {
         .join("_")
 }
 
-fn pdf(path: &str, version: Option<&str>, out: &str) -> Result<(), String> {
+fn pdf(path: &str, version: Option<&str>, out: &str, all: bool) -> Result<(), String> {
     let p = load(path)?;
     let local_image = p
         .basics
@@ -56,7 +58,11 @@ fn pdf(path: &str, version: Option<&str>, out: &str) -> Result<(), String> {
     let mut too_long = Vec::new();
     for v in versions {
         let cv = p.cv(v)?;
-        for t in render::TEMPLATES.iter().map(|t| t.name) {
+        let templates: Vec<&str> = match all {
+            true => render::TEMPLATES.iter().map(|t| t.name).collect(),
+            false => vec![cv.template()],
+        };
+        for t in templates {
             let photo = photo.as_ref().map(|(bytes, f)| render::Photo {
                 bytes,
                 extension: f.extension().and_then(|e| e.to_str()).unwrap_or(""),
@@ -163,12 +169,25 @@ fn jobs(query: &str) -> Result<(), String> {
 
 fn main() -> ExitCode {
     let a: Vec<String> = std::env::args().skip(1).collect();
-    let a: Vec<&str> = a.iter().map(String::as_str).collect();
+    let all = a.iter().any(|x| x == "--tous");
+    let a: Vec<&str> = a
+        .iter()
+        .map(String::as_str)
+        .filter(|x| *x != "--tous")
+        .collect();
     let r = match a[..] {
-        ["pdf", profile] => pdf(profile, None, "pdf"),
-        ["pdf", profile, "-o", out] => pdf(profile, None, out),
-        ["pdf", profile, version] => pdf(profile, Some(version), "pdf"),
-        ["pdf", profile, version, "-o", out] => pdf(profile, Some(version), out),
+        ["pdf", profile] => pdf(profile, None, "pdf", all),
+        ["pdf", profile, "-o", out] => pdf(profile, None, out, all),
+        ["pdf", profile, version] => pdf(profile, Some(version), "pdf", all),
+        ["pdf", profile, version, "-o", out] => pdf(profile, Some(version), out, all),
+        _ if all => Err(USAGE.into()),
+        ["modeles"] => {
+            for t in render::TEMPLATES {
+                let info = render::info(t.name).expect("every template has a settings.json");
+                println!("{:<15}{} : {}", t.name, info.name, info.description);
+            }
+            Ok(())
+        }
         ["score", profile, version, offer] => score(profile, version, offer),
         ["suggest", profile, offer, name] => suggest(profile, offer, name),
         ["metiers", ref query @ ..] if !query.is_empty() => jobs(&query.join(" ")),

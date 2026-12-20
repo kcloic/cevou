@@ -13,6 +13,30 @@ fn dates(kind: &'static str, id: &str, period: &Period) -> Result<String, Error>
     })
 }
 
+fn single(
+    kind: &'static str,
+    title: &str,
+    place: &str,
+    date: &str,
+    summary: &str,
+) -> Result<Entry, Error> {
+    let period = Period {
+        start: String::new(),
+        end: date.into(),
+    };
+    Ok(Entry {
+        id: String::new(),
+        title: title.into(),
+        place: place.into(),
+        dates: dates(kind, title, &period)?,
+        bullets: [summary]
+            .iter()
+            .filter(|s| !s.is_empty())
+            .map(|s| s.to_string())
+            .collect(),
+    })
+}
+
 fn joined(parts: &[&str], separator: &str) -> String {
     parts
         .iter()
@@ -48,6 +72,10 @@ impl Profile {
             v.work = v.work.or_else(|| base.work.clone());
             v.jobs = v.jobs.or_else(|| base.jobs.clone());
             v.photo = v.photo.or(base.photo);
+            v.settings = match (v.settings, &base.settings) {
+                (Some(own), Some(inherited)) => Some(own.over(inherited)),
+                (own, inherited) => own.or_else(|| inherited.clone()),
+            };
         }
         Ok(v)
     }
@@ -178,6 +206,46 @@ impl Profile {
                     level: l.fluency.clone(),
                 })
                 .collect(),
+            certificates: self
+                .certificates
+                .iter()
+                .map(|c| single("certification", &c.name, &c.issuer, &c.date, ""))
+                .collect::<Result<_, _>>()?,
+            volunteer: self
+                .volunteer
+                .iter()
+                .map(|v| {
+                    Ok(Entry {
+                        id: String::new(),
+                        title: v.position.clone(),
+                        place: v.organization.clone(),
+                        dates: dates("bénévolat", &v.organization, &v.period)?,
+                        bullets: v.highlights.clone(),
+                    })
+                })
+                .collect::<Result<_, Error>>()?,
+            awards: self
+                .awards
+                .iter()
+                .map(|a| single("prix", &a.title, &a.awarder, &a.date, &a.summary))
+                .collect::<Result<_, _>>()?,
+            publications: self
+                .publications
+                .iter()
+                .map(|p| single("publication", &p.name, &p.publisher, &p.release_date, ""))
+                .collect::<Result<_, _>>()?,
+            interests: self
+                .interests
+                .iter()
+                .map(|i| SkillGroup {
+                    category: i.name.clone(),
+                    items: i.keywords.clone(),
+                })
+                .collect(),
+            settings: v
+                .settings
+                .unwrap_or_default()
+                .over(&self.extension.settings),
         })
     }
 }
@@ -237,7 +305,7 @@ fn pick(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::profile::{DEFAULT_VERSION, example};
+    use crate::profile::{DEFAULT_VERSION, Margins, Settings, example};
 
     fn version(id: &str, base: &str, projects: Vec<Selection>) -> Version {
         Version {
@@ -329,6 +397,134 @@ mod tests {
             (links[1].label.as_str(), links[1].url.as_str()),
             ("ada.example", "https://ada.example/")
         );
+    }
+
+    #[test]
+    fn extra_sections_reach_the_cv_with_dates() {
+        let cv = crate::profile::example_with(crate::profile::extra_sections())
+            .unwrap()
+            .cv(DEFAULT_VERSION)
+            .unwrap();
+        assert_eq!(cv.certificates[0].title, "ISO 27001 Lead Implementer");
+        assert_eq!(cv.certificates[0].place, "PECB");
+        assert_eq!(cv.certificates[0].dates, "06/2025");
+        assert_eq!(cv.volunteer[0].dates, "01/2023 - aujourd'hui");
+        assert_eq!(cv.volunteer[0].bullets, vec!["Tri des dons"]);
+        assert_eq!(cv.awards[0].bullets, vec!["Projet Biblio+"]);
+        assert_eq!(cv.publications[0].dates, "03/2025");
+        assert_eq!(cv.interests[0].items, vec!["bloc", "falaise"]);
+        assert!(cv.text().contains("ISO 27001 Lead Implementer"));
+    }
+
+    #[test]
+    fn invalid_date_in_extra_section_is_rejected() {
+        let e = crate::profile::example_with(serde_json::json!({
+            "certificates": [{"name": "AWS", "date": "2025-13"}]
+        }))
+        .unwrap_err();
+        assert!(
+            matches!(
+                e,
+                Error::InvalidDate {
+                    kind: "certification",
+                    ..
+                }
+            ),
+            "{e}"
+        );
+    }
+
+    #[test]
+    fn extra_sections_round_trip() {
+        let p = crate::profile::example_with(crate::profile::extra_sections()).unwrap();
+        let value = serde_json::to_value(&p).unwrap();
+        for key in [
+            "certificates",
+            "volunteer",
+            "awards",
+            "publications",
+            "interests",
+        ] {
+            assert_eq!(value[key], crate::profile::extra_sections()[key], "{key}");
+        }
+    }
+
+    #[test]
+    fn hidden_sections_do_not_count_in_text() {
+        let mut extra = crate::profile::extra_sections();
+        extra["x-cv"] = serde_json::json!({ "settings": { "template": "chronologique" } });
+        let shown = crate::profile::example_with(crate::profile::extra_sections()).unwrap();
+        let hidden = crate::profile::example_with(extra).unwrap();
+        assert!(
+            shown
+                .cv(DEFAULT_VERSION)
+                .unwrap()
+                .text()
+                .contains("ISO 27001")
+        );
+        assert!(
+            !hidden
+                .cv(DEFAULT_VERSION)
+                .unwrap()
+                .text()
+                .contains("ISO 27001")
+        );
+    }
+
+    #[test]
+    fn titles_and_margins_merge_key_by_key() {
+        let profile = Settings {
+            titles: Some([("experience".to_string(), "Expériences".to_string())].into()),
+            margins: Some(Margins {
+                x: Some(2.0),
+                y: None,
+            }),
+            ..Default::default()
+        };
+        let version = Settings {
+            titles: Some([("skills".to_string(), "Outils".to_string())].into()),
+            margins: Some(Margins {
+                x: None,
+                y: Some(1.5),
+            }),
+            ..Default::default()
+        };
+        let merged = version.over(&profile);
+        let titles = merged.titles.unwrap();
+        assert_eq!(titles["experience"], "Expériences");
+        assert_eq!(titles["skills"], "Outils");
+        assert_eq!(
+            merged.margins,
+            Some(Margins {
+                x: Some(2.0),
+                y: Some(1.5)
+            })
+        );
+    }
+
+    #[test]
+    fn no_settings_means_simple() {
+        assert_eq!(example().cv(DEFAULT_VERSION).unwrap().template(), "simple");
+    }
+
+    #[test]
+    fn settings_merge_profile_then_version_with_inheritance() {
+        let mut p = example();
+        let accent = |c: &str| Settings {
+            accent: Some(c.into()),
+            ..Default::default()
+        };
+        p.extension.settings = accent("#aa0000");
+        p.extension.versions[1].settings = Some(accent("#00aa00"));
+        p.extension.versions.push(Version {
+            id: "child".into(),
+            base: Some(p.extension.versions[1].id.clone()),
+            ..Default::default()
+        });
+        let color = |v: &str| p.cv(v).unwrap().settings.accent.unwrap();
+        assert_eq!(color(DEFAULT_VERSION), "#aa0000");
+        assert_eq!(color(&p.extension.versions[1].id), "#00aa00");
+        assert_eq!(color("child"), "#00aa00");
     }
 
     #[test]

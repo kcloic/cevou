@@ -1,19 +1,16 @@
 #let cv = json("/cv.json")
-
-#let rich(s) = {
-  let pos = 0
-  let parts = ()
-  for m in s.matches(regex("\[([^\]]+)\]\(([^)\s]+)\)")) {
-    parts.push(s.slice(pos, m.start))
-    parts.push(link(m.captures.at(1), m.captures.at(0)))
-    pos = m.end
-  }
-  parts.push(s.slice(pos))
-  parts.join()
-}
-
+#let settings = cv.settings
+#let accent = rgb(settings.accent)
 #let id = cv.identity
 #let full-name = id.first_name + " " + id.last_name
+
+#let page-setup(body) = {
+  set document(title: "CV - " + full-name, author: full-name)
+  set page(paper: "a4", margin: (x: settings.margins.x * 1cm, y: settings.margins.y * 1cm))
+  set text(font: settings.font, size: settings.size * 1pt, lang: "fr")
+  show link: set text(fill: accent)
+  body
+}
 
 #let contacts(order) = order.map(c => {
   if c == "city" { id.city }

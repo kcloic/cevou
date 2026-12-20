@@ -1,0 +1,13 @@
+{
+  "name": "Créatif",
+  "description": "barre de couleur à gauche avec photo, coordonnées, compétences et langues",
+  "photo": true,
+  "settings": {
+    "accent": "#1f4e5f",
+    "font": "Inter",
+    "size": 9,
+    "margins": { "x": 1.1, "y": 1.0 },
+    "sections": ["experience", "projects", "education", "certificates", "skills", "languages", "interests"],
+    "titles": {}
+  }
+}
