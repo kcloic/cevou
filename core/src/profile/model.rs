@@ -43,6 +43,15 @@ pub struct Profile {
 pub struct Basics {
     #[serde(default)]
     pub name: String,
+    #[serde(
+        default,
+        rename = "x-givenName",
+        skip_serializing_if = "Option::is_none"
+    )]
+    #[schemars(
+        description = "Prénom, tel qu'il commence « name » ; le reste de « name » est le nom. Vide : pas de prénom. Absent : le dernier mot de « name » est le nom."
+    )]
+    pub given_name: Option<String>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub label: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -2142,6 +2142,16 @@ mod tests {
     }
 
     #[test]
+    fn monogramme_initials_follow_the_given_name() {
+        let mut p = example();
+        p.basics.name = "Marie de La Fontaine".into();
+        p.basics.given_name = Some("Marie".into());
+        let cv = p.cv(DEFAULT_VERSION).unwrap();
+        let (runs, _) = layout(&compile(&cv, None, "monogramme").unwrap());
+        assert!(runs.iter().any(|r| r.text == "MD"));
+    }
+
+    #[test]
     fn monogramme_initials_are_decorative() {
         let source = file("/monogramme/main.typ").unwrap();
         assert!(source.contains("pdf.artifact(circle("));

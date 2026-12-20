@@ -15,6 +15,8 @@ mod tests {
         for key in ["basics", "work", "x-cv"] {
             assert!(s["properties"].get(key).is_some(), "{key} missing");
         }
+        let given = &s["$defs"]["Basics"]["properties"]["x-givenName"];
+        assert!(given["description"].as_str().unwrap().contains("Prénom"));
     }
 
     #[test]

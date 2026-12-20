@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'
   import { core, type Photo, type ProfileInfo } from './lib/core'
-  import { hasDirectAccess, pickWithDirectAccess, watch } from './lib/files'
+  import { hasDirectAccess, pickNewFile, pickWithDirectAccess, readFile, watch, writeFile } from './lib/files'
   import { loadPhoto, photoFromFile, savePhoto } from './lib/photos'
+  import Editor from './Editor.svelte'
 
   const direct = hasDirectAccess()
 
@@ -13,9 +14,31 @@
   let photo = $state<Photo | null>(null)
   let pages = $state<string[]>([])
   let error = $state('')
+  let dirty = $state(false)
+  let handle = $state<FileSystemFileHandle | null>(null)
+  let conflict = $state(false)
+  let pendingDiscard = $state<(() => void) | null>(null)
+  let onDisk = ''
+  let saveTimer: ReturnType<typeof setTimeout> | undefined
   let stopWatching = () => {}
 
-  onDestroy(() => stopWatching())
+  onDestroy(() => (stopWatching(), clearTimeout(saveTimer)))
+
+  $effect(() => {
+    const warn = (e: BeforeUnloadEvent) => {
+      if (dirty) e.preventDefault()
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  })
+
+  function forget() {
+    stopWatching()
+    stopWatching = () => {}
+    clearTimeout(saveTimer)
+    handle = null
+    conflict = false
+  }
 
   async function load(text: string, reload = false) {
     let next: ProfileInfo
@@ -35,8 +58,113 @@
     template = kept && next.templates.some((t) => t.id === template) ? template : chosen.template
     version = chosen.id
     if (next.photo !== info?.photo) photo = next.photo ? await loadPhoto(next.photo) : null
-    json = text
+    json = core.withIds(text)
     info = next
+    dirty = false
+    refresh()
+  }
+
+  function guard(action: () => void) {
+    if (dirty) pendingDiscard = action
+    else action()
+  }
+
+  function edit(text: string) {
+    json = text
+    dirty = true
+    refresh()
+    clearTimeout(saveTimer)
+    if (handle) saveTimer = setTimeout(() => save(false), 1000)
+  }
+
+  function normalized(): string | null {
+    try {
+      return core.normalize(json)
+    } catch (e) {
+      error = String(e)
+      return null
+    }
+  }
+
+  async function save(overwrite: boolean) {
+    const text = normalized()
+    if (text === null || !handle) return
+    if (!overwrite && (await readFile(handle)) !== onDisk) {
+      conflict = true
+      return
+    }
+    const previous = onDisk
+    onDisk = text
+    try {
+      await writeFile(handle, text)
+      dirty = false
+      conflict = false
+    } catch (e) {
+      onDisk = previous
+      error = `Enregistrement impossible : ${e}`
+    }
+  }
+
+  function follow(opened: FileSystemFileHandle) {
+    handle = opened
+    stopWatching = watch(
+      opened,
+      (text) => {
+        if (text === onDisk) return
+        if (dirty) conflict = true
+        else {
+          onDisk = text
+          load(text, true)
+        }
+      },
+      (message) => (error = message),
+    )
+  }
+
+  async function reloadFromDisk() {
+    conflict = false
+    onDisk = await readFile(handle!)
+    await load(onDisk, true)
+  }
+
+  async function saveAs() {
+    try {
+      const created = await pickNewFile()
+      onDisk = await readFile(created)
+      forget()
+      handle = created
+      await save(true)
+      follow(created)
+    } catch (e) {
+      if ((e as DOMException).name !== 'AbortError') error = String(e)
+    }
+  }
+
+  function downloadProfile() {
+    const text = normalized()
+    if (text === null) return
+    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'profile.json'
+    link.click()
+    URL.revokeObjectURL(url)
+    dirty = false
+  }
+
+  function startNew() {
+    forget()
+    json = core.emptyProfile()
+    info = {
+      versions: [{ id: 'default', template: 'simple' }],
+      templates: core.profile(core.example()).templates,
+      photo: null,
+    }
+    version = 'default'
+    template = 'simple'
+    photo = null
+    pages = []
+    dirty = false
     refresh()
   }
 
@@ -54,20 +182,17 @@
   async function openFile(input: HTMLInputElement, reload: boolean) {
     const file = input.files?.[0]
     input.value = ''
-    stopWatching()
-    if (file) await load(await file.text(), reload)
+    if (!file) return
+    const text = await file.text()
+    guard(() => (forget(), load(text, reload)))
   }
 
   async function openWithDirectAccess() {
     const opened = await pickWithDirectAccess()
-    stopWatching()
+    forget()
+    onDisk = opened.text
     await load(opened.text)
-    if (opened.handle)
-      stopWatching = watch(
-        opened.handle,
-        (text) => load(text, true),
-        (message) => (error = message),
-      )
+    if (opened.handle && info) follow(opened.handle)
   }
 
   function chooseVersion() {
@@ -111,7 +236,7 @@
     <h1>cv-outil</h1>
     <div class="actions">
       {#if direct}
-        <button onclick={openWithDirectAccess}>Ouvrir mon profil</button>
+        <button onclick={() => guard(openWithDirectAccess)}>Ouvrir mon profil</button>
       {:else}
         <label class="button">
           Ouvrir mon profil
@@ -124,7 +249,8 @@
           </label>
         {/if}
       {/if}
-      <button onclick={() => (stopWatching(), load(core.example()))}>Essayer avec l'exemple</button>
+      <button onclick={() => guard(() => (forget(), load(core.example())))}>Essayer avec l'exemple</button>
+      <button onclick={() => guard(startNew)}>Nouveau profil</button>
     </div>
   </header>
 
@@ -135,10 +261,24 @@
     ondrop={(e) => {
       e.preventDefault()
       const file = e.dataTransfer?.files[0]
-      stopWatching()
-      if (file) file.text().then((text) => load(text))
+      if (file) file.text().then((text) => guard(() => (forget(), load(text))))
     }}
   >
+    {#if pendingDiscard}
+      <div role="alertdialog" aria-label="Modifications non enregistrées" class="confirm">
+        <p>Les modifications non enregistrées seront perdues. Continuer ?</p>
+        <button onclick={() => (pendingDiscard!(), (pendingDiscard = null))}>Continuer</button>
+        <button onclick={() => (pendingDiscard = null)}>Annuler</button>
+      </div>
+    {/if}
+    {#if conflict}
+      <div role="alertdialog" aria-label="Fichier modifié" class="confirm">
+        <p>Le fichier a changé sur le disque.</p>
+        <button onclick={() => save(true)}>Garder mes modifications</button>
+        <button onclick={reloadFromDisk}>Recharger le fichier</button>
+      </div>
+    {/if}
+
     {#if !info}
       <p>Déposez votre fichier <code>profile.json</code> ici, ou utilisez « Ouvrir mon profil ».</p>
     {/if}
@@ -180,6 +320,16 @@
           </label>
         {/if}
         <button onclick={download}>Télécharger le PDF</button>
+        {#if !direct}
+          <button onclick={downloadProfile}>Télécharger le profil</button>
+        {:else if !handle}
+          <button onclick={saveAs}>Enregistrer le profil</button>
+        {/if}
+        {#if dirty && !direct}
+          <span class="note">Modifications non téléchargées</span>
+        {:else if dirty && !handle}
+          <span class="note">Modifications non enregistrées</span>
+        {/if}
       </div>
 
       {#if info.photo && !photo}
@@ -191,10 +341,13 @@
         </p>
       {/if}
 
-      <div class="pages">
-        {#each pages as page, i (i)}
-          <img src={svgSource(page)} alt="Aperçu, page {i + 1}" />
-        {/each}
+      <div class="workspace">
+        <Editor {json} {version} onchange={edit} />
+        <div class="pages">
+          {#each pages as page, i (i)}
+            <img src={svgSource(page)} alt="Aperçu, page {i + 1}" />
+          {/each}
+        </div>
       </div>
     {/if}
   </section>
@@ -208,7 +361,7 @@
     color: #1d232b;
   }
   main {
-    max-width: 60rem;
+    max-width: 96rem;
     margin: 0 auto;
     padding: 1rem;
   }
@@ -275,10 +428,29 @@
   .note {
     color: #4a5563;
   }
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(20rem, 1fr) minmax(0, 1.2fr);
+    gap: 1.5rem;
+    margin-top: 1rem;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .workspace {
+      grid-template-columns: 1fr;
+    }
+  }
   .pages {
     display: grid;
     gap: 1rem;
-    margin-top: 1rem;
+    position: sticky;
+    top: 0.5rem;
+  }
+  .confirm {
+    background: #fff4d6;
+    padding: 0.6rem;
+    border-radius: 0.4rem;
+    margin-bottom: 0.75rem;
   }
   .pages img {
     width: 100%;

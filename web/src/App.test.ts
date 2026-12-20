@@ -48,6 +48,8 @@ vi.mock('./lib/core', () => ({
       return new Uint8Array([37, 80, 68, 70])
     },
     fileName: (_json: string, version: string) => `CV_${version}.pdf`,
+    withIds: (json: string) => json,
+    nameParts: () => ['', ''],
   },
 }))
 

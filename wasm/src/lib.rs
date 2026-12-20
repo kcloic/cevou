@@ -3,6 +3,8 @@ use cv_core::render::{self, PagedDocument, Photo};
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
+pub mod edit;
+
 #[derive(Debug, PartialEq, Serialize)]
 pub struct VersionChoice {
     pub id: String,

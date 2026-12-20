@@ -1,5 +1,6 @@
 use std::collections::HashSet;
 
+use super::resolve::split_name;
 use super::{DEFAULT_VERSION, FORMAT, Profile, SECTIONS, Settings, Summary, Version};
 use crate::Error;
 use crate::ats::is_known_job;
@@ -42,7 +43,8 @@ impl Profile {
     }
 
     pub fn validate(&self) -> Result<(), Error> {
-        if self.basics.name.trim().is_empty() {
+        let b = &self.basics;
+        if split_name(&b.name, b.given_name.as_deref()).1.is_empty() {
             return Err(Error::MissingName);
         }
         let x = &self.extension;
@@ -378,6 +380,12 @@ mod tests {
             assert_eq!(e, Error::MissingName);
             assert_eq!(e.to_string(), "nom manquant");
         }
+    }
+
+    #[test]
+    fn given_name_equal_to_name_is_missing_name() {
+        let json = r#"{ "basics": { "name": "Marie", "x-givenName": "Marie" } }"#;
+        assert_eq!(Profile::from_json(json).unwrap_err(), Error::MissingName);
     }
 
     #[test]

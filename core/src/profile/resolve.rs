@@ -139,7 +139,7 @@ impl Profile {
 
     fn identity(&self, photo: bool) -> Identity {
         let b = &self.basics;
-        let (first_name, last_name) = split_name(&b.name);
+        let (first_name, last_name) = split_name(&b.name, b.given_name.as_deref());
         let mut links: Vec<Link> = b
             .profiles
             .iter()
@@ -258,8 +258,21 @@ impl Profile {
     }
 }
 
-pub(super) fn split_name(name: &str) -> (String, String) {
-    match name.trim().rsplit_once(char::is_whitespace) {
+pub fn split_name(name: &str, given: Option<&str>) -> (String, String) {
+    let name = name.trim();
+    match given.map(str::trim) {
+        Some("") => return (String::new(), name.into()),
+        Some(g) => {
+            if let Some(rest) = name
+                .strip_prefix(g)
+                .filter(|r| r.is_empty() || r.starts_with(char::is_whitespace))
+            {
+                return (g.into(), rest.trim().into());
+            }
+        }
+        None => {}
+    }
+    match name.rsplit_once(char::is_whitespace) {
         Some((first, last)) => (first.trim().into(), last.into()),
         None => (String::new(), name.trim().into()),
     }
@@ -335,7 +348,7 @@ mod tests {
     #[test]
     fn name_split() {
         let split = |n: &str| {
-            let (first, last) = split_name(n);
+            let (first, last) = split_name(n, None);
             (first.to_string(), last.to_string())
         };
         assert_eq!(split("Ada Lovelace"), ("Ada".into(), "Lovelace".into()));
@@ -349,6 +362,34 @@ mod tests {
             ("Ada".into(), "Lovelace".into())
         );
         assert_eq!(split("Ada\tLovelace"), ("Ada".into(), "Lovelace".into()));
+    }
+
+    #[test]
+    fn given_name_sets_the_split() {
+        let split = |n: &str, g: Option<&str>| split_name(n, g);
+        let pair = |a: &str, b: &str| (a.to_string(), b.to_string());
+        assert_eq!(
+            split("Marie de La Fontaine", Some("Marie")),
+            pair("Marie", "de La Fontaine")
+        );
+        assert_eq!(
+            split("Jean-Pierre Dupont", Some("Jean-Pierre")),
+            pair("Jean-Pierre", "Dupont")
+        );
+        assert_eq!(split("Sukarno", Some("")), pair("", "Sukarno"));
+        assert_eq!(split("Marie Curie", Some("Paul")), pair("Marie", "Curie"));
+        assert_eq!(split("Marie Curie", None), pair("Marie", "Curie"));
+    }
+
+    #[test]
+    fn given_name_reaches_file_name_and_initials() {
+        let mut p = example();
+        p.basics.name = "Marie de La Fontaine".into();
+        p.basics.given_name = Some("Marie".into());
+        let cv = p.cv(DEFAULT_VERSION).unwrap();
+        assert_eq!(cv.identity.first_name, "Marie");
+        assert_eq!(cv.identity.last_name, "de La Fontaine");
+        assert_eq!(cv.file_name(DEFAULT_VERSION), "CV_Marie_de_La_Fontaine");
     }
 
     fn single_version_profile(json: &str) -> Profile {

@@ -8,6 +8,7 @@ mod validate;
 pub use cv::{Cv, DEFAULT_TEMPLATE, Entry, Identity, LanguageLevel, Link, SECTIONS, SkillGroup};
 pub use dates::Period;
 pub use model::*;
+pub use resolve::split_name;
 pub use schema::schema;
 #[cfg(test)]
 pub(crate) use validate::check_settings;

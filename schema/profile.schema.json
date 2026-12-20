@@ -146,6 +146,13 @@
         },
         "url": {
           "type": "string"
+        },
+        "x-givenName": {
+          "description": "Prénom, tel qu'il commence « name » ; le reste de « name » est le nom. Vide : pas de prénom. Absent : le dernier mot de « name » est le nom.",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "additionalProperties": true

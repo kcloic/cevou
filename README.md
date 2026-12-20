@@ -22,9 +22,13 @@ La page fait tout sur votre ordinateur : le profil et la photo ne sont envoyés 
   et `cargo install wasm-bindgen-cli --version 0.2.130 --locked`) :
   `pnpm --dir web install && pnpm --dir web wasm && pnpm --dir web dev`.
 
-Ouvrir `profile.json` (ou « Essayer avec l'exemple »), choisir la version et le modèle, télécharger le PDF.
-Le profil se modifie pour l'instant dans un éditeur de texte à côté : dans Chrome et Edge l'aperçu suit
-tout seul, dans Firefox et Safari cliquer sur « Recharger le profil ». La photo (`basics.image`) est
+Ouvrir `profile.json` (ou « Essayer avec l'exemple », ou « Nouveau profil »), choisir la version et le
+modèle, télécharger le PDF. Le formulaire à gauche modifie chaque rubrique, l'aperçu suit à droite.
+Dans Chrome et Edge, le profil s'enregistre tout seul dans le fichier ouvert (une seconde après la
+dernière frappe, seulement s'il est valide ; un nouveau profil passe d'abord par « Enregistrer le
+profil »). Dans Firefox et Safari, « Télécharger le profil » donne le `profile.json` à garder. Le fichier
+peut aussi se modifier dans un éditeur à côté : la page le relit (« Recharger le profil » dans Firefox et
+Safari) et demande lequel garder si les deux ont changé. La photo (`basics.image`) est
 choisie une fois avec « Choisir la photo » et gardée dans le navigateur ; rien d'autre n'y est stocké.
 
 ### En ligne de commande
@@ -51,11 +55,11 @@ affichés sont conservés quand l'outil réécrit le fichier. Sections affichée
 
 | Clé | Utilisé pour |
 | --- | --- |
-| `basics` | `name` (le dernier mot est le nom de famille), `label`, `email`, `phone`, `url`, `image` (photo, chemin relatif au profil), `location.city`, `profiles` (`network`, `url`) |
+| `basics` | `name` (nom complet), `x-givenName` (prénom, au début de `name` ; vide si aucun ; absent : le dernier mot de `name` est le nom), `label`, `email`, `phone`, `url`, `image` (photo, chemin relatif au profil), `location.city`, `profiles` (`network`, `url`) |
 | `education` | `studyType` + `area` (titre), `institution`, dates |
 | `projects` | `name`, `description`, `highlights` (puces), dates |
 | `work` | `position` (titre), `name` + `location` (lieu), `highlights`, dates |
-| `skills` (`name`, `keywords`), `languages` (`language`, `fluency`) | Affichés tels quels |
+| `skills` (`name`, `keywords`), `languages` (`language`, `fluency`) | Affichés tels quels ; la page web propose pour `fluency` : Langue maternelle, Bilingue, Courant (C2), Courant (C1), Intermédiaire (B2), Intermédiaire (B1), Notions (A2), Débutant (A1) |
 | `x-cv` | Nos ajouts : `format`, `summaries` (résumés, `id` + `text`), `versions` |
 
 - Chaque entrée de `education`, `projects` et `work` a un `id` (généré s'il manque : `project-1`…).
