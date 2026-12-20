@@ -1,27 +1,48 @@
 #import "rich.typ": rich
 
-#let entry(e, muted: luma(115), dates-right: true, narrow: false, above: 0.8em) = block(
-  above: above,
+#let muted = luma(90)
+#let entry-dates(e) = text(fill: muted, number-width: "tabular", e.dates)
+#let entry-place(e) = text(fill: muted, rich(e.place))
+#let bullets(e) = if e.bullets.len() > 0 {
+  v(-0.2em)
+  list(..e.bullets.map(rich))
+}
+
+#let entry(e, dates-right: true, dates-left: false, narrow: false, centered: false) = block(
+  above: 0.7em,
   below: 0.4em,
   breakable: false,
 )[
-  #if dates-right {
+  #if centered {
+    text(weight: "bold", rich(e.title))
+    linebreak()
+    if e.place != "" [#entry-place(e)#text(fill: muted)[, ]]
+    entry-dates(e)
+    if e.bullets.len() > 0 {
+      block(above: 0.5em, e.bullets.map(rich).join(linebreak()))
+    }
+  } else if dates-left {
+    grid(
+      columns: (3.1cm, 1fr),
+      column-gutter: 0.35cm,
+      entry-dates(e),
+      [#text(weight: "bold", rich(e.title)) \ #entry-place(e) #bullets(e)],
+    )
+  } else if dates-right {
     grid(
       columns: (1fr, auto),
       column-gutter: 10pt,
       align: (left + bottom, right + bottom),
-      text(weight: "bold", rich(e.title)), text(size: 0.95em, style: "italic", fill: muted, e.dates),
+      text(weight: "bold", rich(e.title)), entry-dates(e),
     )
     v(-0.5em)
-    text(style: "italic", fill: muted, rich(e.place))
+    entry-place(e)
+    bullets(e)
   } else {
     text(weight: "bold", rich(e.title))
-    block(above: 0.45em, text(fill: muted, if narrow [#rich(e.place) \ #e.dates] else {
-      grid(columns: (1fr, auto), column-gutter: 1em, rich(e.place), e.dates)
-    }))
-  }
-  #if e.bullets.len() > 0 {
-    v(-0.2em)
-    list(..e.bullets.map(rich))
+    block(above: 0.45em, if narrow [#entry-place(e) \ #entry-dates(e)] else {
+      grid(columns: (1fr, auto), column-gutter: 1em, entry-place(e), entry-dates(e))
+    })
+    bullets(e)
   }
 ]

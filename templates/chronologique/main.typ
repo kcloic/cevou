@@ -6,10 +6,10 @@
 #import "/lib/sections.typ": sections
 
 #show: page-setup
-#set par(justify: false, leading: 0.66em, spacing: 0.9em)
-#set list(marker: [–], indent: 0em, body-indent: 0.4em, spacing: 0.4em)
+#set par(justify: false, leading: 0.6em, spacing: 0.8em)
+#set list(marker: [–], indent: 0em, body-indent: 0.4em, spacing: 0.35em)
 
-#heading(level: 1, text(size: 2.3em, weight: "bold", full-name))
+#heading(level: 1, text(size: 3em, weight: "bold", full-name))
 #v(-0.8em)
 #text(size: 1.2em, fill: accent, id.title)
 #v(-0.3em)
@@ -21,7 +21,7 @@
 
 #sections(
   settings.sections,
-  heading: section.with(accent: accent, caps: true, tracking: 0.6pt, size: 1.1em, above: 1.1em, below: 0.7em),
-  item: timeline-entry.with(accent: accent, dates-width: 3.1cm),
+  heading: section,
+  item: timeline-entry.with(accent: accent, dates-width: 3.7cm),
   rows-width: 4cm,
 )

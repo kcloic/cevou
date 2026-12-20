@@ -5,8 +5,8 @@
   "settings": {
     "accent": "#2d4a7a",
     "font": "Lato",
-    "size": 9.5,
-    "margins": { "x": 1.4, "y": 1.0 },
+    "size": 10,
+    "margins": { "x": 1.1, "y": 1.0 },
     "sections": ["experience", "projects", "education", "skills", "certificates", "languages", "interests"],
     "titles": {}
   }

@@ -1,14 +1,14 @@
-#let section(title, accent: black, rule: false, caps: false, centered: false, tracking: 0pt, size: 11pt, above: 1em, below: 0.5em) = block(
-  above: above,
-  below: below,
+#import "data.typ": settings, accent
+
+#let section(title, centered: false) = block(
+  above: 2em,
+  below: 0.6em,
   sticky: true,
   width: 100%,
 )[
-  #set text(size: size, weight: "bold", fill: accent, tracking: tracking)
+  #set text(size: settings.size * 0.9pt, weight: "bold", fill: accent, tracking: 0.06em)
   #set align(if centered { center } else { left })
-  #heading(level: 2, text(weight: "bold", if caps { upper(title) } else { title }))
-  #if rule {
-    v(-0.45em)
-    line(length: 100%, stroke: 0.8pt + accent)
-  }
+  #heading(level: 2, text(weight: "bold", upper(title)))
+  #v(-0.55em)
+  #line(length: if centered { 2cm } else { 100% }, stroke: 0.5pt + accent.lighten(65%))
 ]

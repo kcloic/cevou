@@ -1,6 +1,6 @@
 {
   "name": "Moderne",
-  "description": "colonne étroite à gauche (formation, compétences), expériences à droite",
+  "description": "colonne étroite à gauche (compétences, langues), parcours à droite",
   "photo": true,
   "settings": {
     "accent": "#2b3a55",

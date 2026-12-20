@@ -6,11 +6,11 @@
 #import "/lib/sections.typ": sections
 
 #show: page-setup
-#set par(justify: false, leading: 0.68em, spacing: 0.96em)
-#set list(marker: [•], indent: 0.4em, body-indent: 0.5em, spacing: 0.45em)
+#set par(justify: false, leading: 0.6em, spacing: 0.85em)
+#set list(marker: [•], indent: 0.4em, body-indent: 0.5em, spacing: 0.4em)
 
 #align(center)[
-  #heading(level: 1, text(size: 2.1em, weight: "bold", tracking: 0.5pt, full-name))
+  #heading(level: 1, text(size: 3em, weight: "bold", tracking: 0.5pt, full-name))
   #v(-0.3em)
   #text(size: 1.2em, id.title)
   #v(-0.1em)
@@ -23,7 +23,7 @@
 
 #sections(
   settings.sections,
-  heading: section.with(accent: accent, rule: true, caps: true, size: 1.2em, above: 0.85em, below: 0.15em),
-  item: entry.with(muted: luma(30)),
+  heading: section,
+  item: entry.with(dates-left: true),
   rows-width: 5.2cm,
 )

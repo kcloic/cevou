@@ -539,7 +539,17 @@ mod tests {
             },
             "simple",
         );
-        assert_eq!(doc.pages().len(), 1);
+        let top = |doc: &PagedDocument| {
+            let (runs, _) = layout(doc);
+            runs.iter().map(|r| r.y).fold(f64::MAX, f64::min)
+        };
+        let default = render_with(Settings::default(), "simple");
+        assert!((top(&doc) - top(&default)).abs() < 0.01);
+        let left = |doc: &PagedDocument| {
+            let (runs, _) = layout(doc);
+            runs.iter().map(|r| r.x).fold(f64::MAX, f64::min)
+        };
+        assert!((left(&doc) - 2.0 * 72.0 / 2.54).abs() < 0.5);
     }
 
     #[test]
@@ -658,13 +668,11 @@ mod tests {
                 for e in &entries {
                     let found = text[from..].find(&squash(&e.title));
                     from += found.unwrap_or_else(|| panic!("{}: {}", t.name, e.title));
-                    let title = from;
-                    if e.bullets.is_empty() {
-                        continue;
+                    for b in &e.bullets {
+                        let words: Vec<&str> = b.split_whitespace().take(4).collect();
+                        let found = text[from..].find(&squash(&words.join(" ")));
+                        from += found.unwrap_or_else(|| panic!("{}: {b}", t.name));
                     }
-                    let words: Vec<&str> = e.bullets[0].split_whitespace().take(4).collect();
-                    let bullet = squash(&words.join(" "));
-                    assert!(text[title..].contains(&bullet), "{}: {}", t.name, e.title);
                 }
             }
         }
@@ -758,7 +766,7 @@ mod tests {
     fn long_sidebar_continues_on_next_page() {
         let mut cv = example().cv(DEFAULT_VERSION).unwrap();
         let group = cv.skills[0].clone();
-        cv.skills.extend(std::iter::repeat_n(group, 20));
+        cv.skills.extend(std::iter::repeat_n(group, 12));
         let doc = compile(&cv, None, "creatif").unwrap();
         assert_eq!(doc.pages().len(), 2);
     }
@@ -867,5 +875,663 @@ mod tests {
             extension: "PNG",
         };
         assert!(compile(&cv, Some(photo), "moderne").is_ok());
+    }
+
+    #[derive(Debug, Clone)]
+    struct Run {
+        text: String,
+        x: f64,
+        y: f64,
+        w: f64,
+        size: f64,
+        fill: [u8; 4],
+        italic: bool,
+        advances: Vec<f64>,
+    }
+
+    #[derive(Debug, Clone)]
+    struct Mark {
+        x: f64,
+        y: f64,
+        w: f64,
+        h: f64,
+        line: bool,
+        curve: bool,
+        fill: Option<[u8; 4]>,
+        stroke: Option<(f64, [u8; 4])>,
+    }
+
+    fn rgba(paint: &typst::visualize::Paint) -> [u8; 4] {
+        match paint {
+            typst::visualize::Paint::Solid(c) => {
+                let c = c.to_rgb();
+                [c.red, c.green, c.blue, c.alpha].map(|v| (v * 255.0).round() as u8)
+            }
+            _ => [0, 0, 0, 0],
+        }
+    }
+
+    fn layout(doc: &PagedDocument) -> (Vec<Run>, Vec<Mark>) {
+        use typst::layout::{Frame, FrameItem, Point};
+        use typst::visualize::Geometry;
+        fn walk(frame: &Frame, origin: Point, runs: &mut Vec<Run>, marks: &mut Vec<Mark>) {
+            for (pos, item) in frame.items() {
+                let at = origin + *pos;
+                match item {
+                    FrameItem::Text(t) => runs.push(Run {
+                        text: t.text.to_string(),
+                        x: at.x.to_pt(),
+                        y: at.y.to_pt(),
+                        w: t.width().to_pt()
+                            - t.text
+                                .chars()
+                                .rev()
+                                .zip(t.glyphs.iter().rev())
+                                .take_while(|(c, _)| c.is_whitespace())
+                                .map(|(_, g)| g.x_advance.at(t.size).to_pt())
+                                .sum::<f64>(),
+                        size: t.size.to_pt(),
+                        fill: rgba(&t.fill),
+                        italic: t.font.info().variant.style != typst::text::FontStyle::Normal,
+                        advances: t
+                            .glyphs
+                            .iter()
+                            .map(|g| g.x_advance.at(t.size).to_pt())
+                            .collect(),
+                    }),
+                    FrameItem::Shape(shape, _) => {
+                        let (x, y, w, h, line) = match &shape.geometry {
+                            Geometry::Line(p) => (
+                                at.x.to_pt().min(at.x.to_pt() + p.x.to_pt()),
+                                at.y.to_pt().min(at.y.to_pt() + p.y.to_pt()),
+                                p.x.to_pt().abs(),
+                                p.y.to_pt().abs(),
+                                p.y.to_pt().abs() < 0.01,
+                            ),
+                            Geometry::Rect(s) => {
+                                (at.x.to_pt(), at.y.to_pt(), s.x.to_pt(), s.y.to_pt(), false)
+                            }
+                            Geometry::Curve(c) => {
+                                let b = c.bbox(None);
+                                (
+                                    at.x.to_pt() + b.min.x.to_pt(),
+                                    at.y.to_pt() + b.min.y.to_pt(),
+                                    (b.max.x - b.min.x).to_pt(),
+                                    (b.max.y - b.min.y).to_pt(),
+                                    false,
+                                )
+                            }
+                        };
+                        marks.push(Mark {
+                            x,
+                            y,
+                            w,
+                            h,
+                            line,
+                            curve: matches!(shape.geometry, Geometry::Curve(_)),
+                            fill: shape.fill.as_ref().map(rgba),
+                            stroke: shape
+                                .stroke
+                                .as_ref()
+                                .map(|s| (s.thickness.to_pt(), rgba(&s.paint))),
+                        });
+                    }
+                    FrameItem::Group(g) => walk(&g.frame, at, runs, marks),
+                    _ => {}
+                }
+            }
+        }
+        let (mut runs, mut marks) = (Vec::new(), Vec::new());
+        walk(&doc.pages()[0].frame, Point::zero(), &mut runs, &mut marks);
+        (runs, marks)
+    }
+
+    fn effective_size(template: &str) -> f64 {
+        Settings::default()
+            .over(&info(template).unwrap().settings)
+            .size
+            .unwrap()
+    }
+
+    fn run_starting<'a>(runs: &'a [Run], text: &str) -> &'a Run {
+        runs.iter()
+            .find(|r| {
+                let t = r.text.trim();
+                t.chars().count() >= 4 && squash(text).starts_with(&squash(t))
+            })
+            .unwrap_or_else(|| panic!("no run for {text}"))
+    }
+
+    fn line_above(runs: &[Run], target: &Run) -> Option<f64> {
+        runs.iter()
+            .filter(|r| {
+                r.y < target.y - 1.0
+                    && r.x < target.x + target.w.max(30.0)
+                    && r.x + r.w > target.x
+                    && !r.text.trim().is_empty()
+            })
+            .map(|r| r.y)
+            .reduce(f64::max)
+    }
+
+    fn source_calls<'a>(source: &'a str, brick: &str) -> Vec<&'a str> {
+        let mut out = Vec::new();
+        for opening in [format!("{brick}("), format!("{brick}.with(")] {
+            for (start, _) in source.match_indices(opening.as_str()) {
+                let before = source[..start].chars().last();
+                if before.is_some_and(|c| c.is_alphanumeric() || c == '_') {
+                    continue;
+                }
+                let from = start + opening.len();
+                let mut depth = 1;
+                let end = source[from..]
+                    .char_indices()
+                    .find(|(_, c)| {
+                        match c {
+                            '(' => depth += 1,
+                            ')' => depth -= 1,
+                            _ => {}
+                        }
+                        depth == 0
+                    })
+                    .map(|(i, _)| from + i)
+                    .unwrap_or(source.len());
+                out.push(&source[from..end]);
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn templates_do_not_override_spacing() {
+        for t in TEMPLATES {
+            let source = file(&format!("/{}/main.typ", t.name)).unwrap();
+            for brick in ["section", "entry", "timeline-entry"] {
+                for args in source_calls(source, brick) {
+                    assert!(
+                        !args.contains("above:") && !args.contains("below:"),
+                        "{}: {brick}({args})",
+                        t.name
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn sections_breathe_more_than_entries() {
+        let cv = example().cv(DEFAULT_VERSION).unwrap();
+        for t in TEMPLATES {
+            let (runs, _) = layout(&compile(&cv, None, t.name).unwrap());
+            let mut entry_gaps = Vec::new();
+            let mut section_gaps = Vec::new();
+            for (title, entries) in shown_sections(&cv, t.name) {
+                if entries.is_empty() {
+                    continue;
+                }
+                let heading = runs
+                    .iter()
+                    .find(|r| squash(&r.text) == squash(title))
+                    .unwrap_or_else(|| panic!("{}: {title}", t.name));
+                let first = run_starting(&runs, &entries[0].title);
+                if let Some(above) = line_above(&runs, heading) {
+                    let before = heading.y - above;
+                    section_gaps.push(before);
+                    assert!(
+                        first.y - heading.y < before,
+                        "{}: {title} is closer to what precedes it",
+                        t.name
+                    );
+                }
+                for e in &entries[1..] {
+                    let r = run_starting(&runs, &e.title);
+                    entry_gaps.push(r.y - line_above(&runs, r).unwrap());
+                }
+            }
+            let tightest = section_gaps.iter().copied().fold(f64::MAX, f64::min);
+            let widest = entry_gaps.iter().copied().fold(0.0, f64::max);
+            assert!(
+                tightest >= 1.5 * widest,
+                "{}: section gap {tightest:.1} < 1.5 × entry gap {widest:.1}",
+                t.name
+            );
+        }
+    }
+
+    fn luminance(c: [u8; 4]) -> f64 {
+        let channel = |v: u8| {
+            let v = v as f64 / 255.0;
+            if v <= 0.03928 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * channel(c[0]) + 0.7152 * channel(c[1]) + 0.0722 * channel(c[2])
+    }
+
+    fn hex(c: &str) -> [u8; 4] {
+        let byte = |i: usize| u8::from_str_radix(&c[i..i + 2], 16).unwrap();
+        [byte(1), byte(3), byte(5), 255]
+    }
+
+    fn accent_of(template: &str) -> [u8; 4] {
+        hex(&info(template).unwrap().settings.accent.unwrap())
+    }
+
+    fn section_title_runs(doc: &PagedDocument, runs: &[Run]) -> Vec<Run> {
+        headings(doc)
+            .into_iter()
+            .filter(|h| h.0 == 2)
+            .map(|h| {
+                runs.iter()
+                    .find(|r| squash(&r.text) == h.1)
+                    .unwrap_or_else(|| panic!("no run for {}", h.1))
+                    .clone()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn section_titles_are_small_caps_in_accent() {
+        let cv = example().cv(DEFAULT_VERSION).unwrap();
+        for t in TEMPLATES {
+            let doc = compile(&cv, None, t.name).unwrap();
+            let (runs, _) = layout(&doc);
+            let size = effective_size(t.name);
+            for r in section_title_runs(&doc, &runs) {
+                assert_eq!(r.text, r.text.to_uppercase(), "{}", t.name);
+                let ratio = r.size / size;
+                assert!(
+                    (0.85..=0.95).contains(&ratio),
+                    "{}: {} at {ratio:.2}",
+                    t.name,
+                    r.text
+                );
+                assert_eq!(r.fill, accent_of(t.name), "{}: {}", t.name, r.text);
+            }
+        }
+        let doc = render_with(
+            Settings {
+                accent: Some("#aa0000".into()),
+                ..Default::default()
+            },
+            "simple",
+        );
+        let (runs, _) = layout(&doc);
+        let formation = runs.iter().find(|r| r.text == "FORMATION").unwrap();
+        assert_eq!(formation.fill, [170, 0, 0, 255]);
+    }
+
+    #[test]
+    fn section_titles_have_a_light_rule() {
+        let cv = example().cv(DEFAULT_VERSION).unwrap();
+        for t in TEMPLATES {
+            let doc = compile(&cv, None, t.name).unwrap();
+            let (runs, marks) = layout(&doc);
+            let accent = luminance(accent_of(t.name));
+            for r in section_title_runs(&doc, &runs) {
+                let rule = marks
+                    .iter()
+                    .find(|m| {
+                        m.line
+                            && m.y > r.y
+                            && m.y < r.y + 1.2 * r.size
+                            && m.x < r.x + r.w
+                            && m.x + m.w > r.x
+                    })
+                    .unwrap_or_else(|| panic!("{}: no rule under {}", t.name, r.text));
+                let (thickness, color) = rule.stroke.unwrap();
+                assert!((0.4..=0.6).contains(&thickness), "{}: {thickness}", t.name);
+                assert!(luminance(color) > accent, "{}: rule not lighter", t.name);
+                if t.name == "elegant" {
+                    let centre = |x: f64, w: f64| x + w / 2.0;
+                    assert!((centre(rule.x, rule.w) - centre(r.x, r.w)).abs() < 1.0);
+                    assert!(rule.w < 90.0, "elegant: rule is not short");
+                }
+            }
+        }
+    }
+
+    fn name_runs(runs: &[Run]) -> (Run, Run) {
+        let pick = |word: &str| {
+            runs.iter()
+                .filter(|r| r.text.to_lowercase().contains(word) && !r.text.contains('@'))
+                .max_by(|a, b| a.size.total_cmp(&b.size))
+                .unwrap()
+                .clone()
+        };
+        (pick("camille"), pick("martin"))
+    }
+
+    #[test]
+    fn name_is_three_times_the_text() {
+        let cv = example().cv(DEFAULT_VERSION).unwrap();
+        for t in TEMPLATES {
+            let (runs, _) = layout(&compile(&cv, None, t.name).unwrap());
+            let (first, last) = name_runs(&runs);
+            let size = effective_size(t.name);
+            for r in [&first, &last] {
+                let ratio = r.size / size;
+                assert!(
+                    (2.8..=3.2).contains(&ratio),
+                    "{}: name at {ratio:.2}",
+                    t.name
+                );
+            }
+            assert!(
+                (first.y - last.y).abs() < 0.5,
+                "{}: name on two lines",
+                t.name
+            );
+        }
+        let (runs, _) = layout(&render_with(
+            Settings {
+                size: Some(12.0),
+                ..Default::default()
+            },
+            "simple",
+        ));
+        let (first, _) = name_runs(&runs);
+        assert!((33.6..=38.4).contains(&first.size), "{}", first.size);
+    }
+
+    fn plain(s: &str) -> String {
+        squash(&s.replace('’', "'"))
+    }
+
+    fn entry_detail_runs<'a>(cv: &Cv, template: &str, runs: &'a [Run]) -> Vec<&'a Run> {
+        let details: Vec<String> = shown_sections(cv, template)
+            .into_iter()
+            .flat_map(|(_, entries)| entries)
+            .flat_map(|e| [plain(&e.place), plain(&e.dates)])
+            .filter(|d| !d.is_empty() && !d.contains("]("))
+            .collect();
+        let matches = |r: &Run, d: &str| plain(&r.text).trim_end_matches(',') == d;
+        for d in &details {
+            assert!(
+                runs.iter().any(|r| matches(r, d)),
+                "{template}: {d} not found"
+            );
+        }
+        runs.iter()
+            .filter(|r| details.iter().any(|d| matches(r, d)))
+            .collect()
+    }
+
+    #[test]
+    fn place_and_dates_are_dark_grey_upright() {
+        let cv = example().cv(DEFAULT_VERSION).unwrap();
+        for t in TEMPLATES {
+            let (runs, _) = layout(&compile(&cv, None, t.name).unwrap());
+            for r in entry_detail_runs(&cv, t.name, &runs) {
+                let [red, green, blue, _] = r.fill;
+                assert!(
+                    red == green && green == blue && (85..=95).contains(&red),
+                    "{}: {} in {:?}",
+                    t.name,
+                    r.text,
+                    r.fill
+                );
+                assert!(!r.italic, "{}: {} is italic", t.name, r.text);
+            }
+        }
+    }
+
+    #[test]
+    fn dates_use_tabular_figures() {
+        let mut cv = example().cv(DEFAULT_VERSION).unwrap();
+        cv.experience[0].dates = "11/2011 - 01/2021".into();
+        for t in TEMPLATES {
+            let (runs, _) = layout(&compile(&cv, None, t.name).unwrap());
+            let digits: Vec<f64> = runs
+                .iter()
+                .filter(|r| r.text.contains("11/2011"))
+                .flat_map(|r| {
+                    r.text
+                        .chars()
+                        .zip(&r.advances)
+                        .filter(|(c, _)| c.is_ascii_digit())
+                        .map(|(_, a)| *a)
+                        .collect::<Vec<_>>()
+                })
+                .collect();
+            assert!(!digits.is_empty(), "{}: dates not found", t.name);
+            let spread = digits.iter().copied().fold(f64::MIN, f64::max)
+                - digits.iter().copied().fold(f64::MAX, f64::min);
+            assert!(spread < 0.01, "{}: digits differ by {spread:.2} pt", t.name);
+        }
+    }
+
+    #[test]
+    fn template_defaults_are_readable() {
+        for t in TEMPLATES {
+            let s = info(t.name).unwrap().settings;
+            assert!(s.size.unwrap() >= 10.0, "{}: size", t.name);
+            let m = s.margins.unwrap();
+            assert!(
+                m.x.unwrap() >= 1.0 && m.y.unwrap() >= 1.0,
+                "{}: margins",
+                t.name
+            );
+        }
+    }
+
+    #[test]
+    fn dates_sit_left_of_titles() {
+        let cv = example().cv(DEFAULT_VERSION).unwrap();
+        for t in ["simple", "professionnel"] {
+            let (runs, _) = layout(&compile(&cv, None, t).unwrap());
+            let internship = &cv.experience[0];
+            let title = run_starting(&runs, &internship.title);
+            let dates = runs
+                .iter()
+                .find(|r| plain(&r.text) == plain(&internship.dates))
+                .unwrap_or_else(|| panic!("{t}: dates not on one line"));
+            assert!(dates.x + dates.w < title.x, "{t}: dates not left of title");
+            assert!(
+                (dates.y - title.y).abs() < 0.5,
+                "{t}: dates not on the title line"
+            );
+            for (_, entries) in shown_sections(&cv, t) {
+                let mut xs = Vec::new();
+                for e in &entries {
+                    assert!(
+                        runs.iter().any(|r| plain(&r.text) == plain(&e.dates)),
+                        "{t}: {} on two lines",
+                        e.dates
+                    );
+                    xs.push(run_starting(&runs, &e.title).x);
+                }
+                assert!(
+                    xs.windows(2).all(|w| (w[0] - w[1]).abs() < 0.5),
+                    "{t}: titles not aligned"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn moderne_education_in_main_column() {
+        let cv = example().cv(DEFAULT_VERSION).unwrap();
+        let doc = compile(&cv, None, "moderne").unwrap();
+        let (runs, marks) = layout(&doc);
+        let divider = marks
+            .iter()
+            .find(|m| m.w < 0.01 && m.h > 100.0 && m.stroke.is_some())
+            .expect("no vertical rule")
+            .x;
+        let formation = runs.iter().find(|r| plain(&r.text) == "formation").unwrap();
+        assert!(formation.x > divider, "FORMATION is in the side column");
+        let master = &cv.education[0].title;
+        assert!(
+            runs.iter().any(|r| plain(&r.text) == plain(master)),
+            "{master} is on two lines"
+        );
+        let mut in_template = cv.clone();
+        in_template.settings.template = Some("moderne".into());
+        let visible = in_template.visible_sections();
+        let titles = section_title_runs(&doc, &runs);
+        for main in [false, true] {
+            let mut shown: Vec<&Run> = titles.iter().filter(|r| (r.x > divider) == main).collect();
+            shown.sort_by(|a, b| a.y.total_cmp(&b.y));
+            let order: Vec<usize> = shown
+                .iter()
+                .map(|r| {
+                    visible
+                        .iter()
+                        .position(|k| plain(&r.text) == plain(section_title(k)))
+                        .unwrap_or_else(|| panic!("{} not visible", r.text))
+                })
+                .collect();
+            assert!(order.windows(2).all(|w| w[0] < w[1]), "order {order:?}");
+        }
+    }
+
+    fn section_title(key: &str) -> &'static str {
+        match key {
+            "education" => "Formation",
+            "projects" => "Projets",
+            "experience" => "Expérience professionnelle",
+            "skills" => "Compétences",
+            "languages" => "Langues",
+            "certificates" => "Certifications",
+            "volunteer" => "Bénévolat",
+            "awards" => "Prix et distinctions",
+            "publications" => "Publications",
+            _ => "Centres d'intérêt",
+        }
+    }
+
+    fn contrast(a: [u8; 4], b: [u8; 4]) -> f64 {
+        let (la, lb) = (luminance(a), luminance(b));
+        (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
+    }
+
+    fn sidebar(marks: &[Mark]) -> &Mark {
+        marks
+            .iter()
+            .find(|m| m.fill.is_some() && m.x < 1.0 && m.h > 800.0)
+            .expect("no sidebar")
+    }
+
+    #[test]
+    fn creatif_sidebar_is_pale_with_dark_text() {
+        for accent in [None, Some("#aa0000")] {
+            let doc = render_with(
+                Settings {
+                    accent: accent.map(Into::into),
+                    ..Default::default()
+                },
+                "creatif",
+            );
+            let (runs, marks) = layout(&doc);
+            let bar = sidebar(&marks);
+            let fill = bar.fill.unwrap();
+            assert!(luminance(fill) > 0.85, "{accent:?}: bar too dark {fill:?}");
+            let side_runs: Vec<&Run> = runs.iter().filter(|r| r.x + r.w <= bar.w).collect();
+            assert!(side_runs.len() > 10);
+            for r in side_runs {
+                let ratio = contrast(r.fill, fill);
+                assert!(ratio >= 4.5, "{accent:?}: {} at {ratio:.1}", r.text);
+            }
+        }
+        let (_, plain_marks) = layout(&render_with(Settings::default(), "creatif"));
+        let (_, red_marks) = layout(&render_with(
+            Settings {
+                accent: Some("#aa0000".into()),
+                ..Default::default()
+            },
+            "creatif",
+        ));
+        assert_ne!(sidebar(&plain_marks).fill, sidebar(&red_marks).fill);
+    }
+
+    #[test]
+    fn creatif_skills_are_tags() {
+        let cv = example().cv(DEFAULT_VERSION).unwrap();
+        let (runs, marks) = layout(&compile(&cv, None, "creatif").unwrap());
+        for item in cv.skills.iter().flat_map(|g| &g.items) {
+            let r = runs
+                .iter()
+                .find(|r| plain(&r.text) == plain(item))
+                .unwrap_or_else(|| panic!("{item} is not its own run"));
+            assert!(
+                marks.iter().any(|m| m.curve
+                    && m.fill.is_some()
+                    && m.x <= r.x
+                    && r.x + r.w <= m.x + m.w
+                    && m.y <= r.y
+                    && r.y <= m.y + m.h),
+                "{item} has no rounded tag"
+            );
+        }
+        let text = squash(&pdf_text("creatif"));
+        for g in &cv.skills {
+            let at = text.find(&squash(&g.category)).unwrap();
+            assert!(text[at..].contains(&squash(&g.items[0])), "{}", g.category);
+        }
+        let list = squash(&cv.skills[0].items.join(", "));
+        for t in TEMPLATES.iter().filter(|t| t.name != "creatif") {
+            assert!(squash(&pdf_text(t.name)).contains(&list), "{}", t.name);
+        }
+    }
+
+    #[test]
+    fn elegant_is_centered() {
+        let cv = example().cv(DEFAULT_VERSION).unwrap();
+        let doc = compile(&cv, None, "elegant").unwrap();
+        let centre = doc.pages()[0].frame.width().to_pt() / 2.0;
+        let (runs, _) = layout(&doc);
+        let hanging = |r: &Run| match (r.text.trim_end().chars().last(), r.advances.last()) {
+            (Some('.' | ',' | ';' | ':'), Some(a)) if r.text == r.text.trim_end() => *a,
+            _ => 0.0,
+        };
+        let mut lines: Vec<(f64, f64, f64, String)> = Vec::new();
+        for r in runs.iter().filter(|r| !r.text.trim().is_empty()) {
+            let right = r.x + r.w - hanging(r);
+            match lines.iter_mut().find(|l| (l.0 - r.y).abs() < 0.5) {
+                Some(l) => {
+                    l.1 = l.1.min(r.x);
+                    l.2 = l.2.max(right);
+                    l.3.push_str(&r.text);
+                }
+                None => lines.push((r.y, r.x, right, r.text.clone())),
+            }
+        }
+        for (_, left, right, text) in &lines {
+            let off = (left + right) / 2.0 - centre;
+            assert!(off.abs() < 1.0, "elegant: {text} is {off:.1} pt off centre");
+        }
+        for r in &runs {
+            assert!(
+                !["•", "·", "–", "‣"].contains(&r.text.trim()),
+                "elegant: bullet marker {}",
+                r.text
+            );
+        }
+    }
+
+    #[test]
+    fn body_text_is_at_least_the_template_size() {
+        let cv = example().cv(DEFAULT_VERSION).unwrap();
+        for t in TEMPLATES {
+            let doc = compile(&cv, None, t.name).unwrap();
+            let (runs, _) = layout(&doc);
+            let titles: Vec<String> = section_title_runs(&doc, &runs)
+                .into_iter()
+                .map(|r| r.text)
+                .collect();
+            let size = effective_size(t.name);
+            for r in runs.iter().filter(|r| !titles.contains(&r.text)) {
+                assert!(
+                    r.size >= size - 0.01,
+                    "{}: {} at {:.1} pt",
+                    t.name,
+                    r.text,
+                    r.size
+                );
+            }
+        }
     }
 }

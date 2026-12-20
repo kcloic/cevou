@@ -27,14 +27,17 @@
   publications: cv.publications,
 )
 
-#let sections(keys, heading: section, item: entry, rows-width: none) = for key in keys {
+#let sections(keys, heading: section, item: entry, rows-width: none, skill-list: skills) = for key in keys {
   let title = settings.titles.at(key, default: default-titles.at(key))
   if key in entries and entries.at(key).len() > 0 {
     heading(title)
     for e in entries.at(key) { item(e) }
-  } else if key in ("skills", "interests") and cv.at(key).len() > 0 {
+  } else if key == "skills" and cv.skills.len() > 0 {
     heading(title)
-    skills(cv.at(key), width: rows-width)
+    skill-list(cv.skills, width: rows-width)
+  } else if key == "interests" and cv.interests.len() > 0 {
+    heading(title)
+    skills(cv.interests, width: rows-width)
   } else if key == "languages" and cv.languages.len() > 0 {
     heading(title)
     languages(cv.languages, width: rows-width)

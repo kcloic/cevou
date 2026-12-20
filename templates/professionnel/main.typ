@@ -7,8 +7,8 @@
 
 #show: page-setup
 #set page(margin: (x: settings.margins.x * 1cm, top: 0cm, bottom: settings.margins.y * 1cm))
-#set par(justify: false, leading: 0.68em, spacing: 0.9em)
-#set list(marker: text(fill: accent)[•], indent: 0.3em, body-indent: 0.5em, spacing: 0.45em)
+#set par(justify: false, leading: 0.6em, spacing: 0.82em)
+#set list(marker: text(fill: accent)[•], indent: 0.3em, body-indent: 0.5em, spacing: 0.4em)
 
 #let has-photo = id.at("photo", default: none) != none
 
@@ -27,7 +27,7 @@
       align: horizon,
       ..if has-photo { (photo(2.5cm),) },
       [
-        #heading(level: 1, text(size: 2.4em, weight: "bold", full-name))
+        #heading(level: 1, text(size: 3em, weight: "bold", full-name))
         #v(-0.8em)
         #text(size: 1.25em, id.title)
         #v(-0.3em)
@@ -41,7 +41,7 @@
 
 #sections(
   settings.sections,
-  heading: section.with(accent: accent, caps: true, tracking: 0.5pt, size: 1.1em, above: 1.1em, below: 0.35em),
-  item: entry.with(above: 0.7em),
+  heading: section,
+  item: entry.with(dates-left: true),
   rows-width: 4.6cm,
 )
