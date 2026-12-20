@@ -165,7 +165,7 @@ mod tests {
             .map(|v| (v.id.as_str(), v.template.as_str()))
             .collect();
         assert_eq!(versions, [("default", "simple"), ("backend", "simple")]);
-        assert_eq!(info.templates.len(), 6);
+        assert_eq!(info.templates.len(), 12);
         assert_eq!(
             info.templates[2],
             TemplateChoice {

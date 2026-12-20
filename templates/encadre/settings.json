@@ -1,0 +1,13 @@
+{
+  "name": "Encadré",
+  "description": "chaque rubrique dans un cadre fin de couleur, photo dans l'en-tête",
+  "photo": true,
+  "settings": {
+    "accent": "#8a4b14",
+    "font": "Inter",
+    "size": 10,
+    "margins": { "x": 1.1, "y": 1.0 },
+    "sections": ["experience", "education", "projects", "skills", "languages", "certificates"],
+    "titles": {}
+  }
+}

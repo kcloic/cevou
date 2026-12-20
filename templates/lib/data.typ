@@ -1,6 +1,7 @@
 #let cv = json("/cv.json")
 #let settings = cv.settings
 #let accent = rgb(settings.accent)
+#let on-accent = if oklab(accent).components().first() > 65% { black } else { white }
 #let id = cv.identity
 #let full-name = id.first_name + " " + id.last_name
 #let spread = cv.spacing

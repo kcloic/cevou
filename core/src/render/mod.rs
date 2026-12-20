@@ -100,6 +100,54 @@ pub(crate) const FILES: &[(&str, &str)] = &[
         "/elegant/settings.json",
         include_str!("../../../templates/elegant/settings.json"),
     ),
+    (
+        "/minimaliste/main.typ",
+        include_str!("../../../templates/minimaliste/main.typ"),
+    ),
+    (
+        "/minimaliste/settings.json",
+        include_str!("../../../templates/minimaliste/settings.json"),
+    ),
+    (
+        "/technique/main.typ",
+        include_str!("../../../templates/technique/main.typ"),
+    ),
+    (
+        "/technique/settings.json",
+        include_str!("../../../templates/technique/settings.json"),
+    ),
+    (
+        "/bandes/main.typ",
+        include_str!("../../../templates/bandes/main.typ"),
+    ),
+    (
+        "/bandes/settings.json",
+        include_str!("../../../templates/bandes/settings.json"),
+    ),
+    (
+        "/doux/main.typ",
+        include_str!("../../../templates/doux/main.typ"),
+    ),
+    (
+        "/doux/settings.json",
+        include_str!("../../../templates/doux/settings.json"),
+    ),
+    (
+        "/encadre/main.typ",
+        include_str!("../../../templates/encadre/main.typ"),
+    ),
+    (
+        "/encadre/settings.json",
+        include_str!("../../../templates/encadre/settings.json"),
+    ),
+    (
+        "/monogramme/main.typ",
+        include_str!("../../../templates/monogramme/main.typ"),
+    ),
+    (
+        "/monogramme/settings.json",
+        include_str!("../../../templates/monogramme/settings.json"),
+    ),
 ];
 
 pub const FONT_NAMES: [&str; 3] = ["Lato", "Source Serif 4", "Inter"];
@@ -132,6 +180,14 @@ pub const TEMPLATES: &[Template] = &[
         name: "chronologique",
     },
     Template { name: "elegant" },
+    Template {
+        name: "minimaliste",
+    },
+    Template { name: "technique" },
+    Template { name: "bandes" },
+    Template { name: "doux" },
+    Template { name: "encadre" },
+    Template { name: "monogramme" },
 ];
 
 fn file(path: &str) -> Option<&'static str> {
@@ -500,7 +556,7 @@ mod tests {
     ];
 
     #[test]
-    fn six_templates_are_listed() {
+    fn twelve_templates_are_listed() {
         let names: Vec<&str> = TEMPLATES.iter().map(|t| t.name).collect();
         assert_eq!(
             names,
@@ -510,7 +566,44 @@ mod tests {
                 "creatif",
                 "professionnel",
                 "chronologique",
-                "elegant"
+                "elegant",
+                "minimaliste",
+                "technique",
+                "bandes",
+                "doux",
+                "encadre",
+                "monogramme"
+            ]
+        );
+        let names: Vec<String> = TEMPLATES[6..]
+            .iter()
+            .map(|t| info(t.name).unwrap().name)
+            .collect();
+        assert_eq!(
+            names,
+            [
+                "Minimaliste",
+                "Technique",
+                "Bandes",
+                "Doux",
+                "Encadré",
+                "Monogramme"
+            ]
+        );
+        let with_photo: Vec<&str> = TEMPLATES
+            .iter()
+            .filter(|t| info(t.name).unwrap().photo)
+            .map(|t| t.name)
+            .collect();
+        assert_eq!(
+            with_photo,
+            [
+                "moderne",
+                "creatif",
+                "professionnel",
+                "bandes",
+                "doux",
+                "encadre"
             ]
         );
     }
@@ -803,8 +896,13 @@ mod tests {
         let mut cv = example().cv(DEFAULT_VERSION).unwrap();
         let group = cv.skills[0].clone();
         cv.skills.extend(std::iter::repeat_n(group, 12));
-        let doc = compile(&cv, None, "creatif").unwrap();
-        assert_eq!(doc.pages().len(), 2);
+        for t in ["creatif", "monogramme"] {
+            let doc = compile(&cv, None, t).unwrap();
+            assert_eq!(doc.pages().len(), 2, "{t}");
+            let text = squash(&pdf_text_of(&cv, t));
+            let category = squash(&cv.skills[0].category);
+            assert_eq!(text.matches(&category).count(), 13, "{t}");
+        }
     }
 
     #[test]
@@ -922,6 +1020,7 @@ mod tests {
         size: f64,
         fill: [u8; 4],
         italic: bool,
+        font: String,
         advances: Vec<f64>,
     }
 
@@ -948,6 +1047,10 @@ mod tests {
     }
 
     fn layout(doc: &PagedDocument) -> (Vec<Run>, Vec<Mark>) {
+        layout_page(doc, 0)
+    }
+
+    fn layout_page(doc: &PagedDocument, page: usize) -> (Vec<Run>, Vec<Mark>) {
         use typst::layout::{Frame, FrameItem, Point};
         use typst::visualize::Geometry;
         fn walk(frame: &Frame, origin: Point, runs: &mut Vec<Run>, marks: &mut Vec<Mark>) {
@@ -969,6 +1072,7 @@ mod tests {
                         size: t.size.to_pt(),
                         fill: rgba(&t.fill),
                         italic: t.font.info().variant.style != typst::text::FontStyle::Normal,
+                        font: t.font.info().family.clone(),
                         advances: t
                             .glyphs
                             .iter()
@@ -1018,7 +1122,12 @@ mod tests {
             }
         }
         let (mut runs, mut marks) = (Vec::new(), Vec::new());
-        walk(&doc.pages()[0].frame, Point::zero(), &mut runs, &mut marks);
+        walk(
+            &doc.pages()[page].frame,
+            Point::zero(),
+            &mut runs,
+            &mut marks,
+        );
         (runs, marks)
     }
 
@@ -1146,6 +1255,8 @@ mod tests {
         0.2126 * channel(c[0]) + 0.7152 * channel(c[1]) + 0.0722 * channel(c[2])
     }
 
+    const WITHOUT_RULE: [&str; 4] = ["minimaliste", "bandes", "doux", "encadre"];
+
     fn hex(c: &str) -> [u8; 4] {
         let byte = |i: usize| u8::from_str_radix(&c[i..i + 2], 16).unwrap();
         [byte(1), byte(3), byte(5), 255]
@@ -1184,7 +1295,15 @@ mod tests {
                     t.name,
                     r.text
                 );
-                assert_eq!(r.fill, accent_of(t.name), "{}: {}", t.name, r.text);
+                if t.name == "bandes" {
+                    assert!(
+                        contrast(r.fill, accent_of(t.name)) >= 4.5,
+                        "bandes: {}",
+                        r.text
+                    );
+                } else {
+                    assert_eq!(r.fill, accent_of(t.name), "{}: {}", t.name, r.text);
+                }
             }
         }
         let doc = render_with(
@@ -1207,6 +1326,22 @@ mod tests {
             let (runs, marks) = layout(&doc);
             let accent = luminance(accent_of(t.name));
             for r in section_title_runs(&doc, &runs) {
+                let under = |m: &&Mark| {
+                    m.line
+                        && m.y > r.y
+                        && m.y < r.y + 1.2 * r.size
+                        && m.x < r.x + r.w
+                        && m.x + m.w > r.x
+                };
+                if WITHOUT_RULE.contains(&t.name) {
+                    assert!(
+                        !marks.iter().any(|m| under(&m)),
+                        "{}: rule under {}",
+                        t.name,
+                        r.text
+                    );
+                    continue;
+                }
                 let rule = marks
                     .iter()
                     .find(|m| {
@@ -1616,13 +1751,10 @@ mod tests {
     }
 
     fn first_section_gap(runs: &[Run], cv: &Cv, template: &str) -> f64 {
-        let (title, _) = shown_sections(cv, template)
+        let heading = shown_sections(cv, template)
             .into_iter()
-            .find(|(_, e)| !e.is_empty())
-            .unwrap();
-        let heading = runs
-            .iter()
-            .find(|r| squash(&r.text) == squash(title))
+            .filter_map(|(title, _)| runs.iter().find(|r| squash(&r.text) == squash(title)))
+            .min_by(|a, b| a.y.total_cmp(&b.y))
             .unwrap();
         heading.y - line_above(runs, heading).unwrap()
     }
@@ -1727,5 +1859,321 @@ mod tests {
             let doc = fit(&cv, None, t.name).unwrap();
             assert!(pdf(&doc).unwrap().starts_with(b"%PDF"), "{}", t.name);
         }
+    }
+
+    #[test]
+    fn minimaliste_is_grey_without_marks() {
+        let cv = example().cv(DEFAULT_VERSION).unwrap();
+        let (runs, marks) = layout(&compile(&cv, None, "minimaliste").unwrap());
+        assert!(marks.is_empty(), "minimaliste: {marks:?}");
+        let grey = |c: [u8; 4]| c[0] == c[1] && c[1] == c[2];
+        assert!(runs.iter().all(|r| grey(r.fill)));
+        let margins = info("minimaliste").unwrap().settings.margins.unwrap();
+        assert!(margins.x.unwrap() >= 1.8);
+        let doc = render_with(
+            Settings {
+                accent: Some("#aa0000".into()),
+                ..Default::default()
+            },
+            "minimaliste",
+        );
+        let (runs, _) = layout(&doc);
+        let titles: Vec<Run> = section_title_runs(&doc, &runs);
+        for r in &runs {
+            let is_title = titles.iter().any(|t| t.text == r.text && t.y == r.y);
+            assert_eq!(r.fill == [170, 0, 0, 255], is_title, "{}", r.text);
+            assert!(is_title || grey(r.fill), "{}", r.text);
+        }
+    }
+
+    #[test]
+    fn technique_skills_first_in_grid() {
+        let cv = example().cv(DEFAULT_VERSION).unwrap();
+        let doc = compile(&cv, None, "technique").unwrap();
+        let (runs, _) = layout(&doc);
+        assert_eq!(section_title_runs(&doc, &runs)[0].text, "COMPÉTENCES");
+        let categories: Vec<&Run> = cv
+            .skills
+            .iter()
+            .map(|g| {
+                runs.iter()
+                    .find(|r| plain(&r.text) == plain(&g.category))
+                    .unwrap()
+            })
+            .collect();
+        assert!(
+            categories.iter().any(|a| categories
+                .iter()
+                .any(|b| (a.y - b.y).abs() < 0.5 && (a.x - b.x).abs() > 20.0)),
+            "technique: skill groups are not in a grid"
+        );
+    }
+
+    #[test]
+    fn technique_details_are_monospace() {
+        let cv = example().cv(DEFAULT_VERSION).unwrap();
+        let (runs, _) = layout(&compile(&cv, None, "technique").unwrap());
+        let font_of = |text: &str| {
+            runs.iter()
+                .find(|r| squash(text).starts_with(&squash(&r.text)) && squash(&r.text).len() >= 4)
+                .unwrap_or_else(|| panic!("no run for {text}"))
+                .font
+                .clone()
+        };
+        let entries = cv
+            .experience
+            .iter()
+            .chain(&cv.education)
+            .chain(&cv.projects);
+        for e in entries.clone() {
+            assert_eq!(font_of(&e.dates), "JetBrains Mono", "{}", e.dates);
+            for b in &e.bullets {
+                assert_eq!(font_of(b), "Inter", "{b}");
+            }
+        }
+        for item in cv.skills.iter().flat_map(|g| &g.items) {
+            assert!(
+                runs.iter()
+                    .any(|r| r.font == "JetBrains Mono" && plain(&r.text).contains(&plain(item))),
+                "{item}"
+            );
+        }
+        assert_eq!(font_of(&cv.summary), "Inter");
+    }
+
+    #[test]
+    fn bandes_titles_on_full_width_band() {
+        let margin = info("bandes").unwrap().settings.margins.unwrap().x.unwrap() * 72.0 / 2.54;
+        for (accent, dark_text) in [
+            (None, false),
+            (Some("#1a4fa0"), false),
+            (Some("#f5d000"), true),
+        ] {
+            let doc = render_with(
+                Settings {
+                    accent: accent.map(Into::into),
+                    ..Default::default()
+                },
+                "bandes",
+            );
+            let colour = accent.map(hex).unwrap_or(accent_of("bandes"));
+            let (runs, marks) = layout(&doc);
+            let width = doc.pages()[0].frame.width().to_pt() - 2.0 * margin;
+            let titles = section_title_runs(&doc, &runs);
+            assert!(!titles.is_empty());
+            for r in titles {
+                assert!(
+                    marks.iter().any(|m| m.fill == Some(colour)
+                        && m.x <= r.x
+                        && m.x + m.w >= r.x + r.w
+                        && m.y <= r.y - r.size * 0.7
+                        && m.y + m.h >= r.y
+                        && m.w >= 0.95 * width),
+                    "bandes {accent:?}: no band behind {}",
+                    r.text
+                );
+                if dark_text {
+                    assert!(luminance(r.fill) <= 0.15, "{}", r.text);
+                } else {
+                    assert_eq!(r.fill, [255, 255, 255, 255], "{}", r.text);
+                }
+            }
+        }
+    }
+
+    fn encloses(m: &Mark, r: &Run) -> bool {
+        m.x <= r.x && r.x + r.w <= m.x + m.w && m.y <= r.y - 0.7 * r.size && r.y <= m.y + m.h
+    }
+
+    fn is_card(m: &Mark) -> bool {
+        m.curve && m.fill.is_some_and(|f| luminance(f) >= 0.85)
+    }
+
+    #[test]
+    fn doux_sections_on_pale_rounded_cards() {
+        let cv = example().cv(DEFAULT_VERSION).unwrap();
+        let doc = compile(&cv, None, "doux").unwrap();
+        let (runs, marks) = layout(&doc);
+        let cards: Vec<&Mark> = marks.iter().filter(|m| is_card(m)).collect();
+        for (title, entries) in shown_sections(&cv, "doux") {
+            let heading = runs
+                .iter()
+                .find(|r| squash(&r.text) == squash(title))
+                .unwrap();
+            let card = cards
+                .iter()
+                .find(|m| encloses(m, heading))
+                .unwrap_or_else(|| panic!("doux: no card behind {title}"));
+            if let Some(first) = entries.first() {
+                let r = run_starting(&runs, &first.title);
+                assert!(encloses(card, r), "doux: {} outside its card", first.title);
+            }
+        }
+        for r in runs.iter().filter(|r| !r.text.trim().is_empty()) {
+            if let Some(card) = cards.iter().find(|m| encloses(m, r)) {
+                let c = contrast(r.fill, card.fill.unwrap());
+                assert!(c >= 4.5, "doux: {} at {c:.1}", r.text);
+            }
+        }
+    }
+
+    #[test]
+    fn photo_is_round_in_the_header() {
+        use typst::layout::{Frame, FrameItem, Point};
+        use typst::visualize::CurveItem;
+        fn round_clips(frame: &Frame, origin: Point, found: &mut Vec<f64>) {
+            for (pos, item) in frame.items() {
+                if let FrameItem::Group(g) = item {
+                    let at = origin + *pos;
+                    let size = g.frame.size();
+                    let has_image = g
+                        .frame
+                        .items()
+                        .any(|(_, i)| matches!(i, FrameItem::Image(..)));
+                    let curved = g
+                        .clip
+                        .as_ref()
+                        .is_some_and(|c| c.0.iter().any(|i| matches!(i, CurveItem::Cubic(..))));
+                    if curved && has_image && (size.x - size.y).to_pt().abs() < 0.1 {
+                        found.push(at.y.to_pt());
+                    }
+                    round_clips(&g.frame, at, found);
+                }
+            }
+        }
+        let mut cv = example().cv(DEFAULT_VERSION).unwrap();
+        cv.identity.photo = Some("photo.png".into());
+        for t in ["bandes", "doux", "encadre"] {
+            let photo = Photo {
+                bytes: PIXEL,
+                extension: "png",
+            };
+            let doc = compile(&cv, Some(photo), t).unwrap();
+            let mut found = Vec::new();
+            round_clips(&doc.pages()[0].frame, Point::zero(), &mut found);
+            assert_eq!(found.len(), 1, "{t}");
+            let height = doc.pages()[0].frame.height().to_pt();
+            assert!(found[0] < 0.15 * height, "{t}: photo at {:.0}", found[0]);
+        }
+    }
+
+    #[test]
+    fn long_cards_continue_on_page_two() {
+        for (t, on_page_two) in [
+            ("doux", is_card as fn(&Mark) -> bool),
+            ("encadre", |m: &Mark| {
+                m.stroke.is_some_and(|(_, c)| c == accent_of("encadre"))
+            }),
+        ] {
+            let mut cv = example().cv(DEFAULT_VERSION).unwrap();
+            let first = cv.experience[0].clone();
+            while compile(&cv, None, t).unwrap().pages().len() == 1 {
+                cv.experience.push(first.clone());
+            }
+            let doc = compile(&cv, None, t).unwrap();
+            assert_eq!(doc.pages().len(), 2, "{t}");
+            let (_, marks) = layout_page(&doc, 1);
+            assert!(
+                marks.iter().any(on_page_two),
+                "{t}: nothing framed on page 2"
+            );
+            let text = squash(&pdf_text_of(&cv, t));
+            for b in &first.bullets {
+                let occurrences = text.matches(&squash(b)).count();
+                let copies = cv
+                    .experience
+                    .iter()
+                    .filter(|e| e.title == first.title)
+                    .count();
+                assert_eq!(occurrences, copies, "{t}: {b}");
+            }
+        }
+    }
+
+    #[test]
+    fn encadre_sections_are_framed() {
+        let cv = example().cv(DEFAULT_VERSION).unwrap();
+        let (runs, marks) = layout(&compile(&cv, None, "encadre").unwrap());
+        let accent = accent_of("encadre");
+        let frames: Vec<&Mark> = marks
+            .iter()
+            .filter(|m| {
+                m.fill.is_none()
+                    && m.stroke
+                        .is_some_and(|(w, c)| (0.5..=1.0).contains(&w) && c == accent)
+            })
+            .collect();
+        for (title, entries) in shown_sections(&cv, "encadre") {
+            let heading = runs
+                .iter()
+                .find(|r| squash(&r.text) == squash(title))
+                .unwrap();
+            let frame = frames
+                .iter()
+                .find(|m| encloses(m, heading))
+                .unwrap_or_else(|| panic!("encadre: no frame around {title}"));
+            for e in &entries {
+                let r = run_starting(&runs, &e.title);
+                assert!(encloses(frame, r), "encadre: {} outside its frame", e.title);
+            }
+        }
+    }
+
+    #[test]
+    fn monogramme_initials_in_accent_circle() {
+        let mut cv = example().cv(DEFAULT_VERSION).unwrap();
+        for (first, last, initials) in [("Camille", "MARTIN", "CM"), ("Élodie", "durand", "ÉD")] {
+            cv.identity.first_name = first.into();
+            cv.identity.last_name = last.into();
+            let (runs, marks) = layout(&compile(&cv, None, "monogramme").unwrap());
+            let r = runs
+                .iter()
+                .find(|r| r.text == initials)
+                .unwrap_or_else(|| panic!("no {initials}"));
+            assert!(
+                marks.iter().any(|m| m.curve
+                    && m.fill == Some(accent_of("monogramme"))
+                    && (m.w - m.h).abs() < 0.5
+                    && encloses(m, r)),
+                "{initials} not in an accent circle"
+            );
+            assert_eq!(r.fill, [255, 255, 255, 255]);
+        }
+    }
+
+    #[test]
+    fn monogramme_initials_are_decorative() {
+        let source = file("/monogramme/main.typ").unwrap();
+        assert!(source.contains("pdf.artifact(circle("));
+        let text = pdf_text("monogramme");
+        assert!(text.contains("camille martin"));
+        assert!(!text.contains("cmcamille"));
+    }
+
+    #[test]
+    fn monogramme_sidebar_is_narrow() {
+        let mut cv = example().cv(DEFAULT_VERSION).unwrap();
+        let doc = compile(&cv, None, "monogramme").unwrap();
+        let (runs, _) = layout(&doc);
+        let limit = 0.35 * doc.pages()[0].frame.width().to_pt();
+        let labels = cv
+            .skills
+            .iter()
+            .map(|g| &g.category)
+            .chain(cv.languages.iter().map(|l| &l.language));
+        for label in labels {
+            let r = runs
+                .iter()
+                .find(|r| plain(&r.text) == plain(label))
+                .unwrap();
+            assert!(r.x + r.w < limit, "{label} at {:.0}", r.x + r.w);
+        }
+        cv.identity.photo = Some("photo.png".into());
+        let photo = Photo {
+            bytes: PIXEL,
+            extension: "png",
+        };
+        let doc = compile(&cv, Some(photo), "monogramme").unwrap();
+        assert!(!svg(&doc)[0].contains("<image"));
     }
 }

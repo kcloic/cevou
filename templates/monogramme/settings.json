@@ -1,0 +1,13 @@
+{
+  "name": "Monogramme",
+  "description": "initiales dans un rond de couleur, colonne étroite à gauche (compétences, langues)",
+  "photo": false,
+  "settings": {
+    "accent": "#3b4a8c",
+    "font": "Lato",
+    "size": 10,
+    "margins": { "x": 1.2, "y": 1.1 },
+    "sections": ["skills", "languages", "interests", "experience", "projects", "education"],
+    "titles": {}
+  }
+}

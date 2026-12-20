@@ -92,6 +92,12 @@ Une version :
 | `professionnel` | Nom et coordonnées dans un bandeau de couleur | oui | Usage général |
 | `chronologique` | Frise verticale, dates en marge | non | Parcours à mettre en avant |
 | `elegant` | Source Serif 4, centré, très sobre | non | Profils académiques, cadres |
+| `minimaliste` | Noir et gris, sans filet, beaucoup de blanc | non | Candidatures sobres, design |
+| `technique` | Compétences en tête dans une grille, détails en JetBrains Mono | non | Développeurs, ingénieurs |
+| `bandes` | Titres sur une bande de couleur pleine largeur | oui | Usage général, envoi direct |
+| `doux` | Rubriques sur des cartes pastel arrondies | oui | Social, santé, éducation |
+| `encadre` | Chaque rubrique dans un cadre fin de couleur | oui | Commerce, gestion |
+| `monogramme` | Initiales dans un rond, colonne étroite à gauche | non | Envoi direct, profils créatifs |
 
 Chaque modèle affiche ses rubriques par défaut ; tout se règle dans `x-cv.settings` (tout le profil)
 ou dans `settings` d'une version (hérité par `base`), une valeur absente reprenant le niveau du dessous
@@ -151,7 +157,7 @@ les URL des liens `[texte](url)` comptent dans le texte analysé.
 | `templates/` | Modèles Typst (un dossier par modèle) et briques communes (`lib/`) |
 | `skills/` | Compétences, synonymes et métiers pour l'ATS |
 | `example/` | Profil fictif, sert aussi aux tests |
-| `assets/fonts/` | Lato, Source Serif 4 et Inter (licence OFL, fichiers `LICENSE-*`), intégrées au binaire |
+| `assets/fonts/` | Lato, Source Serif 4, Inter et JetBrains Mono (licence OFL, fichiers `LICENSE-*`), intégrées au binaire |
 
 `cargo test` vérifie entre autres que chaque version de l'exemple tient sur 1 page dans chaque modèle.
 Au chargement, un profil est entièrement validé : identifiants uniques et sans caractère spécial,

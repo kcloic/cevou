@@ -1,0 +1,13 @@
+{
+  "name": "Doux",
+  "description": "rubriques sur des cartes pastel aux coins arrondis, photo ronde",
+  "photo": true,
+  "settings": {
+    "accent": "#7a3e65",
+    "font": "Lato",
+    "size": 10,
+    "margins": { "x": 1.1, "y": 1.0 },
+    "sections": ["experience", "education", "projects", "skills", "languages", "interests"],
+    "titles": {}
+  }
+}

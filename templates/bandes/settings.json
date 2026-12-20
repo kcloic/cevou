@@ -1,0 +1,13 @@
+{
+  "name": "Bandes",
+  "description": "titres de rubrique sur une bande de couleur pleine largeur, photo dans l'en-tête",
+  "photo": true,
+  "settings": {
+    "accent": "#234e70",
+    "font": "Lato",
+    "size": 10,
+    "margins": { "x": 1.2, "y": 1.0 },
+    "sections": ["experience", "education", "projects", "skills", "languages", "interests"],
+    "titles": {}
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Minimaliste",
+  "description": "une colonne en noir et gris, sans filet ni couleur, beaucoup de blanc",
+  "photo": false,
+  "settings": {
+    "accent": "#444444",
+    "font": "Inter",
+    "size": 10,
+    "margins": { "x": 1.8, "y": 1.2 },
+    "sections": ["experience", "education", "projects", "skills", "languages", "certificates"],
+    "titles": {}
+  }
+}

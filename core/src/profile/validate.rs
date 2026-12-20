@@ -348,6 +348,11 @@ mod tests {
         assert_eq!(e, Error::UnknownFont("Comic Sans".into()));
         assert!(e.to_string().contains("Lato"));
         let e = settings_error(Settings {
+            font: Some("JetBrains Mono".into()),
+            ..Default::default()
+        });
+        assert_eq!(e, Error::UnknownFont("JetBrains Mono".into()));
+        let e = settings_error(Settings {
             template: Some("nope".into()),
             ..Default::default()
         });
