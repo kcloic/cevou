@@ -12,6 +12,23 @@ une page, rien à installer, aucune donnée envoyée sur le réseau.
 
 ## Essayer
 
+### Dans le navigateur
+
+La page fait tout sur votre ordinateur : le profil et la photo ne sont envoyés nulle part.
+
+- **Avec Docker ou Podman** : `podman build -t cv-outil .` puis `podman run --rm -p 8080:8080 cv-outil`
+  (ou `docker` à la place de `podman`), et ouvrir http://localhost:8080.
+- **Depuis les sources** (Rust, Node ≥ 22, pnpm ; une fois : `rustup target add wasm32-unknown-unknown`
+  et `cargo install wasm-bindgen-cli --version 0.2.130 --locked`) :
+  `pnpm --dir web install && pnpm --dir web wasm && pnpm --dir web dev`.
+
+Ouvrir `profile.json` (ou « Essayer avec l'exemple »), choisir la version et le modèle, télécharger le PDF.
+Le profil se modifie pour l'instant dans un éditeur de texte à côté : dans Chrome et Edge l'aperçu suit
+tout seul, dans Firefox et Safari cliquer sur « Recharger le profil ». La photo (`basics.image`) est
+choisie une fois avec « Choisir la photo » et gardée dans le navigateur ; rien d'autre n'y est stocké.
+
+### En ligne de commande
+
 Prérequis : Rust (`cargo`).
 
 ```bash
@@ -129,6 +146,8 @@ les URL des liens `[texte](url)` comptent dans le texte analysé.
 | --- | --- |
 | `core/` | Bibliothèque : profil, versions et validation (`profile/`), rendu Typst embarqué (`render/`), ATS (`ats/`), erreurs (`error.rs`) |
 | `cli/` | Ligne de commande |
+| `wasm/` | Le cœur compilé en WebAssembly pour la page |
+| `web/` | Page Svelte 5 (aperçu, export) ; `Dockerfile` à la racine pour la servir en conteneur |
 | `templates/` | Modèles Typst (un dossier par modèle) et briques communes (`lib/`) |
 | `skills/` | Compétences, synonymes et métiers pour l'ATS |
 | `example/` | Profil fictif, sert aussi aux tests |
@@ -143,9 +162,11 @@ chaque version se génère sans erreur.
 Décisions prises :
 
 1. **Cœur Rust + CLI** : fait.
-2. **Application de bureau** Tauri 2 + Svelte 5 (TypeScript) sur le même cœur : formulaires du profil,
-   versions (cocher, réordonner, choisir les puces), aperçu en direct (SVG), export PDF, alerte si plus d'une page.
-   Données dans un seul fichier local.
+2. **Page web** Svelte 5 (TypeScript) sur le cœur compilé en WebAssembly, sans serveur ni installation :
+   aperçu en direct et export PDF (fait), puis formulaires du profil et enregistrement, puis versions
+   (cocher, réordonner, choisir les puces) et réglages. Image Docker/Podman pour la servir en local.
+   Une application de bureau (Tauri, même page) reste possible plus tard si l'on a besoin de fichiers
+   natifs ou de l'IA locale.
 3. **Écran ATS** en deux colonnes : offre collée avec compétences surlignées (présentes / absentes), score,
    et pour chaque manquante « je l'ai » (où l'ajouter) ou « je ne l'ai pas ».
 4. **Matching par le sens** : embeddings locaux (petit modèle multilingue) pour classer projets et puces

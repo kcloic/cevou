@@ -1,6 +1,7 @@
 # cv-outil
 
-Workspace Rust : `core/` (bibliothèque cv-core) + `cli/` (binaire cv-outil). Pas de front pour l'instant.
+Workspace Rust : `core/` (bibliothèque cv-core) + `cli/` (binaire cv-outil) + `wasm/` (cv-wasm, le cœur
+exposé au navigateur). `web/` : page Svelte 5 + TypeScript (Vite) qui appelle cv-wasm, sans serveur.
 
 `core/src/` : `profile/` (model JSON Resume, dates, cv, resolve, validate, schema), `render/` (API + sandbox
 Typst), `ats/` (catalog, coverage, suggest), `error.rs` (enum `Error`, messages en français).
@@ -17,7 +18,17 @@ Typst), `ats/` (catalog, coverage, suggest), `error.rs` (enum `Error`, messages 
 - Build : `cargo build --release` (~40 s)
 - Essayer : `cargo run -q -p cv-outil -- pdf example/profile.json -o /tmp/pdf`
 
-Le hook Stop lance fmt --check, clippy et la suite complète : un tour ne se termine pas sur du rouge.
+Page web (`web/`, Node ≥ 22 et pnpm ; une fois : `rustup target add wasm32-unknown-unknown` et
+`cargo install wasm-bindgen-cli --version 0.2.130 --locked`, même version que dans `Cargo.lock`) :
+- Installer : `pnpm --dir web install`
+- Générer le WASM (après toute modif de `core/`, `wasm/` ou `templates/`) : `pnpm --dir web wasm`
+  (profil cargo `wasm` : ~29,8 Mo bruts, ~11,1 Mo compressés)
+- Développement : `pnpm --dir web dev` ; tests : `pnpm --dir web test` ; types : `pnpm --dir web check`
+- Build : `pnpm --dir web build` (→ `web/dist`) ; conteneur : `podman build -t cv-outil .` puis
+  `podman run --rm -p 8080:8080 cv-outil`
+
+Le hook Stop lance fmt --check, clippy et la suite complète, puis (si `web/node_modules` existe)
+svelte-check et Vitest : un tour ne se termine pas sur du rouge.
 
 ## Workflow
 
@@ -45,6 +56,9 @@ Ne rien faire de ce que la spec met hors périmètre.
 - `skills/*.tsv` sont générés par `skills/update.sh` (seul accès réseau du projet) : ne jamais les
   éditer ; corriger ou compléter dans `skills/keywords.txt` (prioritaire sur JobAlign et ESCO).
 - Aucun accès réseau ni disque pendant le rendu (`render/`) : garder ce principe.
+- `web/` : toute la logique est dans `wasm/` (testée par `cargo test`) ; le Svelte affiche et transmet.
+  Les tests Vitest remplacent `src/lib/core.ts` par un faux module : un vrai bug de rendu ne s'y voit pas.
+  `web/src/wasm/` est généré (ignoré par git).
 - Changer un type de `profile/model.rs` change le schéma : régénérer
   `cargo run -q -p cv-outil -- schema > schema/profile.schema.json` (sinon un test échoue).
 
