@@ -1,10 +1,10 @@
-use super::Taxonomy;
+use super::SkillCatalog;
 use crate::Error;
 use crate::profile::{Entry, Profile, Selection, Version};
 
 const MAX_PROJECTS: usize = 4;
 
-impl Taxonomy {
+impl SkillCatalog {
     fn rank<'a>(&self, offer_weights: &[usize], entries: &'a [Entry]) -> Vec<(&'a Entry, usize)> {
         let mut ranked: Vec<_> = entries
             .iter()
@@ -40,7 +40,7 @@ impl Taxonomy {
             return Err(Error::VersionExists(id.into()));
         }
         profile.version(base)?;
-        let offer = self.weights(offer);
+        let offer = self.offer_weights(offer);
         let project_entries = profile.project_entries()?;
         let work_entries = profile.work_entries()?;
         let projects: Vec<_> = self
@@ -86,7 +86,7 @@ mod tests {
     #[test]
     fn suggestion_puts_the_best_matching_project_first_and_renders() {
         let mut p = example();
-        let v = Taxonomy::default()
+        let v = SkillCatalog::default()
             .suggest_version(&p, OFFER, "acme", DEFAULT_VERSION)
             .unwrap();
         let projects = v.projects.clone().unwrap();
@@ -99,7 +99,7 @@ mod tests {
     #[test]
     fn refuses_existing_ids_unknown_bases_and_unrelated_offers() {
         let p = example();
-        let t = Taxonomy::default();
+        let t = SkillCatalog::default();
         assert_eq!(
             t.suggest_version(&p, OFFER, DEFAULT_VERSION, DEFAULT_VERSION)
                 .unwrap_err(),

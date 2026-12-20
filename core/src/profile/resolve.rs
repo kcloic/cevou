@@ -46,9 +46,15 @@ impl Profile {
             v.education = v.education.or_else(|| base.education.clone());
             v.projects = v.projects.or_else(|| base.projects.clone());
             v.work = v.work.or_else(|| base.work.clone());
+            v.jobs = v.jobs.or_else(|| base.jobs.clone());
             v.photo = v.photo.or(base.photo);
         }
         Ok(v)
+    }
+
+    pub fn jobs(&self, version: &str) -> Result<Vec<String>, Error> {
+        let v = self.resolved_version(version)?;
+        Ok(v.jobs.unwrap_or_else(|| self.extension.jobs.clone()))
     }
 
     pub fn education_entries(&self) -> Result<Vec<Entry>, Error> {
@@ -323,6 +329,21 @@ mod tests {
             (links[1].label.as_str(), links[1].url.as_str()),
             ("ada.example", "https://ada.example/")
         );
+    }
+
+    #[test]
+    fn jobs_follow_version_inheritance() {
+        let mut p = example();
+        let mut a = version("a", DEFAULT_VERSION, vec![]);
+        a.projects = None;
+        a.jobs = Some(vec!["M1805".into(), "M1810".into()]);
+        let mut b = version("b", "a", vec![]);
+        b.projects = None;
+        p.extension.versions.extend([a, b]);
+        assert_eq!(p.jobs("b").unwrap(), vec!["M1805", "M1810"]);
+        assert_eq!(p.jobs(DEFAULT_VERSION).unwrap(), vec!["M1805"]);
+        p.extension.jobs.clear();
+        assert!(p.jobs(DEFAULT_VERSION).unwrap().is_empty());
     }
 
     #[test]

@@ -2,12 +2,13 @@ use std::collections::HashSet;
 
 use super::{DEFAULT_VERSION, FORMAT, Profile, Summary, Version};
 use crate::Error;
+use crate::ats::is_known_job;
 
 impl Profile {
     pub fn from_json(json: &str) -> Result<Profile, Error> {
         let invalid = |e: serde_json::Error| Error::InvalidJson(e.to_string());
         let value: serde_json::Value = serde_json::from_str(json).map_err(invalid)?;
-        if let Some(format) = value["cvOutil"]["format"].as_u64()
+        if let Some(format) = value["x-cv"]["format"].as_u64()
             && format > FORMAT.into()
         {
             return Err(Error::NewerFormat(format));
@@ -49,6 +50,10 @@ impl Profile {
         check_ids("formation", self.education.iter().map(|e| e.id.as_str()))?;
         check_ids("projet", self.projects.iter().map(|e| e.id.as_str()))?;
         check_ids("expérience", self.work.iter().map(|e| e.id.as_str()))?;
+        let version_jobs = x.versions.iter().flat_map(|v| v.jobs.iter().flatten());
+        if let Some(code) = x.jobs.iter().chain(version_jobs).find(|c| !is_known_job(c)) {
+            return Err(Error::UnknownJob(code.clone()));
+        }
         self.education_entries()?;
         self.project_entries()?;
         self.work_entries()?;
@@ -153,9 +158,8 @@ mod tests {
 
     #[test]
     fn newer_format_refused() {
-        let e =
-            Profile::from_json(r#"{ "basics": { "name": "A B" }, "cvOutil": { "format": 99 } }"#)
-                .unwrap_err();
+        let e = Profile::from_json(r#"{ "basics": { "name": "A B" }, "x-cv": { "format": 99 } }"#)
+            .unwrap_err();
         assert_eq!(e, Error::NewerFormat(99));
         assert_eq!(
             e.to_string(),
@@ -166,7 +170,7 @@ mod tests {
     #[test]
     fn written_profile_has_format_1() {
         let p = Profile::from_json(r#"{ "basics": { "name": "A B" } }"#).unwrap();
-        assert_eq!(serde_json::to_value(&p).unwrap()["cvOutil"]["format"], 1);
+        assert_eq!(serde_json::to_value(&p).unwrap()["x-cv"]["format"], 1);
     }
 
     #[test]
@@ -180,7 +184,7 @@ mod tests {
     #[test]
     fn newer_format_with_a_different_shape_refused() {
         let e = Profile::from_json(
-            r#"{"basics": {"name": "A B"}, "cvOutil": {"format": 2, "summaries": {"a": "b"}}}"#,
+            r#"{"basics": {"name": "A B"}, "x-cv": {"format": 2, "summaries": {"a": "b"}}}"#,
         )
         .unwrap_err();
         assert_eq!(e, Error::NewerFormat(2));
@@ -189,15 +193,34 @@ mod tests {
     #[test]
     fn unknown_extension_fields_are_kept() {
         let p = Profile::from_json(
-            r#"{"basics": {"name": "A B"}, "cvOutil": {"x": 1,
+            r#"{"basics": {"name": "A B"}, "x-cv": {"x": 1,
                 "summaries": [{"id": "s", "text": "t", "note": 2}],
                 "versions": [{"id": "v", "summary": "s", "old": 3, "projects": []}]}}"#,
         )
         .unwrap();
         let w = serde_json::to_value(&p).unwrap();
-        assert_eq!(w["cvOutil"]["x"], 1);
-        assert_eq!(w["cvOutil"]["summaries"][0]["note"], 2);
-        assert_eq!(w["cvOutil"]["versions"][0]["old"], 3);
+        assert_eq!(w["x-cv"]["x"], 1);
+        assert_eq!(w["x-cv"]["summaries"][0]["note"], 2);
+        assert_eq!(w["x-cv"]["versions"][0]["old"], 3);
+    }
+
+    #[test]
+    fn unknown_job_is_rejected() {
+        let mut p = example();
+        p.extension.jobs = vec!["Z9999".into()];
+        let e = p.validate().unwrap_err();
+        assert_eq!(e, Error::UnknownJob("Z9999".into()));
+        assert_eq!(
+            e.to_string(),
+            "métier inconnu « Z9999 » : cherchez le code avec cv-outil metiers <intitulé>"
+        );
+    }
+
+    #[test]
+    fn unknown_job_in_a_version_is_rejected() {
+        let mut p = example();
+        p.extension.versions[0].jobs = Some(vec!["Z9999".into()]);
+        assert_eq!(p.validate().unwrap_err(), Error::UnknownJob("Z9999".into()));
     }
 
     #[test]

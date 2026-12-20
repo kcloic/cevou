@@ -4,6 +4,7 @@ use std::fmt;
 pub enum Error {
     InvalidJson(String),
     MissingName,
+    UnknownJob(String),
     NewerFormat(u64),
     InvalidDate {
         kind: &'static str,
@@ -49,6 +50,10 @@ impl fmt::Display for Error {
         match self {
             Error::InvalidJson(m) => write!(f, "profil invalide : {m}"),
             Error::MissingName => write!(f, "nom manquant"),
+            Error::UnknownJob(code) => write!(
+                f,
+                "métier inconnu « {code} » : cherchez le code avec cv-outil metiers <intitulé>"
+            ),
             Error::NewerFormat(found) => write!(
                 f,
                 "ce profil est au format {found}, plus récent que cet outil (format {}) : mettez l'outil à jour",
@@ -86,7 +91,7 @@ impl fmt::Display for Error {
             }
             Error::NoMatchingProject => write!(
                 f,
-                "aucun projet ne correspond à l'offre : compléter referentiel/mots-cles.txt ?"
+                "aucun projet ne correspond à l'offre : compléter skills/keywords.txt ?"
             ),
             Error::UnknownTemplate(name) => write!(f, "modèle inconnu : {name}"),
             Error::InvalidPhoto(ext) => write!(f, "format de photo non pris en charge : « {ext} »"),

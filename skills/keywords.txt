@@ -1,0 +1,36 @@
+JavaScript, js
+TypeScript
+Python, langage Python
+C++, Cpp
+React, ReactJS
+Spring, Spring Framework
+Oracle, Oracle Database
+SQL, PL/SQL, langage SQL
+PostgreSQL, postgres
+Base de données, bases de données, bdd
+Docker, conteneurisation, conteneurisé, conteneur, conteneurs, docker compose
+Kubernetes, K8s
+CI/CD, déploiement continu, intégration continue, livraison continue
+API, api rest, restful
+WebSocket, WebSockets
+JWT, JSON Web Token
+OpenAPI, swagger, OpenAPI Specification
+Backend, back-end, côté serveur
+Frontend, front-end
+Microservices, micro-services, microservice architecture
+Architecture logicielle, software architecture
+UML, Unified Modeling Language, diagramme UML
+Tests unitaires, test unitaire, couverture de tests, code coverage, JUnit, unit testing
+Qualité de code, qualité logicielle, code smells, analyse statique, pmd, Checkstyle
+Refactoring, réusinage, réusinage de code, refactorisation
+Audit, auditer, audit de code
+Documentation
+Méthodes agiles, méthode agile, agile
+LLM, large language model, grand modèle de langage, modèle de langage de grande taille
+Travail en équipe, travail collaboratif
+Anglais, english
+Cybersécurité, cyber
+Systèmes embarqués, embarqué, embedded, logiciel embarqué
+FFI, frontière ffi, flutter_rust_bridge
+Fuzzing, fuzz
+MISRA

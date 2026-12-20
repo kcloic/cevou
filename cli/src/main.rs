@@ -1,7 +1,7 @@
 use std::{fs, path::Path, process::ExitCode};
 
 use cv_core::{
-    ats::Taxonomy,
+    ats::{self, Found, Group, SkillCatalog},
     profile::{self, Cv, DEFAULT_VERSION, Profile},
     render,
 };
@@ -10,6 +10,7 @@ const USAGE: &str = "usage :
   cv-outil pdf     <profile.json> [version] [-o dossier]   PDF de chaque version et modèle
   cv-outil score   <profile.json> <version> <offre.txt>    compétences de l'offre présentes / absentes
   cv-outil suggest <profile.json> <offre.txt> <nom>        ajoute au profil une version adaptée à l'offre
+  cv-outil metiers <intitulé>                             codes ROME des métiers correspondants
   cv-outil schema                                         JSON Schema du profil";
 
 fn read(path: &str) -> Result<String, String> {
@@ -84,27 +85,79 @@ fn pdf(path: &str, version: Option<&str>, out: &str) -> Result<(), String> {
 }
 
 fn score(path: &str, version: &str, offer: &str) -> Result<(), String> {
-    let c = Taxonomy::default().coverage(&read(offer)?, &load(path)?.cv(version)?);
+    let p = load(path)?;
+    let c = SkillCatalog::default().coverage(&read(offer)?, &p.cv(version)?, &p.jobs(version)?);
     println!(
         "Couverture : {}/{} compétences de l'offre ({} %)",
         c.present.len(),
         c.present.len() + c.missing.len(),
         c.percentage()
     );
-    println!("Présentes  : {}", c.present.join(", "));
-    println!("Absentes   : {}", c.missing.join(", "));
+    for (group, title) in [
+        (Group::Skills, "Compétences et outils"),
+        (Group::SoftSkills, "Savoir-être"),
+        (Group::Diplomas, "Diplômes et certifications"),
+        (Group::Languages, "Langues"),
+    ] {
+        let labels = |found: &[Found]| {
+            found
+                .iter()
+                .filter(|f| f.group == group)
+                .map(|f| f.label.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
+        let (present, missing) = (labels(&c.present), labels(&c.missing));
+        if !present.is_empty() || !missing.is_empty() {
+            println!("\n{title}\n  Présentes : {present}\n  Absentes  : {missing}");
+        }
+    }
+    if !c.to_check.is_empty() {
+        println!(
+            "\nTermes à vérifier (inconnus du référentiel) : {}",
+            c.to_check.join(", ")
+        );
+    }
+    if !c.job_missing.is_empty() {
+        println!(
+            "\nMots-clés du métier absents du CV : {}",
+            c.job_missing.join(", ")
+        );
+    }
     Ok(())
 }
 
 fn suggest(path: &str, offer: &str, name: &str) -> Result<(), String> {
     let mut p = load(path)?;
-    let v = Taxonomy::default().suggest_version(&p, &read(offer)?, name, DEFAULT_VERSION)?;
+    let v = SkillCatalog::default().suggest_version(&p, &read(offer)?, name, DEFAULT_VERSION)?;
     println!("{}", serde_json::to_string_pretty(&v).unwrap());
     p.extension.versions.push(v);
     p.validate()?;
-    fs::write(path, serde_json::to_string_pretty(&p).unwrap() + "\n")
+    let tmp = format!("{path}.tmp");
+    fs::write(&tmp, serde_json::to_string_pretty(&p).unwrap() + "\n")
+        .and_then(|()| fs::rename(&tmp, path))
         .map_err(|e| format!("{path} : {e}"))?;
     println!("Version {name} ajoutée à {path}. À relire, puis : cv-outil pdf {path} {name}");
+    Ok(())
+}
+
+fn jobs(query: &str) -> Result<(), String> {
+    let (found, total) = ats::search_jobs(query);
+    if found.is_empty() {
+        return Err(format!("aucun métier ne correspond à « {query} »"));
+    }
+    for j in &found {
+        match j.title.as_str() {
+            "" => println!("{} {}", j.code, j.name),
+            title => println!("{} {} ({title})", j.code, j.name),
+        }
+    }
+    if total > found.len() {
+        println!(
+            "… et {} autres : précisez la recherche",
+            total - found.len()
+        );
+    }
     Ok(())
 }
 
@@ -118,6 +171,7 @@ fn main() -> ExitCode {
         ["pdf", profile, version, "-o", out] => pdf(profile, Some(version), out),
         ["score", profile, version, offer] => score(profile, version, offer),
         ["suggest", profile, offer, name] => suggest(profile, offer, name),
+        ["metiers", ref query @ ..] if !query.is_empty() => jobs(&query.join(" ")),
         ["schema"] => {
             print!("{}", profile::schema());
             Ok(())

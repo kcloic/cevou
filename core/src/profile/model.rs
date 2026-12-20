@@ -23,7 +23,7 @@ pub struct Profile {
     pub skills: Vec<Skill>,
     #[serde(default)]
     pub languages: Vec<Language>,
-    #[serde(default, rename = "cvOutil")]
+    #[serde(default, rename = "x-cv")]
     pub extension: Extension,
     #[serde(flatten)]
     pub extra: Extra,
@@ -153,6 +153,8 @@ pub struct Extension {
     pub summaries: Vec<Summary>,
     #[serde(default)]
     pub versions: Vec<Version>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub jobs: Vec<String>,
     #[serde(flatten)]
     pub extra: Extra,
 }
@@ -167,6 +169,7 @@ impl Default for Extension {
             format: FORMAT,
             summaries: vec![],
             versions: vec![],
+            jobs: vec![],
             extra: Extra::new(),
         }
     }
@@ -195,6 +198,8 @@ pub struct Version {
     pub projects: Option<Vec<Selection>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub work: Option<Vec<Selection>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub jobs: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub photo: Option<bool>,
     #[serde(flatten)]

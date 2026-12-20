@@ -164,8 +164,9 @@
       "fluency": "niveau B2"
     }
   ],
-  "cvOutil": {
+  "x-cv": {
     "format": 1,
+    "jobs": ["M1805"],
     "summaries": [
       {
         "id": "generale",

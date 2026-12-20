@@ -9,14 +9,6 @@
         "name": ""
       }
     },
-    "cvOutil": {
-      "$ref": "#/$defs/Extension",
-      "default": {
-        "format": 1,
-        "summaries": [],
-        "versions": []
-      }
-    },
     "education": {
       "type": "array",
       "default": [],
@@ -50,6 +42,14 @@
       "default": [],
       "items": {
         "$ref": "#/$defs/Work"
+      }
+    },
+    "x-cv": {
+      "$ref": "#/$defs/Extension",
+      "default": {
+        "format": 1,
+        "summaries": [],
+        "versions": []
       }
     }
   },
@@ -135,6 +135,12 @@
           "format": "uint32",
           "default": 1,
           "minimum": 0
+        },
+        "jobs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         },
         "summaries": {
           "type": "array",
@@ -295,6 +301,15 @@
         },
         "id": {
           "type": "string"
+        },
+        "jobs": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
         },
         "notes": {
           "type": "string"

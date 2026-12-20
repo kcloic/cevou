@@ -12,7 +12,7 @@ mod tests {
     #[test]
     fn schema_lists_main_properties() {
         let s: serde_json::Value = serde_json::from_str(&schema()).unwrap();
-        for key in ["basics", "work", "cvOutil"] {
+        for key in ["basics", "work", "x-cv"] {
             assert!(s["properties"].get(key).is_some(), "{key} missing");
         }
     }
