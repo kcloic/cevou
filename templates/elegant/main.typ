@@ -10,7 +10,7 @@
 #set list(marker: [·], indent: 0.4em, body-indent: 0.5em, spacing: 0.45em)
 
 #align(center)[
-  #text(size: 2.2em, tracking: 1.5pt, upper(full-name))
+  #heading(level: 1, text(size: 2.2em, tracking: 1.5pt, upper(full-name)))
   #v(-0.7em)
   #text(size: 1.1em, style: "italic", id.title)
   #v(-0.3em)

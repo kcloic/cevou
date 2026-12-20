@@ -147,13 +147,15 @@ pub struct Photo<'a> {
 }
 
 fn typst_error(diags: &[SourceDiagnostic]) -> Error {
-    Error::Typst(
-        diags
-            .iter()
-            .map(|d| d.message.to_string())
-            .collect::<Vec<_>>()
-            .join("\n"),
-    )
+    Error::Typst(messages(diags))
+}
+
+fn messages(diags: &[SourceDiagnostic]) -> String {
+    diags
+        .iter()
+        .map(|d| d.message.to_string())
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 pub fn compile(cv: &Cv, photo: Option<Photo>, template: &str) -> Result<PagedDocument, Error> {
@@ -200,7 +202,12 @@ fn run(
 }
 
 pub fn pdf(doc: &PagedDocument) -> Result<Vec<u8>, Error> {
-    typst_pdf::pdf(doc, &typst_pdf::PdfOptions::default()).map_err(|e| typst_error(&e))
+    let options = typst_pdf::PdfOptions {
+        standards: typst_pdf::PdfStandards::new(&[typst_pdf::PdfStandard::Ua_1])
+            .expect("PDF/UA-1 alone is a valid standard set"),
+        ..Default::default()
+    };
+    typst_pdf::pdf(doc, &options).map_err(|e| Error::Inaccessible(messages(&e)))
 }
 
 pub fn svg(doc: &PagedDocument) -> Vec<String> {
@@ -668,6 +675,151 @@ mod tests {
             assert!(text.contains("monportfolioenligne"), "{}", t.name);
             assert!(!text.contains("example.org"), "{}", t.name);
         }
+    }
+
+    fn headings(doc: &PagedDocument) -> Vec<(i64, String, bool)> {
+        use typst::foundations::{NativeElement, Value};
+        use typst::introspection::Introspector;
+        doc.introspector()
+            .query(&typst::model::HeadingElem::ELEM.select())
+            .iter()
+            .map(|h| {
+                let level = match h.get_by_name("level") {
+                    Ok(Value::Int(n)) => n,
+                    _ => 0,
+                };
+                let body = match h.get_by_name("body") {
+                    Ok(Value::Content(c)) => squash(&c.plain_text()),
+                    _ => String::new(),
+                };
+                let numbered = !matches!(h.get_by_name("numbering"), Ok(Value::None) | Err(_));
+                (level, body, numbered)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn name_is_the_only_level_one_heading() {
+        let cv = example().cv(DEFAULT_VERSION).unwrap();
+        for t in TEMPLATES {
+            let top: Vec<String> = headings(&compile(&cv, None, t.name).unwrap())
+                .into_iter()
+                .filter(|h| h.0 == 1)
+                .map(|h| h.1)
+                .collect();
+            assert_eq!(top, ["camillemartin"], "{}", t.name);
+        }
+    }
+
+    #[test]
+    fn sections_are_level_two_in_order() {
+        let cv = example().cv(DEFAULT_VERSION).unwrap();
+        let level_two = |t: &str| -> Vec<String> {
+            headings(&compile(&cv, None, t).unwrap())
+                .into_iter()
+                .filter(|h| h.0 == 2)
+                .map(|h| h.1)
+                .collect()
+        };
+        let titles = [
+            ("education", "Formation"),
+            ("projects", "Projets"),
+            ("experience", "Expérience professionnelle"),
+            ("skills", "Compétences"),
+            ("languages", "Langues"),
+        ];
+        let one_column = ["simple", "professionnel", "chronologique", "elegant"];
+        for t in TEMPLATES {
+            let mut in_template = cv.clone();
+            in_template.settings.template = Some(t.name.into());
+            let mut expected: Vec<String> = in_template
+                .visible_sections()
+                .iter()
+                .filter_map(|k| titles.iter().find(|(key, _)| key == k))
+                .map(|(_, title)| squash(title))
+                .collect();
+            let mut found = level_two(t.name);
+            if t.name == "creatif" {
+                expected.push("contact".into());
+            }
+            if !one_column.contains(&t.name) {
+                expected.sort();
+                found.sort();
+            }
+            assert_eq!(found, expected, "{}", t.name);
+        }
+    }
+
+    #[test]
+    fn long_sidebar_continues_on_next_page() {
+        let mut cv = example().cv(DEFAULT_VERSION).unwrap();
+        let group = cv.skills[0].clone();
+        cv.skills.extend(std::iter::repeat_n(group, 20));
+        let doc = compile(&cv, None, "creatif").unwrap();
+        assert_eq!(doc.pages().len(), 2);
+    }
+
+    #[test]
+    fn headings_are_not_numbered() {
+        let cv = example().cv(DEFAULT_VERSION).unwrap();
+        for t in TEMPLATES {
+            let doc = compile(&cv, None, t.name).unwrap();
+            assert!(!headings(&doc).is_empty(), "{}", t.name);
+            assert!(headings(&doc).iter().all(|h| !h.2), "{}", t.name);
+        }
+    }
+
+    #[test]
+    fn photo_has_alt_text_for_pdf_ua() {
+        let mut cv = example().cv(DEFAULT_VERSION).unwrap();
+        cv.identity.photo = Some("photo.png".into());
+        for t in TEMPLATES.iter().filter(|t| info(t.name).unwrap().photo) {
+            let photo = Photo {
+                bytes: PIXEL,
+                extension: "png",
+            };
+            let doc = compile(&cv, Some(photo), t.name).unwrap();
+            pdf(&doc).unwrap_or_else(|e| panic!("{}: {e}", t.name));
+        }
+    }
+
+    #[test]
+    fn every_template_exports_pdf_ua() {
+        let p = example();
+        for v in &p.extension.versions {
+            let mut cv = p.cv(&v.id).unwrap();
+            for with_photo in [false, true] {
+                cv.identity.photo = with_photo.then(|| "photo.png".into());
+                for t in TEMPLATES {
+                    let photo = with_photo.then_some(Photo {
+                        bytes: PIXEL,
+                        extension: "png",
+                    });
+                    let doc = compile(&cv, photo, t.name).unwrap();
+                    let bytes = pdf(&doc).unwrap_or_else(|e| panic!("{} {}: {e}", v.id, t.name));
+                    let ua = b"pdfuaid:part";
+                    assert!(
+                        bytes.windows(ua.len()).any(|w| w == ua),
+                        "{} {}",
+                        v.id,
+                        t.name
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn image_without_alt_is_inaccessible() {
+        let cv = example().cv(DEFAULT_VERSION).unwrap();
+        let source = "#set document(title: \"t\")\n#set text(lang: \"fr\")\n#image(\"/photo.png\")";
+        let photo = Some(("/photo.png".to_string(), PIXEL.to_vec()));
+        let doc = run("/test.typ", source, &cv, photo).unwrap();
+        let e = pdf(&doc).map(|_| ()).unwrap_err();
+        assert!(matches!(e, Error::Inaccessible(_)), "{e:?}");
+        let message = e.to_string();
+        assert!(message.contains("accessibilité (PDF/UA-1)"), "{message}");
+        assert!(message.contains("défaut du modèle"), "{message}");
     }
 
     #[test]

@@ -19,30 +19,42 @@
 
 #let has-photo = id.at("photo", default: none) != none
 
-#grid(
-  columns: (side-width, 1fr),
-  inset: (x, _) => if x == 0 { (x: 0.6cm) } else { (left: 0.7cm) },
-  {
-    set text(fill: white, size: 0.95em)
-    show link: set text(fill: white)
-    if has-photo {
-      align(center, photo(3.2cm))
-      v(0.4em)
-    }
-    section("Contact", accent: white, size: 1.1em, above: 0.4em)
-    contacts(("phone", "email", "city", "links")).join(linebreak())
-    sections(settings.sections.filter(k => k in side), heading: section.with(accent: white, size: 1.1em, above: 1.4em))
-  },
-  {
-    text(size: 2.3em, weight: "bold", full-name)
-    v(-0.8em)
-    text(size: 1.2em, fill: accent, id.title)
-    v(-0.2em)
-    rich(cv.summary)
-    sections(
-      settings.sections.filter(k => k not in side),
-      heading: section.with(accent: accent, rule: true, caps: true, size: 1.1em, above: 1.1em, below: 0.3em),
-      item: entry.with(above: 0.75em),
-    )
-  },
-)
+#let sidebar = {
+  set text(fill: white, size: 0.95em)
+  show link: set text(fill: white)
+  if has-photo {
+    align(center, photo(3.2cm))
+    v(0.4em)
+  }
+  section("Contact", accent: white, size: 1.1em, above: 0.4em)
+  contacts(("phone", "email", "city", "links")).join(linebreak())
+  sections(settings.sections.filter(k => k in side), heading: section.with(accent: white, size: 1.1em, above: 1.4em))
+}
+
+#let main-column = {
+  heading(level: 1, text(size: 2.3em, weight: "bold", full-name))
+  v(-0.8em)
+  text(size: 1.2em, fill: accent, id.title)
+  v(-0.2em)
+  rich(cv.summary)
+  sections(
+    settings.sections.filter(k => k not in side),
+    heading: section.with(accent: accent, rule: true, caps: true, size: 1.1em, above: 1.1em, below: 0.3em),
+    item: entry.with(above: 0.75em),
+  )
+}
+
+#let left-to-right(body) = {
+  set text(dir: ltr)
+  body
+}
+
+#{
+  set text(dir: rtl)
+  grid(
+    columns: (1fr, side-width),
+    inset: (x, _) => if x == 1 { (x: 0.6cm) } else { (left: 0.7cm) },
+    left-to-right(main-column),
+    left-to-right(sidebar),
+  )
+}

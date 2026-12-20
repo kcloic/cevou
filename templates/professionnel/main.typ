@@ -27,7 +27,7 @@
       align: horizon,
       ..if has-photo { (photo(2.5cm),) },
       [
-        #text(size: 2.4em, weight: "bold", full-name)
+        #heading(level: 1, text(size: 2.4em, weight: "bold", full-name))
         #v(-0.8em)
         #text(size: 1.25em, id.title)
         #v(-0.3em)

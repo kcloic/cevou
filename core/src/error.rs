@@ -51,6 +51,7 @@ pub enum Error {
     UnknownFont(String),
     InvalidPhoto(String),
     Typst(String),
+    Inaccessible(String),
 }
 
 impl fmt::Display for Error {
@@ -125,6 +126,10 @@ impl fmt::Display for Error {
             ),
             Error::InvalidPhoto(ext) => write!(f, "format de photo non pris en charge : « {ext} »"),
             Error::Typst(m) => write!(f, "erreur de mise en page : {m}"),
+            Error::Inaccessible(m) => write!(
+                f,
+                "le PDF ne respecte pas la norme d'accessibilité (PDF/UA-1) : {m}. C'est un défaut du modèle, à signaler."
+            ),
         }
     }
 }

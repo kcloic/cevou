@@ -9,6 +9,10 @@
   set page(paper: "a4", margin: (x: settings.margins.x * 1cm, y: settings.margins.y * 1cm))
   set text(font: settings.font, size: settings.size * 1pt, lang: "fr")
   show link: set text(fill: accent)
+  show heading: set text(weight: "regular")
+  show heading.where(level: 1): set text(size: 1em / 1.4)
+  show heading.where(level: 2): set text(size: 1em / 1.2)
+  show heading: it => it.body
   body
 }
 

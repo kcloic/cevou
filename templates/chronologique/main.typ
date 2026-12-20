@@ -9,7 +9,7 @@
 #set par(justify: false, leading: 0.66em, spacing: 0.9em)
 #set list(marker: [–], indent: 0em, body-indent: 0.4em, spacing: 0.4em)
 
-#text(size: 2.3em, weight: "bold", full-name)
+#heading(level: 1, text(size: 2.3em, weight: "bold", full-name))
 #v(-0.8em)
 #text(size: 1.2em, fill: accent, id.title)
 #v(-0.3em)
