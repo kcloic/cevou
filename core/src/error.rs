@@ -42,6 +42,7 @@ pub enum Error {
     NoMatchingProject,
     UnknownTemplate(String),
     InvalidColor(String),
+    LowContrast(String),
     SettingOutOfRange {
         label: &'static str,
         value: String,
@@ -109,6 +110,10 @@ impl fmt::Display for Error {
             Error::InvalidColor(c) => {
                 write!(f, "couleur invalide « {c} » : attendu #RRGGBB, ex. #1a4fa0")
             }
+            Error::LowContrast(ratio) => write!(
+                f,
+                "Couleur trop claire : le texte serait difficile à lire (contraste {ratio}:1, il faut au moins 4,5:1)."
+            ),
             Error::SettingOutOfRange {
                 label,
                 value,

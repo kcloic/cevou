@@ -4,6 +4,7 @@ use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
 pub mod edit;
+pub mod settings;
 pub mod versions;
 
 #[derive(Debug, PartialEq, Serialize)]

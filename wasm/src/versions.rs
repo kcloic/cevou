@@ -60,11 +60,11 @@ fn free_id(p: &Value, name: &str, current: Option<&str>) -> Result<String, Strin
         .expect("an unused number exists"))
 }
 
-fn explicit(p: &mut Value) -> Result<(), String> {
+pub(crate) fn explicit(p: &mut Value) -> Result<(), String> {
     if !versions(p).is_empty() {
         return Ok(());
     }
-    let core = Profile::from_json(&p.to_string()).map_err(|e| e.to_string())?;
+    let core = completed(p)?;
     let x = &core.extension;
     if p["x-cv"]["summaries"].as_array().is_none_or(Vec::is_empty) && !x.summaries.is_empty() {
         p["x-cv"]["summaries"] = json!(x.summaries);
@@ -73,7 +73,14 @@ fn explicit(p: &mut Value) -> Result<(), String> {
     Ok(())
 }
 
-fn find_mut<'a>(p: &'a mut Value, id: &str) -> Result<&'a mut Value, String> {
+pub(crate) fn completed(p: &Value) -> Result<Profile, String> {
+    let mut core: Profile =
+        serde_json::from_value(p.clone()).map_err(|e| format!("profil invalide : {e}"))?;
+    core.complete();
+    Ok(core)
+}
+
+pub(crate) fn find_mut<'a>(p: &'a mut Value, id: &str) -> Result<&'a mut Value, String> {
     p["x-cv"]["versions"]
         .as_array_mut()
         .and_then(|all| all.iter_mut().find(|v| v["id"] == id))

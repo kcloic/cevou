@@ -21,7 +21,7 @@ impl Profile {
         Ok(p)
     }
 
-    fn complete(&mut self) {
+    pub fn complete(&mut self) {
         fill_ids("education", self.education.iter_mut().map(|e| &mut e.id));
         fill_ids("project", self.projects.iter_mut().map(|e| &mut e.id));
         fill_ids("work", self.work.iter_mut().map(|e| &mut e.id));
@@ -119,7 +119,29 @@ fn in_range(
     })
 }
 
-pub(crate) fn check_settings(s: &Settings) -> Result<(), Error> {
+pub fn contrast_with_white(color: &str) -> Option<f64> {
+    let hex = color.strip_prefix('#').filter(|h| h.len() == 6)?;
+    let channel = |i: usize| {
+        let c = u8::from_str_radix(hex.get(i..i + 2)?, 16).ok()? as f64 / 255.0;
+        Some(if c <= 0.03928 {
+            c / 12.92
+        } else {
+            ((c + 0.055) / 1.055).powf(2.4)
+        })
+    };
+    let luminance = 0.2126 * channel(0)? + 0.7152 * channel(2)? + 0.0722 * channel(4)?;
+    Some(1.05 / (luminance + 0.05))
+}
+
+pub fn check_contrast(color: &str) -> Result<(), Error> {
+    let ratio = contrast_with_white(color).ok_or_else(|| Error::InvalidColor(color.into()))?;
+    if ratio < 4.5 {
+        return Err(Error::LowContrast(format!("{ratio:.1}").replace('.', ",")));
+    }
+    Ok(())
+}
+
+pub fn check_settings(s: &Settings) -> Result<(), Error> {
     if let Some(t) = s.template.as_ref().filter(|t| render::info(t).is_none()) {
         return Err(Error::UnknownTemplate(t.clone()));
     }
@@ -380,6 +402,24 @@ mod tests {
             assert_eq!(e, Error::MissingName);
             assert_eq!(e.to_string(), "nom manquant");
         }
+    }
+
+    #[test]
+    fn contrast_with_white_follows_wcag() {
+        let ratio = |c: &str| (contrast_with_white(c).unwrap() * 10.0).round() / 10.0;
+        assert_eq!(ratio("#ffffff"), 1.0);
+        assert_eq!(ratio("#000000"), 21.0);
+        assert_eq!(ratio("#f0c040"), 1.7);
+        assert!(contrast_with_white("bleu").is_none());
+        for (_, hex) in crate::profile::PALETTE {
+            assert!(contrast_with_white(hex).unwrap() >= 4.5, "{hex}");
+        }
+        let e = check_contrast("#f0c040").unwrap_err();
+        assert_eq!(
+            e.to_string(),
+            "Couleur trop claire : le texte serait difficile à lire (contraste 1,7:1, il faut au moins 4,5:1)."
+        );
+        assert!(check_contrast("#204060").is_ok());
     }
 
     #[test]

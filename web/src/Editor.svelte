@@ -4,14 +4,21 @@
   import DateField from './DateField.svelte'
   import KeywordsField from './KeywordsField.svelte'
   import VersionPanel from './VersionPanel.svelte'
+  import SettingsPanel from './SettingsPanel.svelte'
 
   type Item = Record<string, any>
 
   let {
     json,
     version,
+    everywhere = $bindable(),
     onchange,
-  }: { json: string; version: string; onchange: (json: string, show?: string) => void } = $props()
+  }: {
+    json: string
+    version: string
+    everywhere: boolean
+    onchange: (json: string, show?: string) => void
+  } = $props()
 
   let open = $state('basics')
   let pending = $state<{ index: number; versions: string[] } | null>(null)
@@ -168,6 +175,9 @@
     <button class="tab" aria-pressed={open === 'version'} onclick={() => ((open = 'version'), (pending = null))}>
       Version
     </button>
+    <button class="tab" aria-pressed={open === 'settings'} onclick={() => ((open = 'settings'), (pending = null))}>
+      Mise en page
+    </button>
     {#each SECTIONS as s (s.key)}
       <button class="tab" aria-pressed={open === s.key} onclick={() => ((open = s.key), (pending = null))}>
         {s.label}
@@ -177,6 +187,8 @@
 
   {#if open === 'version'}
     <VersionPanel {json} {version} {onchange} onsummary={() => (open = 'summary')} />
+  {:else if open === 'settings'}
+    <SettingsPanel {json} {version} bind:everywhere {onchange} />
   {:else if open === 'summary'}
     <label>
       Résumé

@@ -18,6 +18,7 @@
   let handle = $state<FileSystemFileHandle | null>(null)
   let conflict = $state(false)
   let pendingDiscard = $state<(() => void) | null>(null)
+  let everywhere = $state(false)
   let onDisk = ''
   let saveTimer: ReturnType<typeof setTimeout> | undefined
   let stopWatching = () => {}
@@ -55,7 +56,7 @@
     }
     const kept = next.versions.find((v) => v.id === version)
     const chosen = kept ?? next.versions[0]
-    template = kept && next.templates.some((t) => t.id === template) ? template : chosen.template
+    template = chosen.template
     version = chosen.id
     if (next.photo !== info?.photo) photo = next.photo ? await loadPhoto(next.photo) : null
     json = core.withIds(text)
@@ -75,7 +76,7 @@
     try {
       const next = core.profile(text)
       const chosen = next.versions.find((v) => v.id === (show ?? version)) ?? next.versions[0]
-      if (chosen.id !== version) template = chosen.template
+      template = chosen.template
       version = chosen.id
       info = next
     } catch {}
@@ -202,6 +203,15 @@
     if (opened.handle && info) follow(opened.handle)
   }
 
+  function chooseTemplate(select: HTMLSelectElement) {
+    try {
+      edit(core.setSetting(json, version, 'template', JSON.stringify(select.value), everywhere))
+    } catch (e) {
+      error = String(e)
+      select.value = template
+    }
+  }
+
   function chooseVersion() {
     template = info!.versions.find((v) => v.id === version)!.template
     refresh()
@@ -306,7 +316,7 @@
         </label>
         <label>
           Modèle
-          <select bind:value={template} onchange={() => refresh()}>
+          <select value={template} onchange={(e) => chooseTemplate(e.currentTarget)}>
             {#each info.templates as t (t.id)}
               <option value={t.id}>{t.name}</option>
             {/each}
@@ -349,7 +359,7 @@
       {/if}
 
       <div class="workspace">
-        <Editor {json} {version} onchange={edit} />
+        <Editor {json} {version} bind:everywhere onchange={edit} />
         <div class="pages">
           {#each pages as page, i (i)}
             <img src={svgSource(page)} alt="Aperçu, page {i + 1}" />

@@ -46,4 +46,9 @@ export const core = {
   toggleBullet: (json: string, version: string, section: string, id: string, bullet: number): string =>
     wasm.toggleBullet(json, version, section, id, bullet),
   resetContent: (json: string, version: string, section: string): string => wasm.resetContent(json, version, section),
+  settingsOf: (json: string, version: string): string => wasm.settingsOf(json, version),
+  setSetting: (json: string, version: string, key: string, value: string | null, everywhere: boolean): string =>
+    wasm.setSetting(json, version, key, value ?? undefined, everywhere),
+  palette: (): [string, string][] => JSON.parse(wasm.palette()),
+  defaultTitles: (): Record<string, string> => JSON.parse(wasm.defaultTitles()),
 }

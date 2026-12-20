@@ -50,6 +50,11 @@ vi.mock('./lib/core', () => ({
     fileName: (_json: string, version: string) => `CV_${version}.pdf`,
     withIds: (json: string) => json,
     nameParts: () => ['', ''],
+    setSetting: (json: string, version: string, _key: string, value: string) => {
+      const d = parse(json)
+      d.versions = (d.versions ?? VERSIONS).map((v) => (v.id === version ? { ...v, template: JSON.parse(value) } : v))
+      return JSON.stringify(d)
+    },
   },
 }))
 
@@ -195,13 +200,12 @@ describe('R5 aperçu en direct', () => {
   it('sans accès direct, seul « Recharger le profil » relit', async () => {
     await open({ mark: 'v1' })
     await userEvent.selectOptions(screen.getByLabelText('Version'), 'backend')
-    await userEvent.selectOptions(screen.getByLabelText('Modèle'), 'elegant')
     const reload = screen.getByLabelText('Recharger le profil') as HTMLInputElement
     await userEvent.upload(reload, file({ mark: 'v2' }))
     await waitFor(() => expect(reload.value).toBe(''))
     expect(pages()[0]).toContain('data-mark="v2"')
     expect(pages()[0]).toContain('data-v="backend"')
-    expect(pages()[0]).toContain('data-t="elegant"')
+    expect(pages()[0]).toContain('data-t="creatif"')
     await userEvent.upload(reload, file({ mark: 'v3', error: 'rubrique inconnue « x »' }))
     expect(screen.getByRole('alert')).toHaveTextContent('rubrique inconnue « x »')
     expect(pages()[0]).toContain('data-mark="v2"')

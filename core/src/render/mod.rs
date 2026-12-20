@@ -224,7 +224,16 @@ pub fn compile(cv: &Cv, photo: Option<Photo>, template: &str) -> Result<PagedDoc
         .ok_or_else(|| Error::UnknownTemplate(template.into()))?;
     let info = info(t.name).expect("every template has a settings.json");
     let mut cv = cv.clone();
-    cv.settings = cv.settings.over(&info.settings);
+    let titles = Settings {
+        titles: Some(
+            crate::profile::SECTION_TITLES
+                .iter()
+                .map(|(k, t)| (k.to_string(), t.to_string()))
+                .collect(),
+        ),
+        ..Default::default()
+    };
+    cv.settings = cv.settings.over(&info.settings).over(&titles);
     if let Some(p) = &photo
         && !PHOTO_FORMATS.contains(&p.extension.to_lowercase().as_str())
     {
@@ -717,6 +726,68 @@ mod tests {
             &compile(&cv, None, "elegant").unwrap(),
             "SourceSerif4"
         ));
+    }
+
+    #[test]
+    fn section_titles_come_from_one_place() {
+        let source = file("/lib/sections.typ").unwrap();
+        for (_, title) in crate::profile::SECTION_TITLES {
+            assert!(!source.contains(title), "{title} written in sections.typ");
+        }
+        let text = pdf_text("simple");
+        for key in ["education", "projects", "experience"] {
+            let title = crate::profile::SECTION_TITLES
+                .iter()
+                .find(|(k, _)| *k == key)
+                .unwrap()
+                .1;
+            assert!(text.contains(&title.to_lowercase()), "{title}");
+        }
+    }
+
+    #[test]
+    fn palette_is_readable_in_every_template() {
+        for (name, accent) in crate::profile::PALETTE {
+            for t in TEMPLATES {
+                let doc = render_with(
+                    Settings {
+                        accent: Some(accent.into()),
+                        ..Default::default()
+                    },
+                    t.name,
+                );
+                let (runs, marks) = layout(&doc);
+                for r in runs.iter().filter(|r| !r.text.trim().is_empty()) {
+                    let background = marks
+                        .iter()
+                        .filter(|m| m.fill.is_some_and(|f| f[3] == 255) && encloses(m, r))
+                        .min_by(|a, b| (a.w * a.h).total_cmp(&(b.w * b.h)))
+                        .and_then(|m| m.fill)
+                        .unwrap_or([255, 255, 255, 255]);
+                    let ratio = contrast(r.fill, background);
+                    assert!(
+                        ratio >= 4.5,
+                        "{name} in {}: {} at {ratio:.1}",
+                        t.name,
+                        r.text
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn empty_section_is_not_shown() {
+        let doc = render_with(
+            Settings {
+                sections: Some(vec!["education".into(), "awards".into()]),
+                ..Default::default()
+            },
+            "simple",
+        );
+        let titles: Vec<String> = headings(&doc).into_iter().map(|h| h.1).collect();
+        assert!(titles.contains(&squash("Formation")));
+        assert!(!titles.contains(&squash("Prix et distinctions")));
     }
 
     #[test]

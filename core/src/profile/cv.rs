@@ -18,6 +18,19 @@ pub const SECTIONS: [&str; 10] = [
     "interests",
 ];
 
+pub const SECTION_TITLES: [(&str, &str); 10] = [
+    ("education", "Formation"),
+    ("projects", "Projets"),
+    ("experience", "Expérience professionnelle"),
+    ("skills", "Compétences"),
+    ("languages", "Langues"),
+    ("certificates", "Certifications"),
+    ("volunteer", "Bénévolat"),
+    ("awards", "Prix et distinctions"),
+    ("publications", "Publications"),
+    ("interests", "Centres d'intérêt"),
+];
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Identity {
     pub first_name: String,

@@ -4,19 +4,6 @@
 #import "skills.typ": skills
 #import "languages.typ": languages
 
-#let default-titles = (
-  education: "Formation",
-  projects: "Projets",
-  experience: "Expérience professionnelle",
-  skills: "Compétences",
-  languages: "Langues",
-  certificates: "Certifications",
-  volunteer: "Bénévolat",
-  awards: "Prix et distinctions",
-  publications: "Publications",
-  interests: "Centres d'intérêt",
-)
-
 #let entries = (
   education: cv.education,
   projects: cv.projects,
@@ -28,7 +15,7 @@
 )
 
 #let sections(keys, heading: section, item: entry, rows-width: none, skill-list: skills, card: none) = for key in keys {
-  let title = settings.titles.at(key, default: default-titles.at(key))
+  let title = settings.titles.at(key)
   let body = if key in entries and entries.at(key).len() > 0 {
     entries.at(key).map(item).join()
   } else if key == "skills" and cv.skills.len() > 0 {

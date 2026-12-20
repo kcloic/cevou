@@ -9,6 +9,17 @@ pub type Extra = Map<String, Value>;
 
 pub const FORMAT: u32 = 1;
 
+pub const PALETTE: [(&str, &str); 8] = [
+    ("Bleu marine", "#1f3a5f"),
+    ("Bleu roi", "#1a4fa0"),
+    ("Vert sapin", "#1f5f3f"),
+    ("Turquoise", "#0f6b6b"),
+    ("Bordeaux", "#7a1f2b"),
+    ("Prune", "#5e2a5c"),
+    ("Brique", "#9a3b1f"),
+    ("Anthracite", "#333a40"),
+];
+
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct Profile {
     #[serde(default)]
