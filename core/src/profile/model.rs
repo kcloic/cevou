@@ -332,6 +332,11 @@ pub struct Summary {
 #[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
 pub struct Version {
     pub id: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[schemars(
+        description = "Nom de la version affiché dans la page web (« Airbus Défense ») ; non imprimé sur le CV."
+    )]
+    pub name: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub base: Option<String>,
     #[serde(default, skip_serializing_if = "String::is_empty")]

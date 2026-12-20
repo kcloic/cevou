@@ -12,8 +12,8 @@ const TEMPLATES = [
   { id: 'elegant', name: 'Élégant' },
 ]
 const VERSIONS = [
-  { id: 'default', template: 'simple' },
-  { id: 'backend', template: 'creatif' },
+  { id: 'default', name: 'default', template: 'simple' },
+  { id: 'backend', name: 'Back-end', template: 'creatif' },
 ]
 
 type Fake = { versions?: typeof VERSIONS; photo?: string; error?: string; pages?: number; mark?: string }
@@ -127,6 +127,7 @@ describe('R3 version et modèle', () => {
     await open({})
     const versions = screen.getByLabelText('Version') as HTMLSelectElement
     expect([...versions.options].map((o) => o.value)).toEqual(['default', 'backend'])
+    expect([...versions.options].map((o) => o.text)).toEqual(['default', 'Back-end'])
     const templates = screen.getByLabelText('Modèle') as HTMLSelectElement
     expect([...templates.options].map((o) => o.text)).toEqual(TEMPLATES.map((t) => t.name))
     await userEvent.selectOptions(versions, 'backend')

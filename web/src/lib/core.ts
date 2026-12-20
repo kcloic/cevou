@@ -1,6 +1,6 @@
 import init, * as wasm from '../wasm/cv_wasm'
 
-export type VersionChoice = { id: string; template: string }
+export type VersionChoice = { id: string; name: string; template: string }
 export type TemplateChoice = { id: string; name: string }
 export type ProfileInfo = { versions: VersionChoice[]; templates: TemplateChoice[]; photo: string | null }
 export type Photo = { bytes: Uint8Array; extension: string }
@@ -28,4 +28,22 @@ export const core = {
   removeEntry: (json: string, section: string, index: number): string => wasm.removeEntry(json, section, index),
   setBullets: (json: string, section: string, index: number, order: number[]): string =>
     wasm.setBullets(json, section, index, new Uint32Array(order)),
+  versionId: (json: string, name: string, current: string | null): string =>
+    wasm.versionId(json, name, current ?? undefined),
+  addVersion: (json: string, from: string, name: string): string => wasm.addVersion(json, from, name),
+  renameVersion: (json: string, id: string, name: string): string => wasm.renameVersion(json, id, name),
+  heirsOf: (json: string, id: string): string[] => wasm.heirsOf(json, id),
+  removeVersion: (json: string, id: string): string => wasm.removeVersion(json, id),
+  baseChoices: (json: string, id: string): string[] => wasm.baseChoices(json, id),
+  setVersionField: (json: string, version: string, key: string, value: string | null): string =>
+    wasm.setVersionField(json, version, key, value ?? undefined),
+  newSummary: (json: string, version: string): string => wasm.newSummary(json, version),
+  contentOf: (json: string, version: string, section: string): string => wasm.contentOf(json, version, section),
+  toggleEntry: (json: string, version: string, section: string, id: string): string =>
+    wasm.toggleEntry(json, version, section, id),
+  moveShown: (json: string, version: string, section: string, id: string, by: number): string =>
+    wasm.moveShown(json, version, section, id, by),
+  toggleBullet: (json: string, version: string, section: string, id: string, bullet: number): string =>
+    wasm.toggleBullet(json, version, section, id, bullet),
+  resetContent: (json: string, version: string, section: string): string => wasm.resetContent(json, version, section),
 }

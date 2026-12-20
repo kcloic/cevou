@@ -3,10 +3,15 @@
   import { LEVELS, SECTIONS, checksSpelling, type Field, type Section } from './lib/fields'
   import DateField from './DateField.svelte'
   import KeywordsField from './KeywordsField.svelte'
+  import VersionPanel from './VersionPanel.svelte'
 
   type Item = Record<string, any>
 
-  let { json, version, onchange }: { json: string; version: string; onchange: (json: string) => void } = $props()
+  let {
+    json,
+    version,
+    onchange,
+  }: { json: string; version: string; onchange: (json: string, show?: string) => void } = $props()
 
   let open = $state('basics')
   let pending = $state<{ index: number; versions: string[] } | null>(null)
@@ -14,7 +19,7 @@
   let last = $state('')
 
   const doc = $derived(JSON.parse(json))
-  const current = $derived(SECTIONS.find((s) => s.key === open)!)
+  const current = $derived(SECTIONS.find((s) => s.key === open) ?? SECTIONS[0])
   const items = $derived<Item[]>(current.list ? (read(doc, current.path) ?? []) : [read(doc, current.path) ?? {}])
   const summary = $derived(open === 'summary' ? core.summaryOf(json, version) : null)
   const summaryIndex = $derived(
@@ -160,6 +165,9 @@
 
 <section class="editor" aria-label="Modifier le profil">
   <nav>
+    <button class="tab" aria-pressed={open === 'version'} onclick={() => ((open = 'version'), (pending = null))}>
+      Version
+    </button>
     {#each SECTIONS as s (s.key)}
       <button class="tab" aria-pressed={open === s.key} onclick={() => ((open = s.key), (pending = null))}>
         {s.label}
@@ -167,7 +175,9 @@
     {/each}
   </nav>
 
-  {#if open === 'summary'}
+  {#if open === 'version'}
+    <VersionPanel {json} {version} {onchange} onsummary={() => (open = 'summary')} />
+  {:else if open === 'summary'}
     <label>
       Résumé
       <textarea

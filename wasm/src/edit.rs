@@ -8,18 +8,18 @@ const PREFIXES: [(&str, &str); 3] = [
     ("work", "work"),
 ];
 
-fn parse(json: &str) -> Result<Value, String> {
+pub(crate) fn parse(json: &str) -> Result<Value, String> {
     serde_json::from_str(json).map_err(|e| format!("profil invalide : {e}"))
 }
 
-fn versions(p: &Value) -> Vec<&Value> {
+pub(crate) fn versions(p: &Value) -> Vec<&Value> {
     p["x-cv"]["versions"]
         .as_array()
         .map(|v| v.iter().collect())
         .unwrap_or_default()
 }
 
-fn chain<'a>(p: &'a Value, version: &str) -> Vec<&'a Value> {
+pub(crate) fn chain<'a>(p: &'a Value, version: &str) -> Vec<&'a Value> {
     let all = versions(p);
     let mut out: Vec<&Value> = Vec::new();
     let mut next = Some(version.to_string());
@@ -43,7 +43,7 @@ fn owner(p: &Value, version: &str, key: &str) -> Option<String> {
         .and_then(|v| v["id"].as_str().map(String::from))
 }
 
-fn version_mut<'a>(p: &'a mut Value, id: &str) -> &'a mut Value {
+pub(crate) fn version_mut<'a>(p: &'a mut Value, id: &str) -> &'a mut Value {
     p["x-cv"]["versions"]
         .as_array_mut()
         .and_then(|all| all.iter_mut().find(|v| v["id"] == id))
@@ -62,11 +62,11 @@ fn selections_mut<'a>(p: &'a mut Value, section: &str) -> Vec<&'a mut Vec<Value>
         .unwrap_or_default()
 }
 
-fn entries(p: &Value, section: &str) -> Vec<Value> {
+pub(crate) fn entries(p: &Value, section: &str) -> Vec<Value> {
     p[section].as_array().cloned().unwrap_or_default()
 }
 
-fn pretty(p: &Value) -> String {
+pub(crate) fn pretty(p: &Value) -> String {
     serde_json::to_string_pretty(p).expect("a JSON value always serializes")
 }
 
@@ -143,7 +143,7 @@ pub fn add_entry(json: &str, version: &str, section: &str) -> Result<String, Str
     Ok(pretty(&p))
 }
 
-fn push(target: &mut Value, key: &str, item: Value) {
+pub(crate) fn push(target: &mut Value, key: &str, item: Value) {
     if !target[key].is_array() {
         target[key] = json!([]);
     }

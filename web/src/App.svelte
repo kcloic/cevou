@@ -69,9 +69,16 @@
     else action()
   }
 
-  function edit(text: string) {
+  function edit(text: string, show?: string) {
     json = text
     dirty = true
+    try {
+      const next = core.profile(text)
+      const chosen = next.versions.find((v) => v.id === (show ?? version)) ?? next.versions[0]
+      if (chosen.id !== version) template = chosen.template
+      version = chosen.id
+      info = next
+    } catch {}
     refresh()
     clearTimeout(saveTimer)
     if (handle) saveTimer = setTimeout(() => save(false), 1000)
@@ -156,7 +163,7 @@
     forget()
     json = core.emptyProfile()
     info = {
-      versions: [{ id: 'default', template: 'simple' }],
+      versions: [{ id: 'default', name: 'default', template: 'simple' }],
       templates: core.profile(core.example()).templates,
       photo: null,
     }
@@ -293,7 +300,7 @@
           Version
           <select bind:value={version} onchange={chooseVersion}>
             {#each info.versions as v (v.id)}
-              <option value={v.id}>{v.id}</option>
+              <option value={v.id}>{v.name}</option>
             {/each}
           </select>
         </label>

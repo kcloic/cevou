@@ -4,10 +4,12 @@ use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
 pub mod edit;
+pub mod versions;
 
 #[derive(Debug, PartialEq, Serialize)]
 pub struct VersionChoice {
     pub id: String,
+    pub name: String,
     pub template: String,
 }
 
@@ -34,6 +36,7 @@ pub fn profile_info(json: &str) -> Result<ProfileInfo, String> {
             let cv = p.cv(&v.id).map_err(|e| e.to_string())?;
             Ok(VersionChoice {
                 id: v.id.clone(),
+                name: if v.name.is_empty() { &v.id } else { &v.name }.clone(),
                 template: cv.template().into(),
             })
         })
@@ -175,6 +178,22 @@ mod tests {
                 name: "Créatif".into()
             }
         );
+    }
+
+    #[test]
+    fn version_choices_show_the_name() {
+        let mut p: serde_json::Value = serde_json::from_str(EXAMPLE).unwrap();
+        let names = |p: &serde_json::Value| {
+            profile_info(&p.to_string())
+                .unwrap()
+                .versions
+                .into_iter()
+                .map(|v| v.name)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(names(&p), ["default", "backend"]);
+        p["x-cv"]["versions"][1]["name"] = "Airbus".into();
+        assert_eq!(names(&p), ["default", "Airbus"]);
     }
 
     #[test]

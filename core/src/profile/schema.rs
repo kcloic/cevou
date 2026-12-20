@@ -17,6 +17,13 @@ mod tests {
         }
         let given = &s["$defs"]["Basics"]["properties"]["x-givenName"];
         assert!(given["description"].as_str().unwrap().contains("Prénom"));
+        let name = &s["$defs"]["Version"]["properties"]["name"];
+        assert!(
+            name["description"]
+                .as_str()
+                .unwrap()
+                .contains("Nom de la version")
+        );
     }
 
     #[test]

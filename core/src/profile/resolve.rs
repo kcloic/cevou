@@ -46,6 +46,23 @@ fn joined(parts: &[&str], separator: &str) -> String {
         .join(separator)
 }
 
+impl Version {
+    pub fn inherit(mut self, base: &Version) -> Version {
+        self.base = base.base.clone();
+        self.summary = self.summary.or_else(|| base.summary.clone());
+        self.education = self.education.or_else(|| base.education.clone());
+        self.projects = self.projects.or_else(|| base.projects.clone());
+        self.work = self.work.or_else(|| base.work.clone());
+        self.jobs = self.jobs.or_else(|| base.jobs.clone());
+        self.photo = self.photo.or(base.photo);
+        self.settings = match (self.settings, &base.settings) {
+            (Some(own), Some(inherited)) => Some(own.over(inherited)),
+            (own, inherited) => own.or_else(|| inherited.clone()),
+        };
+        self
+    }
+}
+
 impl Profile {
     pub fn local_photo(&self) -> Option<&str> {
         self.basics
@@ -71,18 +88,7 @@ impl Profile {
             if looped {
                 return Err(Error::InheritanceLoop(chain));
             }
-            let base = self.version(&b)?;
-            v.base = base.base.clone();
-            v.summary = v.summary.or_else(|| base.summary.clone());
-            v.education = v.education.or_else(|| base.education.clone());
-            v.projects = v.projects.or_else(|| base.projects.clone());
-            v.work = v.work.or_else(|| base.work.clone());
-            v.jobs = v.jobs.or_else(|| base.jobs.clone());
-            v.photo = v.photo.or(base.photo);
-            v.settings = match (v.settings, &base.settings) {
-                (Some(own), Some(inherited)) => Some(own.over(inherited)),
-                (own, inherited) => own.or_else(|| inherited.clone()),
-            };
+            v = v.inherit(self.version(&b)?);
         }
         Ok(v)
     }

@@ -32,8 +32,8 @@ vi.mock('./lib/core', () => ({
       needsName(parse(json))
       return {
         versions: [
-          { id: 'default', template: 'simple' },
-          { id: 'backend', template: 'simple' },
+          { id: 'default', name: 'default', template: 'simple' },
+          { id: 'backend', name: 'backend', template: 'simple' },
         ],
         templates: [{ id: 'simple', name: 'Simple' }],
         photo: null,

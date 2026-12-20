@@ -719,6 +719,29 @@ mod tests {
         ));
     }
 
+    #[test]
+    fn version_name_is_not_printed() {
+        let mut p = example();
+        p.extension.versions[0].name = "Zorglub Candidature".into();
+        let cv = p.cv(DEFAULT_VERSION).unwrap();
+        assert!(!pdf_text_of(&cv, "simple").contains("zorglub"));
+    }
+
+    #[test]
+    fn notes_are_not_printed() {
+        let p = example();
+        let notes = &p.version(DEFAULT_VERSION).unwrap().notes;
+        assert!(!notes.is_empty());
+        let words = notes
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase();
+        for t in TEMPLATES {
+            assert!(!pdf_text(t.name).contains(&words), "{}", t.name);
+        }
+    }
+
     fn pdf_text(template: &str) -> String {
         pdf_text_of(&example().cv(DEFAULT_VERSION).unwrap(), template)
     }
