@@ -29,9 +29,12 @@ Ne rien faire de ce que la spec met hors périmètre.
 
 ## Pièges
 
-- Modèles Typst (`templates/*.typ`), polices et référentiel sont intégrés au binaire par
-  `include_str!`/`include_bytes!`. Une erreur dans un `.typ` ne se voit ni à `check` ni à
-  `clippy`, seulement au test `render::tests` : le lancer après toute modif de `templates/`.
+- Modèles Typst (`templates/<id>/main.typ` + `settings.json`, briques dans `templates/lib/`), polices
+  et référentiel sont intégrés au binaire par `include_str!`/`include_bytes!`. Tout fichier de
+  `templates/` doit être listé dans `render::FILES` (un test le vérifie). Une erreur dans un `.typ` ne
+  se voit ni à `check` ni à `clippy`, seulement au test `render::tests` : le lancer après toute modif.
+- Les identifiants de modèles sont des noms de style en français (`simple`, `creatif`…) : seule
+  exception à « noms de fichiers en anglais », car l'utilisateur les écrit dans son profil.
 - Les modèles ne lisent que `/cv.json` (struct `Cv` de `core/src/profile/cv.rs`, version déjà
   appliquée). Changer `Cv` = changer tous les modèles.
 - `example/profile.json` est la donnée de presque tous les tests, dont « chaque version tient sur

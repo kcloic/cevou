@@ -15,7 +15,9 @@ une page, rien à installer, aucune donnée envoyée sur le réseau.
 Prérequis : Rust (`cargo`).
 
 ```bash
-cargo run -q -p cv-outil -- pdf example/profile.json                       # toutes les versions, tous les modèles -> pdf/
+cargo run -q -p cv-outil -- pdf example/profile.json                       # chaque version dans son modèle -> pdf/
+cargo run -q -p cv-outil -- pdf example/profile.json --tous                # chaque version dans les 6 modèles
+cargo run -q -p cv-outil -- modeles                                        # liste des modèles
 cargo run -q -p cv-outil -- score example/profile.json backend offre.txt   # compétences de l'offre présentes / absentes
 cargo run -q -p cv-outil -- suggest example/profile.json offre.txt acme    # ajoute une version adaptée à l'offre
 ```
@@ -27,7 +29,8 @@ ne le commitez pas dans ce dépôt) et le modifier.
 
 Le profil est un [JSON Resume](https://jsonresume.org/schema) standard : un fichier exporté d'un autre
 outil se charge tel quel, et nos ajouts sont ignorés par les autres outils. Les champs et sections non
-affichés (awards, publications…) sont conservés quand l'outil réécrit le fichier.
+affichés sont conservés quand l'outil réécrit le fichier. Sections affichées : `education`, `projects`,
+`work`, `skills`, `languages`, `certificates`, `volunteer`, `awards`, `publications`, `interests`.
 
 | Clé | Utilisé pour |
 | --- | --- |
@@ -64,13 +67,39 @@ Une version :
 
 ## Modèles
 
-| Modèle | Style | Quand l'utiliser |
-| --- | --- | --- |
-| `classic` | Une colonne, sobre, sans photo | Portails RH / ATS |
-| `minimal` | En-tête photo + nom, deux colonnes | Envoi direct à un recruteur |
+| Modèle | Style | Photo | Quand l'utiliser |
+| --- | --- | --- | --- |
+| `simple` | Une colonne, titres soulignés | non | Portails RH / ATS (défaut) |
+| `moderne` | Colonne étroite à gauche, expériences à droite | oui | Envoi direct à un recruteur |
+| `creatif` | Barre de couleur à gauche : photo, coordonnées, compétences | oui | Startups, métiers créatifs |
+| `professionnel` | Nom et coordonnées dans un bandeau de couleur | oui | Usage général |
+| `chronologique` | Frise verticale, dates en marge | non | Parcours à mettre en avant |
+| `elegant` | Source Serif 4, centré, très sobre | non | Profils académiques, cadres |
 
-Un modèle est un fichier Typst de `templates/` qui lit `/cv.json` (la version déjà appliquée) et ne contient
-aucun contenu. Pour en ajouter un : créer le fichier et l'ajouter à `TEMPLATES` dans `core/src/render/mod.rs`.
+Chaque modèle affiche ses rubriques par défaut ; tout se règle dans `x-cv.settings` (tout le profil)
+ou dans `settings` d'une version (hérité par `base`), une valeur absente reprenant le niveau du dessous
+(modèle < profil < version) :
+
+```json
+"settings": {
+  "template": "creatif",
+  "accent": "#1a4fa0",
+  "font": "Inter",
+  "size": 10,
+  "margins": { "x": 1.4, "y": 1.1 },
+  "sections": ["experience", "projects", "education", "skills", "languages"],
+  "titles": { "projects": "Réalisations" }
+}
+```
+
+`size` va de 8 à 12 (pt), les marges de 0,5 à 3 (cm). `sections` donne les rubriques visibles, dans
+l'ordre, parmi `education`, `projects`, `experience`, `skills`, `languages`, `certificates`, `volunteer`,
+`awards`, `publications`, `interests`. Une valeur invalide est refusée au chargement.
+
+Un modèle est un dossier `templates/<id>/` : `main.typ` (mise en page, lit `/cv.json`, la version déjà
+appliquée) et `settings.json` (nom, description, photo, réglages par défaut). Les briques communes
+(en-tête, rubrique, entrée, frise…) sont dans `templates/lib/`. Pour ajouter un modèle : créer le dossier,
+l'ajouter à `TEMPLATES` et ses fichiers à `FILES` dans `core/src/render/mod.rs`.
 
 ## Analyse ATS
 
@@ -100,10 +129,10 @@ les URL des liens `[texte](url)` comptent dans le texte analysé.
 | --- | --- |
 | `core/` | Bibliothèque : profil, versions et validation (`profile/`), rendu Typst embarqué (`render/`), ATS (`ats/`), erreurs (`error.rs`) |
 | `cli/` | Ligne de commande |
-| `templates/` | Mises en page Typst (`common.typ` : lecture des données, liens) |
+| `templates/` | Modèles Typst (un dossier par modèle) et briques communes (`lib/`) |
 | `skills/` | Compétences, synonymes et métiers pour l'ATS |
 | `example/` | Profil fictif, sert aussi aux tests |
-| `assets/fonts/` | Lato (licence OFL), intégrée au binaire |
+| `assets/fonts/` | Lato, Source Serif 4 et Inter (licence OFL, fichiers `LICENSE-*`), intégrées au binaire |
 
 `cargo test` vérifie entre autres que chaque version de l'exemple tient sur 1 page dans chaque modèle.
 Au chargement, un profil est entièrement validé : identifiants uniques et sans caractère spécial,
