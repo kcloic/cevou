@@ -129,9 +129,10 @@ async function open(content: object = PROFILE) {
 }
 
 async function section(label: string) {
-  if (!screen.queryByRole('button', { name: label }))
+  const name = new RegExp(`^${label}(, remplie)?$`)
+  if (!screen.queryByRole('button', { name }))
     await userEvent.click(await screen.findByRole('link', { name: 'Mes informations' }))
-  await userEvent.click(screen.getByRole('button', { name: label }))
+  await userEvent.click(screen.getByRole('button', { name }))
 }
 
 const triggers = () => [...document.querySelectorAll<HTMLButtonElement>('.entry-trigger')]
@@ -163,10 +164,10 @@ describe('R1 formulaires', () => {
   it('chaque rubrique a son formulaire, et l’aperçu suit', async () => {
     await open()
     for (const label of ['Identité', 'Liens', 'Expériences', 'Formations', 'Projets', 'Compétences']) {
-      expect(screen.getByRole('button', { name: label })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: new RegExp(`^${label}(, remplie)?$`) })).toBeInTheDocument()
     }
     for (const label of ['Langues', 'Certifications', 'Bénévolat', 'Prix', 'Publications', "Centres d'intérêt"]) {
-      expect(screen.getByRole('button', { name: label })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: new RegExp(`^${label}(, remplie)?$`) })).toBeInTheDocument()
     }
     await section('Expériences')
     expect(triggers().map((t) => t.textContent?.trim())).toEqual(['Stagiaire, 04/2025 – 06/2025', "Employée, 2023 – aujourd'hui"])
@@ -775,5 +776,30 @@ describe('exemples et contrôle des champs', () => {
     await userEvent.tab()
     expect(number).toHaveAttribute('aria-invalid', 'true')
     expect(number).toHaveAccessibleDescription(/10 chiffres/)
+  })
+})
+
+describe('finitions R2 avancement et suite', () => {
+  beforeEach(() => render(App))
+  const rubrics = () => screen.getByRole('navigation', { name: 'Rubriques' })
+
+  it('coche les rubriques remplies, dans la colonne et la liste « Rubrique »', async () => {
+    await open()
+    expect(within(rubrics()).getByRole('button', { name: 'Expériences, remplie' })).toBeInTheDocument()
+    expect(within(rubrics()).getByRole('button', { name: 'Identité, remplie' })).toBeInTheDocument()
+    expect(within(rubrics()).getByRole('button', { name: 'Formations' })).toBeInTheDocument()
+    const options = [...(screen.getByLabelText('Rubrique') as HTMLSelectElement).options].map((o) => o.text)
+    expect(options).toContain('Expériences ✓')
+    expect(options).toContain('Formations')
+  })
+
+  it('Identité sans nom : pas de coche ni de « Voir mes versions » ; avec le nom, le bouton mène à « Mes versions »', async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Créer mon CV' }))
+    expect(within(rubrics()).getByRole('button', { name: 'Identité' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Voir mes versions' })).toBeNull()
+    await userEvent.type(screen.getByLabelText('Nom'), 'Martin')
+    expect(within(rubrics()).getByRole('button', { name: 'Identité, remplie' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Voir mes versions' }))
+    expect(location.hash).toBe('#/versions')
   })
 })

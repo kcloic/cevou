@@ -25,16 +25,16 @@
 
   const STEPS = [
     {
-      title: 'Vos informations, une seule fois',
+      title: 'Mes informations, une seule fois',
       text: 'Identité, expériences, formations, projets, compétences : vous les saisissez une fois pour toutes.',
     },
     {
-      title: 'Une version par candidature',
+      title: 'Mes versions : une par candidature',
       text: 'Pour chaque offre, une version choisit ce qu’il faut montrer, dans quel ordre et avec quelle mise en page.',
     },
     {
-      title: "Le score face à l'offre, puis le PDF",
-      text: 'Collez l’offre : vous voyez les compétences demandées que votre CV montre ou oublie, puis vous téléchargez le PDF.',
+      title: "L'offre, puis le PDF",
+      text: 'Ouvrez une version : dans « Offre », collez l’annonce et voyez ce que votre CV montre ou oublie ; ajustez « Contenu » et « Mise en page », puis téléchargez le PDF.',
     },
   ]
 

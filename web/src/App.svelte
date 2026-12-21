@@ -23,6 +23,8 @@
   let photo = $state<Photo | null>(null)
   let pages = $state<string[]>([])
   let error = $state('')
+  let downloaded = $state('')
+  let downloadedTimer: ReturnType<typeof setTimeout> | undefined
   let dirty = $state(false)
   let handle = $state<FileSystemFileHandle | null>(null)
   let conflict = $state(false)
@@ -316,7 +318,10 @@
     }
   }
 
+  const versionName = $derived(info?.versions.find((v) => v.id === version)?.name ?? '')
+
   function download(id = version, chosen = template) {
+    downloaded = ''
     if (!named) {
       error = 'Écrivez votre nom dans « Mes informations » pour télécharger le PDF.'
       return
@@ -329,6 +334,9 @@
       link.download = core.fileName(json, id)
       link.click()
       URL.revokeObjectURL(url)
+      downloaded = link.download
+      clearTimeout(downloadedTimer)
+      downloadedTimer = setTimeout(() => (downloaded = ''), 5000)
     } catch (e) {
       error = String(e)
     }
@@ -418,7 +426,12 @@
       {/snippet}
     </Menu>
     {#if view !== 'versions'}
-      <button class="btn btn-primary" onclick={() => download()}>Télécharger le PDF</button>
+      <button
+        class="btn btn-primary"
+        aria-label="Télécharger le PDF de {versionName}"
+        title="Version : {versionName}"
+        onclick={() => download()}>Télécharger le PDF</button
+      >
     {/if}
   {/if}
 </header>
@@ -446,6 +459,9 @@
 
     {#if error}
       <p class="alert alert-error" role="alert">{error}</p>
+    {/if}
+    {#if downloaded}
+      <p class="alert" role="status">PDF « {downloaded} » téléchargé.</p>
     {/if}
 
     {#if view === 'help'}
@@ -495,7 +511,7 @@
 
       <div class="workspace" data-view={mobileView}>
         {#if view === 'info'}
-          <Editor {json} {version} bind:section {photoChoice} onchange={edit} />
+          <Editor {json} {version} bind:section {photoChoice} onchange={edit} onversions={() => (view = 'versions')} />
         {:else}
           <VersionEditor
             {json}
@@ -511,7 +527,7 @@
           />
         {/if}
         <section class="pages" aria-labelledby="preview-title">
-          <h2 id="preview-title" class="preview-title">Aperçu : {info.versions.find((v) => v.id === version)?.name}</h2>
+          <h2 id="preview-title" class="preview-title">Aperçu : {versionName}</h2>
           {#if pages.length > 1}
             <p class="alert alert-warning">
               Le CV fait {pages.length} pages : un recruteur en attend une. Raccourcissez la version ou changez de modèle.
@@ -678,6 +694,11 @@
     }
     .main-nav {
       flex: 1 1 100%;
+    }
+    .main-nav a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
     }
   }
 </style>

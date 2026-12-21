@@ -432,17 +432,27 @@ describe('R7 renommer, supprimer, télécharger le PDF', () => {
     expect(lastOpened()).toBe('Globex Lyon')
   })
 
-  it('« Supprimer la version… » : absent pour la principale et la dernière version ; confirmation si des versions en héritent', async () => {
+  it('« Supprimer la version… » : absent pour la principale et la dernière version ; toujours confirmé', async () => {
     await open()
     await versionsPage()
     expect(itemsOf('Version principale')).not.toContain('Supprimer la version…')
     await act('Backend', 'Supprimer la version…')
-    const dialog = screen.getByRole('alertdialog', { name: 'Supprimer la version' })
-    expect(dialog).toHaveTextContent('Cette version sert de base à : globex. La supprimer quand même ?')
+    let dialog = screen.getByRole('alertdialog', { name: 'Supprimer la version' })
+    expect(dialog.textContent!.replace(/\s+/g, ' ')).toContain(
+      'Supprimer « Backend » ? Son annonce et ses choix seront perdus. Cette version sert de base à : Globex.',
+    )
+    expect(within(dialog).getByRole('button', { name: 'Annuler' })).toHaveFocus()
     await userEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }))
     expect(all(last())).toHaveLength(3)
     await act('Globex', 'Supprimer la version…')
+    dialog = screen.getByRole('alertdialog', { name: 'Supprimer la version' })
+    expect(dialog.textContent!.replace(/\s+/g, ' ')).toContain('Supprimer « Globex » ? Son annonce et ses choix seront perdus.')
+    expect(dialog).not.toHaveTextContent('sert de base')
+    fireEvent(dialog, new Event('cancel', { cancelable: true }))
     expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(all(last())).toHaveLength(3)
+    await act('Globex', 'Supprimer la version…')
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Supprimer' }))
     expect(all(last()).map((v) => v.id)).toEqual(['default', 'backend'])
     cleanup()
     render(App)
@@ -456,6 +466,7 @@ describe('R7 renommer, supprimer, télécharger le PDF', () => {
     await versionsPage()
     await openThenBack('Globex')
     await act('Globex', 'Supprimer la version…')
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Supprimer' }))
     expect(lastOpened()).toBe('Version principale')
   })
 

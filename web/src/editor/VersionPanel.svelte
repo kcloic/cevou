@@ -8,9 +8,7 @@
     json,
     version,
     onchange,
-    onsummary,
-  }: { json: string; version: string; onchange: (json: string, show?: string) => void; onsummary: () => void } =
-    $props()
+  }: { json: string; version: string; onchange: (json: string, show?: string) => void } = $props()
 
   const CONTENT = [
     { key: 'education', label: 'Formations' },
@@ -22,12 +20,8 @@
 
   const doc = $derived(JSON.parse(json))
   const explicit = $derived<Item[]>(doc['x-cv']?.versions ?? [])
-  const implicitSummary = $derived(explicit.length === 0 && doc.basics?.summary ? 'summary' : undefined)
-  const own = $derived<Item>(explicit.find((v) => v.id === version) ?? { id: version, summary: implicitSummary })
+  const own = $derived<Item>(explicit.find((v) => v.id === version) ?? { id: version })
   const bases = $derived(core.baseChoices(json, version))
-  const summaries = $derived<Item[]>(
-    doc['x-cv']?.summaries?.length ? doc['x-cv'].summaries : implicitSummary ? [{ id: implicitSummary }] : [],
-  )
 
   $effect(() => {
     void version
@@ -54,11 +48,6 @@
     apply(() => core.setVersionField(json, version, key, value || null))
   }
 
-  function chooseSummary(value: string) {
-    if (value !== '+new') return setField('summary', value)
-    apply(() => core.newSummary(json, version))
-    if (!failure) onsummary()
-  }
 
   function content(section: string): Content {
     return JSON.parse(core.contentOf(json, version, section))
@@ -77,17 +66,6 @@
       {#each bases as id (id)}
         <option value={id}>{nameOf(id)}</option>
       {/each}
-    </select>
-  </label>
-
-  <label>
-    Résumé
-    <select value={own.summary ?? ''} onchange={(e) => chooseSummary(e.currentTarget.value)}>
-      <option value="">Celui de la version de départ</option>
-      {#each summaries as s (s.id)}
-        <option value={s.id}>{s.id}</option>
-      {/each}
-      <option value="+new">Nouveau résumé</option>
     </select>
   </label>
 

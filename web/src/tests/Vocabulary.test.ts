@@ -204,7 +204,7 @@ describe('R13 vocabulaire d’utilisateur', () => {
   it('une date sans mois : groupe Début, « Mois (facultatif) » vide affiché « Mois », champ Année', async () => {
     await openExample()
     await goTo('Mes informations')
-    await userEvent.click(screen.getByRole('button', { name: 'Expériences' }))
+    await userEvent.click(screen.getByRole('button', { name: /^Expériences(, remplie)?$/ }))
     await userEvent.click(document.querySelector<HTMLButtonElement>('.entry-trigger')!)
     const start = screen.getByRole('group', { name: 'Début' })
     const month = within(start).getByRole('combobox', { name: 'Mois (facultatif)' }) as HTMLSelectElement

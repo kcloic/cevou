@@ -30,6 +30,12 @@
   ]
   let tabs = $state<HTMLButtonElement[]>([])
   let summaryField = $state<HTMLTextAreaElement>()
+  let failure = $state('')
+
+  $effect(() => {
+    void version
+    failure = ''
+  })
 
   const doc = $derived(JSON.parse(json))
   const at = $derived(TABS.findIndex((t) => t.key === tab))
@@ -46,6 +52,26 @@
     const next = (at + delta + TABS.length) % TABS.length
     tab = TABS[next].key
     tabs[next].focus()
+  }
+
+  const explicit = $derived<{ id: string; summary?: string }[]>(doc['x-cv']?.versions ?? [])
+  const implicitSummary = $derived(explicit.length === 0 && doc.basics?.summary ? 'summary' : undefined)
+  const chosen = $derived(explicit.find((v) => v.id === version)?.summary ?? (explicit.length ? '' : (implicitSummary ?? '')))
+  const summaries = $derived<{ id: string }[]>(
+    doc['x-cv']?.summaries?.length ? doc['x-cv'].summaries : implicitSummary ? [{ id: implicitSummary }] : [],
+  )
+
+  function chooseSummary(value: string) {
+    failure = ''
+    try {
+      onchange(
+        value === '+new' ? core.newSummary(json, version) : core.setVersionField(json, version, 'summary', value || null),
+      )
+    } catch (e) {
+      failure = String(e)
+      return
+    }
+    if (value === '+new') summaryField?.focus()
   }
 
   function setSummary(text: string) {
@@ -89,19 +115,35 @@
     {#if tab === 'offer'}
       <OfferPanel {json} {version} bind:everywhere {onchange} />
     {:else if tab === 'content'}
-      <label>
-        Texte du résumé
-        <textarea
-          bind:this={summaryField}
-          rows="6"
-          value={summaryIndex >= 0 ? doc['x-cv'].summaries[summaryIndex].text : (doc.basics?.summary ?? '')}
-          oninput={(e) => setSummary(e.currentTarget.value)}
-          spellcheck="true"
-          lang="fr"
-        ></textarea>
-      </label>
+      <fieldset class="summary">
+        <legend>Résumé</legend>
+        {#if failure}
+          <p role="alert" class="error">{failure}</p>
+        {/if}
+        <label>
+          Résumé utilisé
+          <select value={chosen} onchange={(e) => chooseSummary(e.currentTarget.value)}>
+            <option value="">Celui de la version de départ</option>
+            {#each summaries as s (s.id)}
+              <option value={s.id}>{s.id}</option>
+            {/each}
+            <option value="+new">Nouveau résumé</option>
+          </select>
+        </label>
+        <label>
+          Texte du résumé
+          <textarea
+            bind:this={summaryField}
+            rows="6"
+            value={summaryIndex >= 0 ? doc['x-cv'].summaries[summaryIndex].text : (doc.basics?.summary ?? '')}
+            oninput={(e) => setSummary(e.currentTarget.value)}
+            spellcheck="true"
+            lang="fr"
+          ></textarea>
+        </label>
+      </fieldset>
       <h2 class="part-title">Ce que montre cette version</h2>
-      <VersionPanel {json} {version} {onchange} onsummary={() => summaryField?.focus()} />
+      <VersionPanel {json} {version} {onchange} />
     {:else}
       <SettingsPanel {json} {version} bind:everywhere {onchange} />
     {/if}
@@ -130,6 +172,10 @@
   .crumbs select {
     max-width: 100%;
     font-weight: 600;
+  }
+  .summary {
+    display: grid;
+    gap: var(--space-3);
   }
   .version-head .steps {
     margin: 0;

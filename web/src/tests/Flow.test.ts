@@ -312,7 +312,9 @@ describe('R1 en-tête à deux niveaux', () => {
     await open()
     await userEvent.click(within(banner()).getByRole('link', { name: 'Mes informations' }))
     const order = [...banner().querySelectorAll('a, h1, summary, button.btn')].map((e) => e.textContent?.trim())
-    expect(order).toEqual(['cv-outil', 'Camille MARTIN', 'Mes informations', 'Mes versions', 'Fichier', 'Télécharger le PDF'])
+    expect(order.slice(0, 5)).toEqual(['cv-outil', 'Camille MARTIN', 'Mes informations', 'Mes versions', 'Fichier'])
+    expect(order[5]).toMatch(/^Télécharger le PDF/)
+    expect(order).toHaveLength(6)
     expect(within(mainNav()).getByRole('link', { name: 'Mes informations' })).toHaveAttribute('href', '#/informations/identite')
     expect(within(mainNav()).getByRole('link', { name: 'Mes versions' })).toHaveAttribute('href', '#/versions')
     expect(within(banner()).queryByLabelText('Version')).toBeNull()
@@ -334,12 +336,12 @@ describe('R1 en-tête à deux niveaux', () => {
     URL.revokeObjectURL = vi.fn()
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
     await open()
-    expect(within(banner()).queryByRole('button', { name: 'Télécharger le PDF' })).toBeNull()
+    expect(within(banner()).queryByRole('button', { name: /^Télécharger le PDF/ })).toBeNull()
     await openVersion('Globex')
-    await userEvent.click(within(banner()).getByRole('button', { name: 'Télécharger le PDF' }))
+    await userEvent.click(within(banner()).getByRole('button', { name: 'Télécharger le PDF de Globex' }))
     expect(exported).toHaveBeenLastCalledWith('globex', 'simple')
     await userEvent.click(within(mainNav()).getByRole('link', { name: 'Mes informations' }))
-    await userEvent.click(within(banner()).getByRole('button', { name: 'Télécharger le PDF' }))
+    await userEvent.click(within(banner()).getByRole('button', { name: 'Télécharger le PDF de Globex' }))
     expect(exported).toHaveBeenLastCalledWith('globex', 'simple')
     click.mockRestore()
   })
@@ -433,5 +435,85 @@ describe('R6 titres et aide', () => {
     expect(text).not.toMatch(/« ?\d (Mes informations|Adapter|Mise en page)/)
     expect(text).not.toContain('Adapter à une offre')
     expect(text).not.toContain('liste « Version », en haut de la page')
+  })
+})
+
+describe('finitions R4 choix du résumé collé à son texte', () => {
+  it('bloc « Résumé » en tête : « Résumé utilisé » puis « Texte du résumé » ; plus de liste dans « Ce que montre »', async () => {
+    await open()
+    await openVersion('Backend')
+    await userEvent.click(tabNamed('Contenu'))
+    const block = screen.getByRole('group', { name: 'Résumé' })
+    const fields = [...block.querySelectorAll('select, textarea')]
+    expect(fields.map((f) => f.closest('label')?.firstChild?.textContent?.trim())).toEqual(['Résumé utilisé', 'Texte du résumé'])
+    expect(within(block).getByLabelText('Résumé utilisé')).toHaveValue('dev')
+    const shows = screen.getByRole('heading', { name: 'Ce que montre cette version' })
+    expect(block.compareDocumentPosition(shows) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getAllByRole('combobox').filter((c) => /Résumé/.test(c.closest('label')?.textContent ?? ''))).toHaveLength(1)
+  })
+})
+
+describe('finitions R3 PDF nommé et confirmé', () => {
+  let click: ReturnType<typeof vi.spyOn>
+  beforeEach(() => {
+    URL.createObjectURL = vi.fn(() => 'blob:pdf')
+    URL.revokeObjectURL = vi.fn()
+    click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+  })
+  afterEach(() => {
+    click.mockRestore()
+    vi.useRealTimers()
+  })
+  const done = (file: string) => screen.queryByText(`PDF « ${file} » téléchargé.`)
+
+  it('le bouton de l’en-tête montre la version de l’aperçu', async () => {
+    await open()
+    await openVersion('Globex')
+    const button = within(screen.getByRole('banner')).getByRole('button', { name: 'Télécharger le PDF de Globex' })
+    expect(button.textContent?.trim()).toBe('Télécharger le PDF')
+    expect(button).toHaveAttribute('title', 'Version : Globex')
+  })
+
+  it('message après le PDF de l’en-tête ou d’une carte, retiré après 5 s', async () => {
+    await open()
+    await openVersion('Globex')
+    vi.useFakeTimers()
+    fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Télécharger le PDF de Globex' }))
+    await tick()
+    expect(done('CV_globex.pdf')).toHaveAttribute('role', 'status')
+    await vi.advanceTimersByTimeAsync(3000)
+    fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Télécharger le PDF de Globex' }))
+    await vi.advanceTimersByTimeAsync(3000)
+    await tick()
+    expect(done('CV_globex.pdf')).toBeInTheDocument()
+    await vi.advanceTimersByTimeAsync(2000)
+    await tick()
+    expect(done('CV_globex.pdf')).toBeNull()
+    vi.useRealTimers()
+    await userEvent.click(within(screen.getByRole('banner')).getByRole('link', { name: 'Mes versions' }))
+    const menu = document.querySelector('summary[aria-label="Actions pour Backend"]') as HTMLElement
+    await userEvent.click(menu)
+    await userEvent.click(within(menu.parentElement!).getByRole('button', { name: 'Télécharger le PDF' }))
+    expect(done('CV_backend.pdf')).toBeInTheDocument()
+  })
+
+  it('un échec juste après une réussite retire le message de réussite', async () => {
+    await open()
+    await openVersion('Globex')
+    await userEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Télécharger le PDF de Globex' }))
+    expect(done('CV_globex.pdf')).toBeInTheDocument()
+    exported.mockImplementationOnce(() => {
+      throw 'Export impossible'
+    })
+    await userEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Télécharger le PDF de Globex' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Export impossible')
+    expect(done('CV_globex.pdf')).toBeNull()
+  })
+
+  it('sans nom : l’erreur, pas de message de réussite', async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Créer mon CV' }))
+    await userEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: /^Télécharger le PDF de / }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Écrivez votre nom')
+    expect(screen.queryByText(/téléchargé\./)).toBeNull()
   })
 })

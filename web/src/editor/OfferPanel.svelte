@@ -282,7 +282,7 @@
     </Dialog>
   {/if}
 
-  <details class="offer-details" open={Boolean(link || target.jobs.length)}>
+  <details class="offer-details" open={Boolean(link) || target.origin === 'own'}>
     <summary>Détails de l'offre</summary>
     <label>
       Lien de l'offre

@@ -15,12 +15,14 @@
     version,
     section: open = $bindable(),
     photoChoice,
+    onversions,
     onchange,
   }: {
     json: string
     version: string
     section: string
     photoChoice: Snippet
+    onversions: () => void
     onchange: (json: string, show?: string) => void
   } = $props()
 
@@ -37,6 +39,13 @@
   const doc = $derived(JSON.parse(json))
   const current = $derived(SECTIONS.find((s) => s.key === open) ?? SECTIONS[0])
   const items = $derived<Item[]>(current.list ? (read(doc, current.path) ?? []) : [read(doc, current.path) ?? {}])
+
+  const named = $derived(Boolean(doc.basics?.name?.trim()))
+  const filled = (key: string) => {
+    if (key === 'basics') return named
+    const section = SECTIONS.find((s) => s.key === key)!
+    return (read(doc, section.path)?.length ?? 0) > 0
+  }
 
   const rareShown = $derived(
     RARE.includes(open) || RARE_SECTIONS.some((s) => (read(doc, s.path)?.length ?? 0) > 0),
@@ -246,7 +255,9 @@
     <button
       class="sidebar-item"
       aria-current={open === key ? 'page' : undefined}
-      onclick={() => ((open = key), (pending = null))}>{label}</button
+      onclick={() => ((open = key), (pending = null))}
+      >{label}{#if filled(key)}<span class="sr-only">, remplie</span><span class="check" aria-hidden="true">✓</span
+        >{/if}</button
     >
   </li>
 {/snippet}
@@ -280,12 +291,12 @@
       <select bind:value={open} onchange={() => (pending = null)}>
         <optgroup label="Mes informations">
           {#each COMMON_SECTIONS as s (s.key)}
-            <option value={s.key}>{s.label}</option>
+            <option value={s.key}>{s.label}{filled(s.key) ? ' ✓' : ''}</option>
           {/each}
         </optgroup>
         <optgroup label="Autres rubriques">
           {#each RARE_SECTIONS as s (s.key)}
-            <option value={s.key}>{s.label}</option>
+            <option value={s.key}>{s.label}{filled(s.key) ? ' ✓' : ''}</option>
           {/each}
         </optgroup>
       </select>
@@ -414,6 +425,9 @@
     </ul>
     <button onclick={add}>Ajouter une entrée</button>
   {/if}
+  {#if named}
+    <button class="btn btn-secondary next" onclick={onversions}>Voir mes versions</button>
+  {/if}
   </div>
 </section>
 
@@ -444,6 +458,14 @@
   .note {
     color: var(--muted);
     margin: 0;
+  }
+  .check {
+    margin-left: auto;
+    color: var(--success);
+  }
+  .next {
+    justify-self: start;
+    margin-top: var(--space-4);
   }
   .information-head {
     display: grid;

@@ -126,8 +126,9 @@ async function travel(step: () => void) {
 const back = () => travel(() => history.back())
 const forward = () => travel(() => history.forward())
 const tab = (name: string) => screen.getByRole('tab', { name })
+const plain = (text?: string | null) => text?.replace(', remplie', '').replace('✓', '').trim()
 const current = () =>
-  screen.queryByRole('navigation', { name: 'Rubriques' })?.querySelector('[aria-current="page"]')?.textContent ??
+  screen.queryByRole('navigation', { name: 'Rubriques' })?.querySelector('[aria-current="page"]')?.textContent?.replace(', remplie', '').replace('✓', '') ??
   screen
     .getAllByRole('tab')
     .find((t) => t.getAttribute('aria-selected') === 'true')
@@ -189,14 +190,15 @@ describe('R3 menu Fichier', () => {
   it('« Télécharger le PDF » est le seul bouton principal de l’en-tête', async () => {
     await open()
     const primary = screen.getByRole('banner').querySelectorAll('.btn-primary')
-    expect([...primary].map((b) => b.textContent?.trim())).toEqual(['Télécharger le PDF'])
+    expect(primary).toHaveLength(1)
+    expect(primary[0]).toHaveAccessibleName(/^Télécharger le PDF de /)
   })
 })
 
 describe('R2 rubriques et en-tête', () => {
   const nav = () => screen.getByRole('navigation', { name: 'Rubriques' })
   const group = (name: string) => within(nav()).getByRole('list', { name })
-  const entries = (name: string) => within(group(name)).getAllByRole('button').map((b) => b.textContent?.trim())
+  const entries = (name: string) => within(group(name)).getAllByRole('button').map((b) => plain(b.textContent))
 
   it('la colonne n’existe que sur « Mes informations », avec les rubriques seules, sans « Résumé »', async () => {
     await open()
@@ -237,20 +239,20 @@ describe('R2 rubriques et en-tête', () => {
 
   it('aucun nombre d’entrées dans la colonne', async () => {
     await open({ ...PROFILE, work: [{ position: 'A' }, { position: 'B' }] })
-    const work = within(nav()).getByRole('button', { name: 'Expériences' })
-    expect(work.closest('li')).toHaveTextContent(/^Expériences$/)
+    const work = within(nav()).getByRole('button', { name: /^Expériences(, remplie)?$/ })
+    expect(work.closest('li')).toHaveTextContent(/^Expériences(, remplie✓)?$/)
     expect(work).toHaveAccessibleDescription('')
   })
 
   it('la rubrique ouverte est signalée, « Identité » par défaut ; « Mes informations » revient à la dernière rubrique', async () => {
     await open()
     const marked = () => within(nav()).getAllByRole('button').filter((b) => b.getAttribute('aria-current') === 'page')
-    expect(marked().map((b) => b.textContent?.trim())).toEqual(['Identité'])
-    await userEvent.click(within(nav()).getByRole('button', { name: 'Projets' }))
+    expect(marked().map((b) => plain(b.textContent))).toEqual(['Identité'])
+    await userEvent.click(within(nav()).getByRole('button', { name: /^Projets(, remplie)?$/ }))
     await openVersion('acme')
     await goTo('Mes informations')
     expect(location.hash).toBe('#/informations/projets')
-    expect(marked().map((b) => b.textContent?.trim())).toEqual(['Projets'])
+    expect(marked().map((b) => plain(b.textContent))).toEqual(['Projets'])
   })
 
 
@@ -268,7 +270,7 @@ describe('R2 rubriques et en-tête', () => {
     const editor = await screen.findByRole('region', { name: 'Mes informations' })
     expect(within(editor).getByLabelText('Choisir la photo « moi.jpg »')).toBeInTheDocument()
     expect(editor).toHaveTextContent('Photo « moi.jpg » non choisie')
-    await userEvent.click(within(nav()).getByRole('button', { name: 'Liens' }))
+    await userEvent.click(within(nav()).getByRole('button', { name: /^Liens(, remplie)?$/ }))
     expect(screen.queryByLabelText('Choisir la photo « moi.jpg »')).toBeNull()
   })
 })
@@ -308,10 +310,11 @@ describe('R1 page d’accueil', () => {
   it('trois étapes, chacune avec une phrase et une image', () => {
     const steps = within(screen.getByRole('list', { name: 'Comment ça se passe' })).getAllByRole('listitem')
     expect(steps.map((li) => li.querySelector('h3')?.textContent)).toEqual([
-      'Vos informations, une seule fois',
-      'Une version par candidature',
-      'Le score face à l\'offre, puis le PDF',
+      'Mes informations, une seule fois',
+      'Mes versions : une par candidature',
+      "L'offre, puis le PDF",
     ])
+    expect(steps[2].textContent).toMatch(/« Offre ».*« Contenu ».*« Mise en page »/)
     for (const step of steps) expect(step.querySelector('p')?.textContent).toBeTruthy()
     expect(within(steps[0]).getByRole('img', { name: 'Vos informations en haut du CV d’exemple' })).toBeInTheDocument()
     expect(within(steps[1]).getAllByRole('img').map((i) => i.getAttribute('alt'))).toEqual(['Modèle Simple', 'Modèle Créatif'])
@@ -427,7 +430,7 @@ describe('R5 téléphone', () => {
     expect(options(1)).toEqual(['Certifications', 'Bénévolat', 'Prix', 'Publications', "Centres d'intérêt"])
     expect(select.value).toBe('basics')
     await userEvent.selectOptions(select, 'projects')
-    expect(screen.getByRole('button', { name: 'Projets' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('button', { name: /^Projets(, remplie)?$/ })).toHaveAttribute('aria-current', 'page')
     await openVersion('acme')
     expect(screen.queryByLabelText('Rubrique')).toBeNull()
   })
@@ -440,7 +443,7 @@ describe('R8 adresses', () => {
     expect(location.hash).toBe('#/versions')
     await goTo('Mes informations')
     expect(location.hash).toBe('#/informations/identite')
-    await userEvent.click(screen.getByRole('button', { name: 'Expériences' }))
+    await userEvent.click(screen.getByRole('button', { name: /^Expériences(, remplie)?$/ }))
     expect(location.hash).toBe('#/informations/experiences')
     await openVersion('backend')
     expect(location.hash).toBe('#/versions/backend/offre')
@@ -466,7 +469,7 @@ describe('R8 adresses', () => {
 
   it('un fichier illisible ouvert depuis l’éditeur ramène à l’accueil et à #/', async () => {
     await open()
-    await userEvent.click(screen.getByRole('button', { name: 'Expériences' }))
+    await userEvent.click(screen.getByRole('button', { name: /^Expériences(, remplie)?$/ }))
     const bad = new File(['{ pas du json'], 'p.json', { type: 'application/json' })
     await userEvent.upload(within(menu()).getByLabelText('Ouvrir mon CV'), bad)
     expect(screen.getByRole('alert')).toBeInTheDocument()
@@ -510,7 +513,7 @@ describe('R8 adresses', () => {
 
   it('« Retour » de l’aide fait comme « Précédent »', async () => {
     await open()
-    await userEvent.click(screen.getByRole('button', { name: 'Projets' }))
+    await userEvent.click(screen.getByRole('button', { name: /^Projets(, remplie)?$/ }))
     await userEvent.click(screen.getByText('Fichier', { selector: 'summary' }))
     await userEvent.click(screen.getByRole('button', { name: 'Comment ça marche ?' }))
     await travel(() => screen.getByRole('button', { name: 'Retour' }).click())
@@ -522,7 +525,7 @@ describe('R8 adresses', () => {
 describe('R1 reprendre', () => {
   it('l’accueil atteint par « Précédent » garde le profil et propose de le reprendre', async () => {
     await open()
-    await userEvent.click(screen.getByRole('button', { name: 'Projets' }))
+    await userEvent.click(screen.getByRole('button', { name: /^Projets(, remplie)?$/ }))
     await back()
     await back()
     await back()

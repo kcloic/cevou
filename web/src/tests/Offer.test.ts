@@ -563,3 +563,24 @@ describe('R1 (versions) chaque version garde son annonce', () => {
     expect(coverageAsked).toHaveBeenLastCalledWith(expect.any(String), 'default', 'Java et Docker')
   })
 })
+
+describe('finitions R5 « Détails de l’offre » ouvert seulement avec des données propres', () => {
+  const details = () => screen.getByText("Détails de l'offre", { selector: 'summary' }).closest('details')!
+
+  it('métiers repris d’ailleurs, sans lien → fermé ; lien propre ou métiers propres → ouvert', async () => {
+    expect(details().open).toBe(true)
+    await choose('acme')
+    expect(details().open).toBe(false)
+    const content = structuredClone(PROFILE) as Doc
+    content['x-cv'].versions = [{ id: 'default', jobs: ['M1805'] }, { id: 'acme', base: 'default' }]
+    await open(content)
+    expect(details().open).toBe(true)
+    content['x-cv'].versions = [{ id: 'default' }, { id: 'acme', base: 'default' }]
+    content['x-cv'].jobs = ['M1805']
+    await open(content)
+    expect(details().open).toBe(false)
+    content['x-cv'].versions = [{ id: 'default', offer: 'https://exemple.fr/offre/2' }, { id: 'acme', base: 'default' }]
+    await open(content)
+    expect(details().open).toBe(true)
+  })
+})

@@ -135,7 +135,7 @@ describe('R2 ouvrir un profil', () => {
     await open('pas du json')
     expect(screen.getByRole('alert')).toHaveTextContent('fichier JSON invalide')
     expect(pages()).toHaveLength(0)
-    expect(screen.queryByRole('button', { name: 'Télécharger le PDF' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Télécharger le PDF de / })).toBeNull()
   })
 
   it('chaque contrôle a un nom accessible', async () => {
@@ -144,7 +144,7 @@ describe('R2 ouvrir un profil', () => {
     expect(screen.getByLabelText('Version')).toBeInTheDocument()
     await layoutStep()
     expect(screen.getByLabelText('Modèle')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Télécharger le PDF' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Télécharger le PDF de / })).toBeInTheDocument()
     expect(screen.getByLabelText('Ouvrir mon CV')).toBeInTheDocument()
   })
 })
@@ -253,7 +253,7 @@ describe('R6 export PDF', () => {
     await open({})
     await openVersion()
     await userEvent.selectOptions(screen.getByLabelText('Version'), 'backend')
-    await userEvent.click(screen.getByRole('button', { name: 'Télécharger le PDF' }))
+    await userEvent.click(screen.getByRole('button', { name: /^Télécharger le PDF de / }))
     expect(exported).toHaveBeenLastCalledWith('backend', 'creatif')
     expect(names).toEqual(['CV_backend.pdf'])
   })
@@ -265,6 +265,6 @@ describe('R6 export PDF', () => {
     expect(
       screen.getByText('Le CV fait 2 pages : un recruteur en attend une. Raccourcissez la version ou changez de modèle.'),
     ).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Télécharger le PDF' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /^Télécharger le PDF de / })).toBeEnabled()
   })
 })

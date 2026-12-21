@@ -64,9 +64,7 @@
   function askRemove(id: string) {
     failure = ''
     try {
-      const names = core.heirsOf(json, id)
-      if (names.length) heirs = { id, names }
-      else remove(id)
+      heirs = { id, names: core.heirsOf(json, id).map(nameOf) }
     } catch (e) {
       failure = String(e)
     }
@@ -266,7 +264,10 @@
     risky={{ label: 'Supprimer', run: () => remove(target) }}
     danger
   >
-    <p>Cette version sert de base à : {heirs.names.join(', ')}. La supprimer quand même ?</p>
+    <p>Supprimer « {nameOf(target)} » ? Son annonce et ses choix seront perdus.</p>
+    {#if heirs.names.length}
+      <p>Cette version sert de base à : {heirs.names.join(', ')}.</p>
+    {/if}
   </Dialog>
 {/if}
 

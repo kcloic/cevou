@@ -159,20 +159,32 @@ describe('R5 base, résumé et notes', () => {
     expect(last()['x-cv'].versions[1].base).toBe('default')
   })
 
+  it('une erreur du résumé disparaît en changeant de version', async () => {
+    const { core } = await import('../lib/core')
+    vi.spyOn(core, 'newSummary').mockImplementationOnce(() => {
+      throw 'Résumé impossible'
+    })
+    await choose('backend')
+    await userEvent.selectOptions(screen.getByLabelText('Résumé utilisé'), 'Nouveau résumé')
+    expect(screen.getByRole('alert')).toHaveTextContent('Résumé impossible')
+    await choose('default')
+    expect(screen.queryByText('Résumé impossible')).toBeNull()
+  })
+
   it('résumé : celui de la base, un existant ou un nouveau', async () => {
     await choose('backend')
-    const summary = screen.getByLabelText('Résumé') as HTMLSelectElement
+    const summary = screen.getByLabelText('Résumé utilisé') as HTMLSelectElement
     expect([...summary.options].map((o) => o.text)).toEqual(['Celui de la version de départ', 'generale', 'Nouveau résumé'])
     await userEvent.selectOptions(summary, 'generale')
     expect(last()['x-cv'].versions[1].summary).toBe('generale')
-    await userEvent.selectOptions(screen.getByLabelText('Résumé'), 'Nouveau résumé')
+    await userEvent.selectOptions(screen.getByLabelText('Résumé utilisé'), 'Nouveau résumé')
     expect(last()['x-cv'].versions[1].summary).toBe('backend')
     expect(screen.getByLabelText('Texte du résumé')).toHaveFocus()
   })
 
   it('la version default implicite montre le résumé tiré du profil', async () => {
     await open({ basics: { name: 'A', summary: 'Mon résumé' } })
-    const summary = screen.getByLabelText('Résumé') as HTMLSelectElement
+    const summary = screen.getByLabelText('Résumé utilisé') as HTMLSelectElement
     expect([...summary.options].map((o) => o.text)).toEqual(['Celui de la version de départ', 'summary', 'Nouveau résumé'])
     expect(summary.value).toBe('summary')
   })
