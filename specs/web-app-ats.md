@@ -16,7 +16,7 @@ l'offre, peuvent aussi s'en servir.
 - Lecture du texte de l'offre à partir de son lien : seul France Travail l'autorise depuis une page
   (Indeed, Welcome to the Jungle, HelloWork, LinkedIn la bloquent, même depuis un serveur). Reporté :
   le texte se colle toujours.
-- Enregistrement du texte de l'offre dans le profil.
+- Enregistrement du texte de l'offre dans le profil (fait depuis par `web-app-version-list`, R1).
 - Bouton qui ajoute une compétence absente au CV : les absentes sont seulement listées.
 - Comparaison de plusieurs offres, réécriture du CV par une IA.
 - Refonte visuelle de la page (spec suivante).
@@ -41,8 +41,8 @@ Critères d'acceptation :
 - [x] Champ vide → pas de score, texte « Collez le texte de l'offre pour voir le score. »
 - [x] Texte sans compétence connue (« Boulanger ») → pas de pourcentage, message « Aucune
       compétence connue trouvée dans l'offre. »
-- [x] Le texte collé est gardé quand on change de version ou d'onglet, tant que la page reste
-      ouverte ; il n'est jamais écrit dans le profil.
+- [x] Le texte collé est gardé quand on change d'onglet ; remplacé par `web-app-version-list` (R1) :
+      chaque version enregistre sa propre annonce (`offerText`).
 - [x] Le calcul est dans `cv-wasm` (testé par `cargo test`) ; la page ne fait qu'afficher.
 
 ### R2 : lien de l'offre
@@ -87,9 +87,8 @@ Critères d'acceptation :
 - [x] Profil d'exemple, version affichée `default`, texte « Stage développeur backend Java Spring
       Boot, API REST, PostgreSQL, Docker, Kubernetes. », nom « Acme » → version `acme`, base
       `default`, premier projet `biblio`, au plus 4 projets ; elle est affichée avec son score.
-- [x] Lien « https://acme.fr/offre » saisi dans la boîte → écrit dans `acme` seulement ; la version
-      affichée avant ne change pas ; lien invalide → message de R2 et aucune version créée ; lien
-      vide → pas de clé `offer`.
+- [x] Remplacé par `web-app-version-list` (R2) : la boîte ne demande plus que le nom ; l'annonce
+      passe dans la nouvelle version, le lien se saisit dans « Détails de l'offre » (R2 ci-dessus).
 - [x] Nom et identifiant suivent les règles de l'étape 3a (nom libre, identifiant dérivé, nom sans
       lettre ni chiffre refusé, identifiant déjà pris → suffixe comme à l'étape 3a).
 - [x] Bouton désactivé tant que le texte de l'offre est vide.
