@@ -200,6 +200,26 @@ pub fn remove_entry(json: &str, section: &str, index: usize) -> Result<String, S
     Ok(pretty(&p))
 }
 
+#[wasm_bindgen(js_name = addSkill)]
+pub fn add_skill(json: &str, group: usize, label: &str) -> Result<String, String> {
+    let mut p = parse(json)?;
+    let groups = p["skills"].as_array().map_or(0, Vec::len);
+    if groups == 0 {
+        p["skills"] = json!([{ "name": "Compétences", "keywords": [] }]);
+    } else if group >= groups {
+        return Err(format!("groupe de compétences introuvable : {}", group + 1));
+    }
+    let keywords = &mut p["skills"][if groups == 0 { 0 } else { group }]["keywords"];
+    if !keywords.is_array() {
+        *keywords = json!([]);
+    }
+    let keywords = keywords.as_array_mut().expect("just made an array");
+    if !keywords.iter().any(|k| k == label) {
+        keywords.push(label.into());
+    }
+    Ok(pretty(&p))
+}
+
 #[wasm_bindgen(js_name = setBullets)]
 pub fn set_bullets(
     json: &str,
@@ -245,6 +265,47 @@ mod tests {
 
     fn value(json: &str) -> Value {
         serde_json::from_str(json).unwrap()
+    }
+
+    #[test]
+    fn add_skill_puts_the_skill_in_the_chosen_group() {
+        let group = value(EXAMPLE)["skills"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .position(|g| g["name"] == "Outils & environnements")
+            .unwrap();
+        let offer = "Java, Docker et Kubernetes";
+        let missing = |json: &str| {
+            value(&crate::ats::coverage_of(json, "default", offer).unwrap())["missing"].clone()
+        };
+        assert_eq!(missing(EXAMPLE)[0]["label"], "Kubernetes");
+        let json = add_skill(EXAMPLE, group, "Kubernetes").unwrap();
+        assert_eq!(
+            value(&json)["skills"][group]["keywords"]
+                .as_array()
+                .unwrap()
+                .last()
+                .unwrap(),
+            "Kubernetes"
+        );
+        assert_eq!(missing(&json), json!([]));
+        assert_eq!(add_skill(&json, group, "Kubernetes").unwrap(), json);
+        Profile::from_json(&json).unwrap();
+    }
+
+    #[test]
+    fn add_skill_without_group_creates_one() {
+        let json = add_skill(&empty_profile(), 0, "Docker").unwrap();
+        assert_eq!(
+            value(&json)["skills"],
+            json!([{ "name": "Compétences", "keywords": ["Docker"] }])
+        );
+    }
+
+    #[test]
+    fn add_skill_to_an_unknown_group_is_an_error() {
+        assert!(add_skill(EXAMPLE, 99, "Docker").is_err());
     }
 
     fn list(json: &str, version: &str, section: &str) -> Vec<Value> {

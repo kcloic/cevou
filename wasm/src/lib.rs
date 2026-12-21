@@ -39,7 +39,12 @@ pub fn profile_info(json: &str) -> Result<ProfileInfo, String> {
             let cv = p.cv(&v.id).map_err(|e| e.to_string())?;
             Ok(VersionChoice {
                 id: v.id.clone(),
-                name: if v.name.is_empty() { &v.id } else { &v.name }.clone(),
+                name: match (v.name.as_str(), v.id.as_str()) {
+                    ("", "default") => "Version principale",
+                    ("", id) => id,
+                    (name, _) => name,
+                }
+                .into(),
                 template: cv.template().into(),
             })
         })
@@ -194,9 +199,10 @@ mod tests {
                 .map(|v| v.name)
                 .collect::<Vec<_>>()
         };
-        assert_eq!(names(&p), ["default", "backend"]);
+        assert_eq!(names(&p), ["Version principale", "backend"]);
         p["x-cv"]["versions"][1]["name"] = "Airbus".into();
-        assert_eq!(names(&p), ["default", "Airbus"]);
+        p["x-cv"]["versions"][0]["name"] = "Générale".into();
+        assert_eq!(names(&p), ["Générale", "Airbus"]);
     }
 
     #[test]

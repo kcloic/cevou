@@ -2,7 +2,6 @@ use std::sync::LazyLock;
 
 use cv_core::Error;
 use cv_core::ats::{self, Found, NO_MATCHING_PROJECT, SkillCatalog, is_known_job, job_name};
-use cv_core::profile::check_offer_link;
 use serde_json::{Value, json};
 use wasm_bindgen::prelude::*;
 
@@ -32,6 +31,13 @@ pub fn coverage_of(json: &str, version: &str, offer: &str) -> Result<String, Str
         "jobMissing": c.job_missing,
     })
     .to_string())
+}
+
+#[wasm_bindgen(js_name = offerMarks)]
+pub fn offer_marks(json: &str, version: &str, offer: &str) -> Result<String, String> {
+    let p = completed(&parse(json)?)?;
+    let cv = p.cv(version).map_err(|e| e.to_string())?;
+    serde_json::to_string(&CATALOG.offer_segments(offer, &cv)).map_err(|e| e.to_string())
 }
 
 #[wasm_bindgen(js_name = searchJobs)]
@@ -95,15 +101,7 @@ pub fn set_jobs(
 }
 
 #[wasm_bindgen(js_name = suggestVersion)]
-pub fn suggest_version(
-    json: &str,
-    from: &str,
-    name: &str,
-    offer: &str,
-    link: &str,
-) -> Result<String, String> {
-    let link = link.trim();
-    check_offer_link(link).map_err(|e| e.to_string())?;
+pub fn suggest_version(json: &str, from: &str, name: &str, offer: &str) -> Result<String, String> {
     let mut p = parse(json)?;
     let id = free_id(&p, name, None)?;
     explicit(&mut p)?;
@@ -113,8 +111,11 @@ pub fn suggest_version(
         .map_err(|e| e.to_string())?;
     let notice = v.projects.is_none().then_some(NO_MATCHING_PROJECT);
     v.name = name.trim().into();
-    v.offer = link.into();
+    v.offer_text = offer.into();
     let v = serde_json::to_value(&v).expect("a version always serializes");
+    find_mut(&mut p, from)?
+        .as_object_mut()
+        .map(|from| from.remove("offerText"));
     p["x-cv"]["versions"]
         .as_array_mut()
         .ok_or("profil invalide : versions")?
@@ -134,6 +135,22 @@ mod tests {
 
     fn value(json: &str) -> Value {
         serde_json::from_str(json).unwrap()
+    }
+
+    #[test]
+    fn offer_marks_of_the_example() {
+        let s = value(&offer_marks(EXAMPLE, "default", "Java, Docker et Kubernetes").unwrap());
+        assert_eq!(
+            s,
+            json!([
+                { "text": "Java", "mark": "present" },
+                { "text": ", " },
+                { "text": "Docker", "mark": "present" },
+                { "text": " et " },
+                { "text": "Kubernetes", "mark": "missing" }
+            ])
+        );
+        assert!(offer_marks(EXAMPLE, "absente", "Java").is_err());
     }
 
     #[test]
@@ -271,20 +288,25 @@ mod tests {
     const ACME: &str =
         "Stage développeur backend Java Spring Boot, API REST, PostgreSQL, Docker, Kubernetes.";
 
-    fn suggested(json: &str, from: &str, name: &str, offer: &str, link: &str) -> Value {
-        value(&suggest_version(json, from, name, offer, link).unwrap())
+    fn suggested(json: &str, from: &str, name: &str, offer: &str) -> Value {
+        value(&suggest_version(json, from, name, offer).unwrap())
     }
 
     #[test]
     fn suggested_version_for_acme() {
-        let s = suggested(EXAMPLE, "default", "Acme", ACME, "https://acme.fr/offre");
+        let pasted =
+            crate::versions::set_version_field(EXAMPLE, "default", "offerText", Some(ACME.into()))
+                .unwrap();
+        let s = suggested(&pasted, "default", "Acme", ACME);
         assert_eq!(s["id"], "acme");
         assert!(s["notice"].is_null());
         let p = value(s["json"].as_str().unwrap());
         let acme = version(&p, "acme");
         assert_eq!(acme["name"], "Acme");
         assert_eq!(acme["base"], "default");
-        assert_eq!(acme["offer"], "https://acme.fr/offre");
+        assert_eq!(acme["offerText"], ACME);
+        assert!(acme.get("offer").is_none());
+        assert!(version(&p, "default").get("offerText").is_none());
         let projects = acme["projects"].as_array().unwrap();
         assert_eq!(projects[0]["id"], "biblio");
         assert!(projects.len() <= 4);
@@ -293,30 +315,17 @@ mod tests {
     }
 
     #[test]
-    fn suggested_ids_names_and_links_follow_the_rules() {
-        let first = suggested(EXAMPLE, "default", "Acme", ACME, "");
-        let p = value(first["json"].as_str().unwrap());
-        assert!(version(&p, "acme").get("offer").is_none());
-        let again = suggested(first["json"].as_str().unwrap(), "default", "Acme", ACME, "");
+    fn suggested_ids_and_names_follow_the_rules() {
+        let first = suggested(EXAMPLE, "default", "Acme", ACME);
+        let again = suggested(first["json"].as_str().unwrap(), "default", "Acme", ACME);
         assert_eq!(again["id"], "acme-2");
-        let e = suggest_version(EXAMPLE, "default", "!!", ACME, "").unwrap_err();
+        let e = suggest_version(EXAMPLE, "default", "!!", ACME).unwrap_err();
         assert_eq!(e, crate::versions::NAME_ERROR);
-        let e = suggest_version(EXAMPLE, "default", "Acme", ACME, "acme.fr").unwrap_err();
-        assert_eq!(
-            e,
-            "Lien de l'offre invalide : il doit commencer par http:// ou https://"
-        );
     }
 
     #[test]
     fn unrelated_offer_still_gives_a_version() {
-        let s = suggested(
-            EXAMPLE,
-            "backend",
-            "Boulangerie",
-            "Boulanger, pâtisserie",
-            "",
-        );
+        let s = suggested(EXAMPLE, "backend", "Boulangerie", "Boulanger, pâtisserie");
         assert_eq!(s["notice"], NO_MATCHING_PROJECT);
         let p = value(s["json"].as_str().unwrap());
         assert_eq!(version(&p, "boulangerie")["base"], "backend");

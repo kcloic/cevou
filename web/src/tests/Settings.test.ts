@@ -43,7 +43,7 @@ function setAt(o: Doc, key: string, value: unknown) {
 
 const KEYS = ['template', 'accent', 'font', 'size', 'margins.x', 'margins.y', 'sections', 'photo']
 
-vi.mock('./lib/core', () => ({
+vi.mock('../lib/core', () => ({
   ready: async () => {},
   core: {
     example: () => '{}',
@@ -125,7 +125,7 @@ vi.mock('./lib/core', () => ({
   },
 }))
 
-const { default: App } = await import('./App.svelte')
+const { default: App } = await import('../App.svelte')
 
 const PROFILE = {
   basics: { name: 'Camille MARTIN' },
@@ -148,8 +148,8 @@ function versionIn(d: Doc, id: string): Doc {
 
 async function open(content: object = PROFILE) {
   const file = new File([JSON.stringify(content)], 'profile.json', { type: 'application/json' })
-  await userEvent.upload(screen.getByLabelText('Ouvrir mon profil'), file)
-  await userEvent.click(screen.getByRole('button', { name: 'Mise en page' }))
+  await userEvent.upload(screen.getByLabelText('Ouvrir mon CV'), file)
+  await userEvent.click(screen.getByRole('tab', { name: '3 Mise en page' }))
 }
 
 async function choose(version: string) {
@@ -170,19 +170,18 @@ afterEach(() => cleanup())
 
 describe('R1 origine des valeurs', () => {
   it('l’onglet vient après « Version » et dit d’où vient chaque valeur', async () => {
-    const tabs = within(screen.getByRole('navigation')).getAllByRole('button')
-    expect(tabs.map((t) => t.textContent?.trim()).slice(0, 2)).toEqual(['Version', 'Mise en page'])
+    expect(within(screen.getByRole('tablist', { name: 'Étapes' })).getAllByRole('tab').map((t) => t.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['1 Mes informations', '2 Adapter à une offre', '3 Mise en page'])
     await choose('backend')
-    expect(block('Couleur')).toHaveTextContent('Héritée de default')
-    expect(block('Police')).toHaveTextContent('Valeur du modèle')
-    expect(within(block('Police')).queryByRole('button', { name: 'Reprendre la valeur héritée' })).toBeNull()
+    expect(block('Couleur')).toHaveTextContent('Comme dans la version « default »')
+    expect(block('Police')).toHaveTextContent('Réglage du modèle')
+    expect(within(block('Police')).queryByRole('button', { name: 'Annuler ce choix' })).toBeNull()
   })
 
-  it('« Reprendre la valeur héritée » retire la valeur propre', async () => {
-    expect(block('Couleur')).toHaveTextContent('Propre à cette version')
-    await userEvent.click(within(block('Couleur')).getByRole('button', { name: 'Reprendre la valeur héritée' }))
+  it('« Annuler ce choix » retire la valeur propre', async () => {
+    expect(block('Couleur')).toHaveTextContent('Choisi pour cette version')
+    await userEvent.click(within(block('Couleur')).getByRole('button', { name: 'Annuler ce choix' }))
     expect(versionIn(last(), 'default').settings).toBeUndefined()
-    expect(block('Couleur')).toHaveTextContent('Valeur du modèle')
+    expect(block('Couleur')).toHaveTextContent('Réglage du modèle')
   })
 })
 
@@ -315,7 +314,7 @@ describe('R5 police, taille, marges, photo', () => {
     await userEvent.selectOptions(screen.getByLabelText('Modèle'), 'creatif')
     await userEvent.click(screen.getByLabelText('Afficher la photo'))
     expect(versionIn(last(), 'default').photo).toBe(false)
-    await userEvent.click(within(block('Photo')).getByRole('button', { name: 'Reprendre la valeur héritée' }))
+    await userEvent.click(within(block('Photo')).getByRole('button', { name: 'Annuler ce choix' }))
     expect(versionIn(last(), 'default').photo).toBeUndefined()
   })
 })

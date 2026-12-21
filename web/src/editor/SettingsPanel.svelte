@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { core } from './lib/core'
+  import { core } from '../lib/core'
 
   type Item = Record<string, any>
   type Settings = {
@@ -42,17 +42,16 @@
     failure = ''
   })
 
-  function nameOf(id: string): string {
-    const v = (doc['x-cv']?.versions ?? []).find((v: Item) => v.id === id)
-    return v?.name || id
-  }
+  const info = $derived(core.profile(json))
+  const names = $derived(new Map(info.versions.map((v) => [v.id, v.name])))
+  const nameOf = (id: string) => names.get(id) ?? id
 
   function origin(key: string): string {
     const from = s.origins[key]
-    if (from === 'own') return 'Propre à cette version'
-    if (from === 'profile') return 'Valeur du profil'
-    if (from?.startsWith('base:')) return `Héritée de ${nameOf(from.slice(5))}`
-    return 'Valeur du modèle'
+    if (from === 'own') return 'Choisi pour cette version'
+    if (from === 'profile') return 'Comme pour toutes les versions'
+    if (from?.startsWith('base:')) return `Comme dans la version « ${nameOf(from.slice(5))} »`
+    return 'Réglage du modèle'
   }
 
   function set(key: string, value: unknown, all = everywhere) {
@@ -81,7 +80,7 @@
   <p class="origin">
     {origin(key)}
     {#if s.origins[key] === 'own'}
-      <button onclick={() => set(key, null, false)}>Reprendre la valeur héritée</button>
+      <button onclick={() => set(key, null, false)}>Annuler ce choix</button>
     {/if}
   </p>
   {#if everywhere && s.elsewhere[key]?.length}
@@ -104,7 +103,11 @@
 
   <fieldset>
     <legend>Modèle</legend>
-    <p>Choisi dans le menu « Modèle » en haut de la page.</p>
+    <select aria-label="Modèle" value={s.values.template} onchange={(e) => set('template', e.currentTarget.value)}>
+      {#each info.templates as t (t.id)}
+        <option value={t.id}>{t.name}</option>
+      {/each}
+    </select>
     {@render from('template')}
   </fieldset>
 
@@ -247,42 +250,39 @@
 <style>
   .settings {
     display: grid;
-    gap: 0.75rem;
+    gap: var(--space-4);
   }
   fieldset {
     display: grid;
-    gap: 0.5rem;
-  }
-  label {
-    display: grid;
-    gap: 0.25rem;
+    gap: var(--space-3);
   }
   label.inline {
     display: inline-flex;
-    gap: 0.4rem;
+    gap: var(--space-2);
     align-items: center;
+    font-weight: 400;
   }
   ul {
     list-style: none;
     padding: 0;
     margin: 0;
     display: grid;
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
   .swatches {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem;
+    gap: var(--space-2);
   }
   .swatch {
     border-left: 1.2rem solid var(--swatch);
   }
   .origin {
     margin: 0;
-    font-size: 0.9em;
-    color: #444;
+    font-size: 0.875rem;
+    color: var(--muted);
   }
   .error {
-    color: #a40000;
+    color: var(--error-text);
   }
 </style>

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { MONTHS, joinDate, splitDate } from './lib/dates'
+  import { MONTHS, joinDate, splitDate } from '../lib/dates'
 
   let {
     label,
@@ -29,31 +29,38 @@
   }
 </script>
 
-<span class="date">
+<fieldset class="date" {disabled}>
+  <legend>{label}</legend>
   <label>
-    {label} : mois
-    <select bind:value={month} onchange={write} {disabled}>
-      <option value="">—</option>
+    Mois (facultatif)
+    <select bind:value={month} onchange={write}>
+      <option value="">Mois</option>
       {#each MONTHS as name, i (name)}
         <option value={String(i + 1).padStart(2, '0')}>{name}</option>
       {/each}
     </select>
   </label>
   <label>
-    {label} : année
-    <input bind:value={year} oninput={write} {disabled} inputmode="numeric" maxlength="4" size="5" spellcheck="false" />
+    Année
+    <input bind:value={year} oninput={write} inputmode="numeric" maxlength="4" size="5" spellcheck="false" />
   </label>
   {#if invalid}<span class="invalid">Année sur 4 chiffres</span>{/if}
-</span>
+</fieldset>
 
 <style>
   .date {
-    display: inline-flex;
+    display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem;
-    align-items: center;
+    gap: var(--space-2);
+    align-items: end;
+    padding: 0;
+    border: 0;
+  }
+  .date legend {
+    padding: 0;
+    margin-bottom: var(--space-1);
   }
   .invalid {
-    color: #8a1c1c;
+    color: var(--error-text);
   }
 </style>

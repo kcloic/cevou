@@ -20,7 +20,7 @@ export async function pickWithDirectAccess(): Promise<OpenedFile> {
 }
 
 export async function pickNewFile(): Promise<FileSystemFileHandle> {
-  return (window as PickerWindow).showSaveFilePicker!({ suggestedName: 'profile.json', types: JSON_FILES })
+  return (window as PickerWindow).showSaveFilePicker!({ suggestedName: 'mon-cv.json', types: JSON_FILES })
 }
 
 export async function readFile(handle: FileSystemFileHandle): Promise<string> {

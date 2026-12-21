@@ -20,6 +20,7 @@ WORKDIR /web
 COPY web/package.json web/pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY web .
+COPY assets/fonts /assets/fonts
 COPY --from=wasm /out src/wasm
 RUN pnpm build
 

@@ -596,6 +596,25 @@ mod tests {
     }
 
     #[test]
+    fn offer_text_is_neither_inherited_nor_printed() {
+        let mut p = example();
+        let mut a = version("a", DEFAULT_VERSION, vec![]);
+        a.offer_text = "Stage Java Docker".into();
+        p.extension.versions.extend([a, version("b", "a", vec![])]);
+        assert_eq!(
+            p.resolved_version("a").unwrap().offer_text,
+            "Stage Java Docker"
+        );
+        assert_eq!(p.resolved_version("b").unwrap().offer_text, "");
+        let printed = serde_json::to_value(p.cv("a").unwrap()).unwrap();
+        p.extension
+            .versions
+            .iter_mut()
+            .for_each(|v| v.offer_text.clear());
+        assert_eq!(printed, serde_json::to_value(p.cv("a").unwrap()).unwrap());
+    }
+
+    #[test]
     fn jobs_follow_version_inheritance() {
         let mut p = example();
         let mut a = version("a", DEFAULT_VERSION, vec![]);

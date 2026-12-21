@@ -503,6 +503,10 @@
           "description": "Lien de l'offre visée par cette version (http:// ou https://) ; non hérité, non imprimé.",
           "type": "string"
         },
+        "offerText": {
+          "description": "Texte de l'annonce visée par cette version ; non hérité, non imprimé.",
+          "type": "string"
+        },
         "photo": {
           "type": [
             "boolean",

@@ -37,13 +37,15 @@ export const core = {
   heirsOf: (json: string, id: string): string[] => wasm.heirsOf(json, id),
   removeVersion: (json: string, id: string): string => wasm.removeVersion(json, id),
   baseChoices: (json: string, id: string): string[] => wasm.baseChoices(json, id),
-  suggestVersion: (json: string, version: string, name: string, offer: string, link: string): string =>
-    wasm.suggestVersion(json, version, name, offer, link),
+  suggestVersion: (json: string, version: string, name: string, offer: string): string =>
+    wasm.suggestVersion(json, version, name, offer),
   searchJobs: (query: string): string => wasm.searchJobs(query),
   jobsOf: (json: string, version: string): string => wasm.jobsOf(json, version),
   setJobs: (json: string, version: string, codes: string[] | null, everywhere: boolean): string =>
     wasm.setJobs(json, version, codes ?? undefined, everywhere),
   coverageOf: (json: string, version: string, offer: string): string => wasm.coverageOf(json, version, offer),
+  offerMarks: (json: string, version: string, offer: string): string => wasm.offerMarks(json, version, offer),
+  addSkill: (json: string, group: number, label: string): string => wasm.addSkill(json, group, label),
   setVersionField: (json: string, version: string, key: string, value: string | null): string =>
     wasm.setVersionField(json, version, key, value ?? undefined),
   newSummary: (json: string, version: string): string => wasm.newSummary(json, version),

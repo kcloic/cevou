@@ -1,0 +1,351 @@
+<script lang="ts">
+  import { core, type Photo, type VersionChoice } from '../lib/core'
+  import { svgSource } from '../lib/preview'
+  import { tick } from 'svelte'
+  import Dialog from '../components/Dialog.svelte'
+  import Menu from '../components/Menu.svelte'
+
+  let {
+    json,
+    versions,
+    version,
+    photo,
+    onback,
+    onopen,
+    onoffer,
+    onchange,
+    ondownload,
+  }: {
+    json: string
+    versions: VersionChoice[]
+    version: string
+    photo: Photo | null
+    onback: () => void
+    onopen: (id: string) => void
+    onoffer: () => void
+    onchange: (json: string, show?: string) => void
+    ondownload: (id: string, template: string) => void
+  } = $props()
+
+  type Stored = { id: string; base?: string; offer?: string; offerText?: string }
+
+  const stored = $derived<Stored[]>(JSON.parse(json)['x-cv']?.versions ?? [])
+  const nameOf = (id: string) => versions.find((v) => v.id === id)?.name ?? id
+
+  let thumbnails = $state<Record<string, string | null>>({})
+  let creating = $state(false)
+  let newName = $state('')
+  let newBase = $state('default')
+  let nameError = $state('')
+  let renaming = $state<string | null>(null)
+  let heirs = $state<{ id: string; names: string[] } | null>(null)
+  let failure = $state('')
+
+  function startRename(id: string) {
+    failure = ''
+    newName = nameOf(id)
+    nameError = ''
+    renaming = id
+  }
+
+  function rename() {
+    const id = renaming!
+    try {
+      const renamed = core.versionId(json, newName, id)
+      const next = core.renameVersion(json, id, newName)
+      renaming = null
+      onchange(next, id === version ? renamed : version)
+    } catch (e) {
+      nameError = String(e)
+    }
+  }
+
+  function askRemove(id: string) {
+    failure = ''
+    try {
+      const names = core.heirsOf(json, id)
+      if (names.length) heirs = { id, names }
+      else remove(id)
+    } catch (e) {
+      failure = String(e)
+    }
+  }
+
+  function remove(id: string) {
+    heirs = null
+    try {
+      onchange(core.removeVersion(json, id))
+    } catch (e) {
+      failure = String(e)
+    }
+  }
+
+  function startNew() {
+    newName = ''
+    newBase = 'default'
+    nameError = ''
+    creating = true
+  }
+
+  async function create() {
+    try {
+      const id = core.versionId(json, newName, null)
+      const next = core.addVersion(json, newBase, newName)
+      creating = false
+      onchange(next, id)
+      await tick()
+      document.querySelector<HTMLElement>(`[data-open="${id}"]`)?.focus()
+    } catch (e) {
+      nameError = String(e)
+    }
+  }
+
+  $effect(() => {
+    const list = versions.map((v) => ({ id: v.id, template: v.template }))
+    const text = json
+    const picture = photo
+    let stopped = false
+    thumbnails = {}
+    ;(async () => {
+      for (const v of list) {
+        await new Promise((resolve) => setTimeout(resolve))
+        if (stopped) return
+        let src: string | null = null
+        try {
+          src = svgSource(core.preview(text, v.id, v.template, picture)[0])
+        } catch {
+          src = null
+        }
+        thumbnails = { ...thumbnails, [v.id]: src }
+      }
+    })()
+    return () => (stopped = true)
+  })
+
+  function site(link: string): string {
+    try {
+      return new URL(link).hostname.replace(/^www\./, '')
+    } catch {
+      return link
+    }
+  }
+
+  function score(id: string, offer: string | undefined): string {
+    if (!offer?.trim()) return "Pas d'annonce"
+    try {
+      const { percentage } = JSON.parse(core.coverageOf(json, id, offer))
+      return percentage === null ? "Aucune compétence connue dans l'annonce" : `${percentage} % des compétences de l'offre`
+    } catch {
+      return 'Score indisponible'
+    }
+  }
+</script>
+
+<section class="versions" aria-labelledby="versions-title">
+  <button class="btn btn-ghost" onclick={onback}>Retour à mon CV</button>
+  <h1 id="versions-title">Mes versions</h1>
+  <p class="lead">Une version par offre : chacune montre ce qui compte pour ce poste, à partir de vos informations.</p>
+  <div class="page-actions">
+    <button class="btn btn-primary" onclick={startNew}>Nouvelle version</button>
+    <button class="btn btn-secondary" onclick={onoffer}>Créer pour une offre</button>
+  </div>
+  {#if failure}
+    <p role="alert" class="alert alert-error">{failure}</p>
+  {/if}
+
+  <ul class="cards" role="list" aria-label="Mes versions">
+    {#each versions as v (v.id)}
+      {@const own = stored.find((s) => s.id === v.id) ?? { id: v.id }}
+      <li class="card">
+        <div class="thumbnail">
+          {#if thumbnails[v.id]}
+            <img class="sheet" src={thumbnails[v.id]} alt="Aperçu de la version {v.name}" />
+          {:else if thumbnails[v.id] === null}
+            <p class="unavailable">Aperçu indisponible</p>
+          {/if}
+        </div>
+        <div class="body">
+          <div class="title">
+            <h2>{v.name}</h2>
+            {#if v.id === version}
+              <span class="badge">Affichée</span>
+            {/if}
+          </div>
+          {#if own.base}
+            <p class="muted">Part de : {nameOf(own.base)}</p>
+          {/if}
+          {#if own.offer}
+            <p>
+              Offre : {site(own.offer)}
+              <a href={own.offer} target="_blank" rel="noopener noreferrer" aria-label="Ouvrir l'offre de {v.name}"
+                >Ouvrir l'offre</a
+              >
+            </p>
+          {:else}
+            <p class="muted">Aucun lien d'offre</p>
+          {/if}
+          <p class="score">{score(v.id, own.offerText)}</p>
+          <div class="actions">
+            <button class="btn btn-primary btn-sm" data-open={v.id} aria-label="Ouvrir {v.name}" onclick={() => onopen(v.id)}>Ouvrir</button>
+            <Menu label="Actions pour {v.name}" text="Actions">
+              {#snippet children(choose)}
+                <button class="menu-item" onclick={() => choose(() => startRename(v.id))}>Renommer…</button>
+                <button class="menu-item" onclick={() => choose(() => ondownload(v.id, v.template))}
+                  >Télécharger le PDF</button
+                >
+                {#if v.id !== 'default' && stored.length > 1}
+                  <button class="menu-item" onclick={() => choose(() => askRemove(v.id))}>Supprimer la version…</button>
+                {/if}
+              {/snippet}
+            </Menu>
+          </div>
+        </div>
+      </li>
+    {/each}
+  </ul>
+</section>
+
+{#if creating}
+  <Dialog
+    label="Nouvelle version"
+    safe={{ label: 'Annuler', run: () => (creating = false) }}
+    risky={{ label: 'Créer', run: create }}
+    form
+  >
+    <label>
+      Nom de la version
+      <input bind:value={newName} spellcheck="false" oninput={() => (nameError = '')} />
+    </label>
+    <label>
+      Partir de la version
+      <select bind:value={newBase}>
+        {#each versions as v (v.id)}
+          <option value={v.id}>{v.name}</option>
+        {/each}
+      </select>
+    </label>
+    {#if nameError}
+      <p role="alert" class="error">{nameError}</p>
+    {/if}
+  </Dialog>
+{/if}
+
+{#if renaming}
+  <Dialog
+    label="Renommer"
+    safe={{ label: 'Annuler', run: () => (renaming = null) }}
+    risky={{ label: 'Valider', run: rename }}
+    form
+  >
+    <label>
+      Nom de la version
+      <input bind:value={newName} spellcheck="false" oninput={() => (nameError = '')} />
+    </label>
+    {#if nameError}
+      <p role="alert" class="error">{nameError}</p>
+    {/if}
+  </Dialog>
+{/if}
+
+{#if heirs}
+  {@const target = heirs.id}
+  <Dialog
+    label="Supprimer la version"
+    safe={{ label: 'Annuler', run: () => (heirs = null) }}
+    risky={{ label: 'Supprimer', run: () => remove(target) }}
+    danger
+  >
+    <p>Cette version sert de base à : {heirs.names.join(', ')}. La supprimer quand même ?</p>
+  </Dialog>
+{/if}
+
+<style>
+  .versions {
+    display: grid;
+    gap: var(--space-3);
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: var(--space-8) var(--space-6);
+  }
+  .versions > button {
+    justify-self: start;
+  }
+  h1 {
+    font-size: 1.875rem;
+    letter-spacing: -0.025em;
+  }
+  .lead,
+  .muted {
+    color: var(--muted);
+  }
+  .page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    gap: var(--space-6);
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .card {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .thumbnail {
+    display: grid;
+    place-items: start center;
+    height: 12rem;
+    overflow: hidden;
+    padding: var(--space-4) var(--space-6) 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: var(--radius) var(--radius) 0 0;
+    background: var(--subtle);
+  }
+  .unavailable {
+    align-self: center;
+    color: var(--muted);
+  }
+  .body {
+    display: grid;
+    gap: var(--space-1);
+    align-content: start;
+    padding: var(--space-4);
+  }
+  .title {
+    display: flex;
+    gap: var(--space-2);
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+  h2 {
+    display: -webkit-box;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  .score {
+    font-weight: 500;
+  }
+  .actions :global(.menu-content) {
+    right: auto;
+    left: 0;
+  }
+  .actions {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    margin-top: var(--space-2);
+  }
+</style>

@@ -1,9 +1,16 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'
   import { core, type Photo, type ProfileInfo } from './lib/core'
+  import { svgSource } from './lib/preview'
+  import { hashOf, screenOf, type View } from './lib/routes'
   import { hasDirectAccess, pickNewFile, pickWithDirectAccess, readFile, watch, writeFile } from './lib/files'
   import { loadPhoto, photoFromFile, savePhoto } from './lib/photos'
-  import Editor from './Editor.svelte'
+  import Editor from './editor/Editor.svelte'
+  import Dialog from './components/Dialog.svelte'
+  import Menu from './components/Menu.svelte'
+  import Home from './views/Home.svelte'
+  import Help from './views/Help.svelte'
+  import Versions from './views/Versions.svelte'
 
   const direct = hasDirectAccess()
 
@@ -11,6 +18,7 @@
   let info = $state<ProfileInfo | null>(null)
   let version = $state('')
   let template = $state('')
+  let named = $state(true)
   let photo = $state<Photo | null>(null)
   let pages = $state<string[]>([])
   let error = $state('')
@@ -19,12 +27,61 @@
   let conflict = $state(false)
   let pendingDiscard = $state<(() => void) | null>(null)
   let everywhere = $state(false)
-  let offer = $state('')
+  let dragging = $state(false)
+  let view = $state<View>('home')
+  let mobileView = $state<'edit' | 'preview'>('edit')
+  let section = $state('basics')
+  let saveFailed = $state(false)
+  let stored = $state(false)
+
+  const profileName = $derived<string>(json ? (JSON.parse(json).basics?.name ?? '').trim() : '')
+  const saveState = $derived(
+    !dirty
+      ? stored
+        ? 'Tout est enregistré'
+        : 'Pas encore enregistré'
+      : handle && !saveFailed
+        ? 'Enregistrement…'
+        : direct
+          ? 'Modifications non enregistrées'
+          : 'Modifications non téléchargées',
+  )
+
+  const saveTone = $derived(
+    !dirty ? (stored ? 'saved' : 'unsaved') : handle && !saveFailed ? 'saving' : saveFailed && named ? 'failed' : 'unsaved',
+  )
+
   let onDisk = ''
   let saveTimer: ReturnType<typeof setTimeout> | undefined
   let stopWatching = () => {}
 
   onDestroy(() => (stopWatching(), clearTimeout(saveTimer)))
+
+  function showAddress() {
+    const shown = screenOf(location.hash)
+    if (!shown || ((shown.view === 'edit' || shown.view === 'versions') && !info)) {
+      history.replaceState(history.state, '', '#/')
+      view = 'home'
+      return
+    }
+    view = shown.view
+    if (shown.section) section = shown.section
+  }
+  showAddress()
+
+  $effect(() => {
+    const shown = screenOf(location.hash)
+    if (shown?.view === view && (view !== 'edit' || shown.section === section)) return
+    history.pushState({ depth: (history.state?.depth ?? 0) + 1 }, '', hashOf(view, section))
+  })
+
+  function leaveHelp() {
+    if ((history.state?.depth ?? 0) > 0) history.back()
+    else {
+      history.replaceState(null, '', '#/')
+      view = 'home'
+    }
+  }
 
   $effect(() => {
     const warn = (e: BeforeUnloadEvent) => {
@@ -42,7 +99,7 @@
     conflict = false
   }
 
-  async function load(text: string, reload = false) {
+  async function load(text: string, reload = false, fromFile = true) {
     let next: ProfileInfo
     try {
       next = core.profile(text)
@@ -52,6 +109,7 @@
         info = null
         pages = []
         json = ''
+        view = 'home'
       }
       return
     }
@@ -63,7 +121,12 @@
     json = core.withIds(text)
     info = next
     dirty = false
+    stored = fromFile
     refresh()
+    if (!reload) {
+      section = 'basics'
+      view = 'edit'
+    }
   }
 
   function guard(action: () => void) {
@@ -83,10 +146,15 @@
     } catch {}
     refresh()
     clearTimeout(saveTimer)
-    if (handle) saveTimer = setTimeout(() => save(false), 1000)
+    saveFailed = !named
+    if (handle && named) saveTimer = setTimeout(() => save(false), 1000)
   }
 
   function normalized(): string | null {
+    if (!named) {
+      error = 'Écrivez votre nom dans « Mes informations » pour enregistrer le CV.'
+      return null
+    }
     try {
       return core.normalize(json)
     } catch (e) {
@@ -97,6 +165,7 @@
 
   async function save(overwrite: boolean) {
     const text = normalized()
+    saveFailed = text === null
     if (text === null || !handle) return
     if (!overwrite && (await readFile(handle)) !== onDisk) {
       conflict = true
@@ -107,9 +176,11 @@
     try {
       await writeFile(handle, text)
       dirty = false
+      stored = true
       conflict = false
     } catch (e) {
       onDisk = previous
+      saveFailed = true
       error = `Enregistrement impossible : ${e}`
     }
   }
@@ -155,17 +226,19 @@
     const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
     const link = document.createElement('a')
     link.href = url
-    link.download = 'profile.json'
+    link.download = 'mon-cv.json'
     link.click()
     URL.revokeObjectURL(url)
     dirty = false
+    stored = true
   }
 
   function startNew() {
     forget()
+    stored = false
     json = core.emptyProfile()
     info = {
-      versions: [{ id: 'default', name: 'default', template: 'simple' }],
+      versions: [{ id: 'default', name: 'Version principale', template: 'simple' }],
       templates: core.profile(core.example()).templates,
       photo: null,
     }
@@ -175,10 +248,18 @@
     pages = []
     dirty = false
     refresh()
+    section = 'basics'
+    view = 'edit'
   }
 
   function refresh(candidate = photo): boolean {
     try {
+      named = core.nameParts(json)[1].trim() !== ''
+      if (!named) {
+        pages = []
+        error = ''
+        return true
+      }
       pages = core.preview(json, version, template, candidate)
       error = ''
       return true
@@ -204,15 +285,6 @@
     if (opened.handle && info) follow(opened.handle)
   }
 
-  function chooseTemplate(select: HTMLSelectElement) {
-    try {
-      edit(core.setSetting(json, version, 'template', JSON.stringify(select.value), everywhere))
-    } catch (e) {
-      error = String(e)
-      select.value = template
-    }
-  }
-
   function chooseVersion() {
     template = info!.versions.find((v) => v.id === version)!.template
     refresh()
@@ -230,13 +302,17 @@
     }
   }
 
-  function download() {
+  function download(id = version, chosen = template) {
+    if (!named) {
+      error = 'Écrivez votre nom dans « Mes informations » pour télécharger le PDF.'
+      return
+    }
     try {
-      const bytes = core.exportPdf(json, version, template, photo)
+      const bytes = core.exportPdf(json, id, chosen, photo)
       const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' }))
       const link = document.createElement('a')
       link.href = url
-      link.download = core.fileName(json, version)
+      link.download = core.fileName(json, id)
       link.click()
       URL.revokeObjectURL(url)
     } catch (e) {
@@ -244,87 +320,142 @@
     }
   }
 
-  function svgSource(page: string): string {
-    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(page)
-  }
 </script>
 
-<main>
-  <header>
-    <h1>cv-outil</h1>
-    <div class="actions">
-      {#if direct}
-        <button onclick={() => guard(openWithDirectAccess)}>Ouvrir mon profil</button>
-      {:else}
-        <label class="button">
-          Ouvrir mon profil
-          <input type="file" accept=".json,application/json" onchange={(e) => openFile(e.currentTarget, false)} />
-        </label>
-        {#if info}
-          <label class="button">
-            Recharger le profil
-            <input type="file" accept=".json,application/json" onchange={(e) => openFile(e.currentTarget, true)} />
-          </label>
-        {/if}
-      {/if}
-      <button onclick={() => guard(() => (forget(), load(core.example())))}>Essayer avec l'exemple</button>
-      <button onclick={() => guard(startNew)}>Nouveau profil</button>
-    </div>
-  </header>
+<svelte:window
+  onpopstate={showAddress}
+  ondragenter={() => (dragging = true)}
+  ondragover={(e) => e.preventDefault()}
+  ondragleave={(e) => {
+    if (!e.relatedTarget) dragging = false
+  }}
+  ondrop={(e) => {
+    e.preventDefault()
+    dragging = false
+    const file = e.dataTransfer?.files[0]
+    if (file) file.text().then((text) => guard(() => (forget(), load(text))))
+  }}
+/>
 
-  <section
-    class="drop"
-    aria-label="Déposer un profil ici"
-    ondragover={(e) => e.preventDefault()}
-    ondrop={(e) => {
+{#if dragging}
+  <div class="drop-overlay">Déposez votre fichier CV ici</div>
+{/if}
+
+<header>
+  <a
+    class="brand"
+    href="#/"
+    onclick={(e) => {
       e.preventDefault()
-      const file = e.dataTransfer?.files[0]
-      if (file) file.text().then((text) => guard(() => (forget(), load(text))))
+      view = 'home'
     }}
   >
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <rect x="3" y="1.5" width="18" height="21" rx="3.5" fill="var(--primary)" />
+      <path d="M7.5 8h9M7.5 12h9M7.5 16h5" stroke="var(--on-primary)" stroke-width="2" stroke-linecap="round" />
+    </svg>
+    cv-outil
+  </a>
+  {#if info && (view === 'edit' || view === 'versions')}
+    <div class="document">
+      <h1>{profileName || 'Nouveau CV'}</h1>
+      <span class="save-state" data-state={saveTone}>{saveState}</span>
+    </div>
+    <div class="version">
+      <label>
+      Version
+      <select bind:value={version} onchange={chooseVersion}>
+        {#each info.versions as v (v.id)}
+          <option value={v.id}>{v.name}</option>
+        {/each}
+      </select>
+      </label>
+      <button
+        class="btn btn-secondary"
+        aria-current={view === 'versions' ? 'page' : undefined}
+        onclick={() => (view = 'versions')}>Mes versions</button
+      >
+    </div>
+    <Menu label="Fichier">
+      {#snippet children(fromMenu)}
+        {#if direct}
+          <button class="menu-item" onclick={() => fromMenu(() => guard(openWithDirectAccess))}>Ouvrir mon CV</button>
+        {:else}
+          <label class="menu-item">
+            Ouvrir mon CV
+            <input type="file" accept=".json,application/json" onchange={(e) => fromMenu(() => openFile(e.currentTarget, false))} />
+          </label>
+          <label class="menu-item">
+            Recharger mon CV
+            <input type="file" accept=".json,application/json" onchange={(e) => fromMenu(() => openFile(e.currentTarget, true))} />
+          </label>
+        {/if}
+        {#if !direct}
+          <button class="menu-item" onclick={() => fromMenu(downloadProfile)}>Télécharger mon fichier CV</button>
+        {:else if !handle}
+          <button class="menu-item" onclick={() => fromMenu(saveAs)}>Enregistrer mon CV</button>
+        {/if}
+        <button class="menu-item" onclick={() => fromMenu(() => guard(startNew))}>Nouveau CV</button>
+        <button class="menu-item" onclick={() => fromMenu(() => guard(() => (forget(), load(core.example(), false, false))))}>Voir un exemple</button>
+        <button class="menu-item" onclick={() => fromMenu(() => (view = 'help'))}>Comment ça marche ?</button>
+      {/snippet}
+    </Menu>
+    <button class="btn btn-primary" onclick={() => download()}>Télécharger le PDF</button>
+  {/if}
+</header>
+
+<main>
     {#if pendingDiscard}
-      <div role="alertdialog" aria-label="Modifications non enregistrées" class="confirm">
+      <Dialog
+        label="Modifications non enregistrées"
+        safe={{ label: 'Annuler', run: () => (pendingDiscard = null) }}
+        risky={{ label: 'Continuer', run: () => (pendingDiscard!(), (pendingDiscard = null)) }}
+        danger
+      >
         <p>Les modifications non enregistrées seront perdues. Continuer ?</p>
-        <button onclick={() => (pendingDiscard!(), (pendingDiscard = null))}>Continuer</button>
-        <button onclick={() => (pendingDiscard = null)}>Annuler</button>
-      </div>
+      </Dialog>
     {/if}
     {#if conflict}
-      <div role="alertdialog" aria-label="Fichier modifié" class="confirm">
+      <Dialog
+        label="Fichier modifié"
+        safe={{ label: 'Garder mes modifications', run: () => save(true) }}
+        risky={{ label: 'Recharger le fichier', run: reloadFromDisk }}
+      >
         <p>Le fichier a changé sur le disque.</p>
-        <button onclick={() => save(true)}>Garder mes modifications</button>
-        <button onclick={reloadFromDisk}>Recharger le fichier</button>
-      </div>
-    {/if}
-
-    {#if !info}
-      <p>Déposez votre fichier <code>profile.json</code> ici, ou utilisez « Ouvrir mon profil ».</p>
+      </Dialog>
     {/if}
 
     {#if error}
-      <p class="error" role="alert">{error}</p>
+      <p class="alert alert-error" role="alert">{error}</p>
     {/if}
 
-    {#if info}
-      <div class="choices">
-        <label>
-          Version
-          <select bind:value={version} onchange={chooseVersion}>
-            {#each info.versions as v (v.id)}
-              <option value={v.id}>{v.name}</option>
-            {/each}
-          </select>
-        </label>
-        <label>
-          Modèle
-          <select value={template} onchange={(e) => chooseTemplate(e.currentTarget)}>
-            {#each info.templates as t (t.id)}
-              <option value={t.id}>{t.name}</option>
-            {/each}
-          </select>
-        </label>
-        {#if info.photo}
-          <label class="button">
+    {#if view === 'help'}
+      <Help onback={leaveHelp} />
+    {:else if info && view === 'versions'}
+      <Versions
+        {json}
+        versions={info.versions}
+        {version}
+        {photo}
+        onback={() => (view = 'edit')}
+        onopen={(id) => {
+          version = id
+          chooseVersion()
+          view = 'edit'
+        }}
+        onoffer={() => {
+          version = 'default'
+          chooseVersion()
+          section = 'offer'
+          view = 'edit'
+        }}
+        onchange={edit}
+        ondownload={download}
+      />
+    {:else if info && view === 'edit'}
+      {#snippet photoChoice()}
+        {#if info?.photo}
+          <label class="btn btn-outline">
             Choisir la photo « {info.photo} »
             <input
               type="file"
@@ -336,142 +467,185 @@
               }}
             />
           </label>
+          {#if !photo}
+            <p class="muted">Photo « {info.photo} » non choisie : cliquez sur « Choisir la photo »</p>
+          {/if}
         {/if}
-        <button onclick={download}>Télécharger le PDF</button>
-        {#if !direct}
-          <button onclick={downloadProfile}>Télécharger le profil</button>
-        {:else if !handle}
-          <button onclick={saveAs}>Enregistrer le profil</button>
-        {/if}
-        {#if dirty && !direct}
-          <span class="note">Modifications non téléchargées</span>
-        {:else if dirty && !handle}
-          <span class="note">Modifications non enregistrées</span>
-        {/if}
-      </div>
+      {/snippet}
 
-      {#if info.photo && !photo}
-        <p class="note">Photo « {info.photo} » non choisie : cliquez sur « Choisir la photo »</p>
-      {/if}
-      {#if pages.length > 1}
-        <p class="warning">
-          Le CV fait {pages.length} pages : un recruteur en attend une. Raccourcissez la version ou changez de modèle.
-        </p>
-      {/if}
-
-      <div class="workspace">
-        <Editor {json} {version} bind:everywhere bind:offer onchange={edit} />
-        <div class="pages">
+      <div class="workspace" data-view={mobileView}>
+        <Editor {json} {version} bind:section bind:everywhere {photoChoice} onchange={edit} />
+        <section class="pages" aria-label="Aperçu">
+          {#if pages.length > 1}
+            <p class="alert alert-warning">
+              Le CV fait {pages.length} pages : un recruteur en attend une. Raccourcissez la version ou changez de modèle.
+            </p>
+          {/if}
+          {#if !named}
+            <p class="empty-preview">L'aperçu s'affiche dès que votre nom est écrit.</p>
+          {/if}
           {#each pages as page, i (i)}
-            <img src={svgSource(page)} alt="Aperçu, page {i + 1}" />
+            <img class="sheet" src={svgSource(page)} alt="Aperçu, page {i + 1}" />
           {/each}
-        </div>
+        </section>
       </div>
+      <div class="mobile-switch" role="group" aria-label="Affichage">
+        <button class="btn" aria-pressed={mobileView === 'edit'} onclick={() => (mobileView = 'edit')}>Modifier</button>
+        <button class="btn" aria-pressed={mobileView === 'preview'} onclick={() => (mobileView = 'preview')}>Aperçu</button>
+      </div>
+    {:else}
+      <Home
+        {direct}
+        oncreate={() => guard(startNew)}
+        onexample={() => guard(() => (forget(), load(core.example(), false, false)))}
+        onopenfile={(input) => openFile(input, false)}
+        onopendirect={() => guard(openWithDirectAccess)}
+        onhelp={() => (view = 'help')}
+        resume={info ? profileName : undefined}
+        onresume={() => (view = 'edit')}
+      />
     {/if}
-  </section>
 </main>
 
 <style>
-  :global(body) {
-    margin: 0;
-    font-family: system-ui, sans-serif;
-    background: #eef0f3;
-    color: #1d232b;
-  }
-  main {
-    max-width: 96rem;
-    margin: 0 auto;
-    padding: 1rem;
-  }
-  header,
-  .actions,
-  .choices {
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 15;
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
     align-items: center;
+    gap: var(--space-2);
+    min-height: 3.5rem;
+    padding: var(--space-2) var(--space-4);
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
   }
-  header {
-    justify-content: space-between;
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding-right: var(--space-3);
+    color: var(--text);
+    font-weight: 700;
+    text-decoration: none;
   }
-  h1 {
-    font-size: 1.4rem;
-    margin: 0;
+  .document {
+    display: flex;
+    flex: 1 1 12rem;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    min-width: 0;
+    padding-left: var(--space-3);
+    border-left: 1px solid var(--border);
   }
-  button,
-  .button {
-    font: inherit;
-    padding: 0.45rem 0.9rem;
-    border: 1px solid #1a4fa0;
-    border-radius: 0.4rem;
-    background: #1a4fa0;
-    color: white;
-    cursor: pointer;
+  header h1 {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  .button input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
+  .save-state {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.125rem 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--subtle);
+    color: var(--text);
+    font-size: 0.75rem;
+    font-weight: 500;
+    white-space: nowrap;
   }
-  .button:focus-within {
-    outline: 2px solid #1a4fa0;
-    outline-offset: 2px;
+  .save-state[data-state='saved'] {
+    border-color: transparent;
+    background: var(--success-bg);
   }
-  select {
-    font: inherit;
-    margin-left: 0.4rem;
-    padding: 0.3rem;
+  .save-state[data-state='unsaved'] {
+    border-color: transparent;
+    background: var(--warning-bg);
   }
-  .drop {
-    margin-top: 1rem;
-    padding: 1rem;
-    min-height: 12rem;
-    border: 2px dashed #9aa5b4;
-    border-radius: 0.6rem;
-    background: white;
+  .save-state[data-state='failed'] {
+    border-color: transparent;
+    background: var(--danger-bg);
   }
-  .error {
-    color: #8a1c1c;
-    background: #fbe9e9;
-    padding: 0.6rem;
-    border-radius: 0.4rem;
+  .save-state::before {
+    content: '';
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 999px;
+    background: var(--muted);
   }
-  .warning {
-    color: #6b4700;
-    background: #fff4d6;
-    padding: 0.6rem;
-    border-radius: 0.4rem;
+  .save-state[data-state='saved']::before {
+    background: var(--success);
   }
-  .note {
-    color: #4a5563;
+  .save-state[data-state='unsaved']::before {
+    background: var(--pending);
   }
-  .workspace {
+  .save-state[data-state='failed']::before {
+    background: var(--danger);
+  }
+  .version {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .empty-preview {
+    padding: var(--space-8) var(--space-4);
+    border: 1px dashed var(--input);
+    border-radius: var(--radius);
+    color: var(--muted);
+    text-align: center;
+  }
+  header label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--muted);
+    font-weight: 400;
+  }
+  header select {
+    width: auto;
+    max-width: 16rem;
+    min-width: 0;
+    color: var(--text);
+  }
+  main > :global(.alert) {
+    margin: var(--space-4) var(--space-6) 0;
+  }
+  .drop-overlay {
+    position: fixed;
+    inset: var(--space-4);
+    z-index: 30;
     display: grid;
-    grid-template-columns: minmax(20rem, 1fr) minmax(0, 1.2fr);
-    gap: 1.5rem;
-    margin-top: 1rem;
-    align-items: start;
+    place-items: center;
+    border: 2px dashed var(--primary);
+    border-radius: var(--radius-xl);
+    background: var(--info-bg);
+    color: var(--info-text);
+    font-size: 1.25rem;
+    font-weight: 700;
+    pointer-events: none;
   }
   @media (max-width: 900px) {
-    .workspace {
-      grid-template-columns: 1fr;
+    header {
+      position: static;
     }
-  }
-  .pages {
-    display: grid;
-    gap: 1rem;
-    position: sticky;
-    top: 0.5rem;
-  }
-  .confirm {
-    background: #fff4d6;
-    padding: 0.6rem;
-    border-radius: 0.4rem;
-    margin-bottom: 0.75rem;
-  }
-  .pages img {
-    width: 100%;
-    box-shadow: 0 1px 6px rgb(0 0 0 / 0.15);
+    .version {
+      flex: 1 1 100%;
+      min-width: 0;
+    }
+    header label {
+      flex: 1 1 40%;
+      min-width: 0;
+    }
+    header select {
+      flex: 1;
+      min-width: 0;
+    }
   }
 </style>

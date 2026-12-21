@@ -1,7 +1,7 @@
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Photo } from './lib/core'
+import type { Photo } from '../lib/core'
 
 const TEMPLATES = [
   { id: 'simple', name: 'Simple' },
@@ -28,7 +28,7 @@ function parse(json: string): Fake {
 
 const exported = vi.fn()
 
-vi.mock('./lib/core', () => ({
+vi.mock('../lib/core', () => ({
   ready: async () => {},
   core: {
     example: () => JSON.stringify({ mark: 'exemple' }),
@@ -49,7 +49,7 @@ vi.mock('./lib/core', () => ({
     },
     fileName: (_json: string, version: string) => `CV_${version}.pdf`,
     withIds: (json: string) => json,
-    nameParts: () => ['', ''],
+    nameParts: () => ['', 'MARTIN'],
     languageNames: () => [],
     canonicalLanguage: () => undefined,
     setSetting: (json: string, version: string, _key: string, value: string) => {
@@ -57,10 +57,20 @@ vi.mock('./lib/core', () => ({
       d.versions = (d.versions ?? VERSIONS).map((v) => (v.id === version ? { ...v, template: JSON.parse(value) } : v))
       return JSON.stringify(d)
     },
+    settingsOf: (json: string, version: string) => {
+      const v = (parse(json).versions ?? VERSIONS).find((x) => x.id === version)
+      return JSON.stringify({ values: { template: v?.template, sections: [] }, origins: {}, elsewhere: {}, templatePhoto: false })
+    },
+    palette: () => [],
+    defaultTitles: () => ({}),
   },
 }))
 
-const { default: App } = await import('./App.svelte')
+async function layoutStep() {
+  await userEvent.click(screen.getByRole('tab', { name: '3 Mise en page' }))
+}
+
+const { default: App } = await import('../App.svelte')
 
 function file(content: object | string, name = 'profile.json', lastModified = 1): File {
   const text = typeof content === 'string' ? content : JSON.stringify(content)
@@ -72,7 +82,7 @@ function pages(): string[] {
 }
 
 async function open(content: object | string) {
-  await userEvent.upload(screen.getByLabelText('Ouvrir mon profil'), file(content))
+  await userEvent.upload(screen.getByLabelText('Ouvrir mon CV'), file(content))
 }
 
 beforeEach(() => {
@@ -87,7 +97,7 @@ afterEach(() => {
 
 describe('R2 ouvrir un profil', () => {
   it("l'exemple affiche une page d'aperçu", async () => {
-    await userEvent.click(screen.getByRole('button', { name: "Essayer avec l'exemple" }))
+    await userEvent.click(screen.getByRole('button', { name: 'Voir un exemple' }))
     expect(pages()).toHaveLength(1)
     expect(pages()[0]).toContain('data-mark="exemple"')
   })
@@ -95,7 +105,7 @@ describe('R2 ouvrir un profil', () => {
   it('le bouton et le glisser-déposer donnent le même résultat', async () => {
     await open({ mark: 'a' })
     const byButton = pages()
-    fireEvent.drop(screen.getByRole('region', { name: 'Déposer un profil ici' }), {
+    fireEvent.drop(document.body, {
       dataTransfer: { files: [file({ mark: 'a' })], items: [] },
     })
     await waitFor(() => expect(pages()).toEqual(byButton))
@@ -123,9 +133,10 @@ describe('R2 ouvrir un profil', () => {
   it('chaque contrôle a un nom accessible', async () => {
     await open({})
     expect(screen.getByLabelText('Version')).toBeInTheDocument()
+    await layoutStep()
     expect(screen.getByLabelText('Modèle')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Télécharger le PDF' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Ouvrir mon profil')).toBeInTheDocument()
+    expect(screen.getByLabelText('Ouvrir mon CV')).toBeInTheDocument()
   })
 })
 
@@ -135,6 +146,7 @@ describe('R3 version et modèle', () => {
     const versions = screen.getByLabelText('Version') as HTMLSelectElement
     expect([...versions.options].map((o) => o.value)).toEqual(['default', 'backend'])
     expect([...versions.options].map((o) => o.text)).toEqual(['default', 'Back-end'])
+    await layoutStep()
     const templates = screen.getByLabelText('Modèle') as HTMLSelectElement
     expect([...templates.options].map((o) => o.text)).toEqual(TEMPLATES.map((t) => t.name))
     await userEvent.selectOptions(versions, 'backend')
@@ -152,6 +164,7 @@ describe('R4 photo', () => {
     expect(pages()[0]).toContain('data-photo="non"')
     await userEvent.upload(await screen.findByLabelText('Choisir la photo « photo.png »'), new File([new Uint8Array([1])], 'moi.png', { type: 'image/png' }))
     await waitFor(() => expect(pages()[0]).toContain('data-photo="oui"'))
+    await layoutStep()
     await userEvent.selectOptions(screen.getByLabelText('Modèle'), 'moderne')
     expect(pages()[0]).toContain('data-t="moderne"')
     expect(pages()[0]).toContain('data-photo="oui"')
@@ -182,8 +195,8 @@ describe('R5 aperçu en direct', () => {
     Object.assign(window, { showOpenFilePicker: async () => [handle] })
     vi.useFakeTimers({ shouldAdvanceTime: true })
     render(App)
-    expect(screen.queryByLabelText('Recharger le profil')).toBeNull()
-    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir mon profil' }))
+    expect(screen.queryByLabelText('Recharger mon CV')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir mon CV' }))
     await waitFor(() => expect(pages()[0]).toContain('data-mark="v1"'))
     current = file({ mark: 'v2' }, 'profile.json', 2)
     await vi.advanceTimersByTimeAsync(1100)
@@ -199,10 +212,10 @@ describe('R5 aperçu en direct', () => {
     expect(pages()[0]).toContain('data-mark="v2"')
   })
 
-  it('sans accès direct, seul « Recharger le profil » relit', async () => {
+  it('sans accès direct, seul « Recharger mon CV » relit', async () => {
     await open({ mark: 'v1' })
     await userEvent.selectOptions(screen.getByLabelText('Version'), 'backend')
-    const reload = screen.getByLabelText('Recharger le profil') as HTMLInputElement
+    const reload = screen.getByLabelText('Recharger mon CV') as HTMLInputElement
     await userEvent.upload(reload, file({ mark: 'v2' }))
     await waitFor(() => expect(reload.value).toBe(''))
     expect(pages()[0]).toContain('data-mark="v2"')

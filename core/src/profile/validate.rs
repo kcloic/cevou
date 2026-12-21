@@ -254,6 +254,20 @@ mod tests {
     }
 
     #[test]
+    fn offer_text_is_read_and_written() {
+        let p = Profile::from_json(
+            r#"{ "basics": { "name": "A B" }, "x-cv": { "versions": [{ "id": "default", "offerText": "Stage Java" }] } }"#,
+        )
+        .unwrap();
+        assert_eq!(p.extension.versions[0].offer_text, "Stage Java");
+        let written: serde_json::Value = serde_json::to_value(&p).unwrap();
+        assert_eq!(written["x-cv"]["versions"][0]["offerText"], "Stage Java");
+        let empty = Profile::from_json(r#"{ "basics": { "name": "A B" } }"#).unwrap();
+        let written: serde_json::Value = serde_json::to_value(&empty).unwrap();
+        assert!(written["x-cv"]["versions"][0].get("offerText").is_none());
+    }
+
+    #[test]
     fn nothing_is_lost_on_rewrite() {
         let p = Profile::from_json(
             r#"{ "basics": { "name": "A B", "x-perso": 1, "location": { "city": "Lyon", "countryCode": "FR" } },

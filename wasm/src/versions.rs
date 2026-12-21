@@ -507,6 +507,11 @@ mod tests {
         assert_eq!(version(&value(&p), "backend")["notes"], "Envoyé le 3");
         let p = set_version_field(&p, "backend", "notes", Some(String::new())).unwrap();
         assert!(version(&value(&p), "backend").get("notes").is_none());
+        let p = set_version_field(&p, "backend", "offerText", Some("Stage Java".into())).unwrap();
+        assert_eq!(version(&value(&p), "backend")["offerText"], "Stage Java");
+        assert!(Profile::from_json(&p).is_ok());
+        let p = set_version_field(&p, "backend", "offerText", Some(String::new())).unwrap();
+        assert!(version(&value(&p), "backend").get("offerText").is_none());
         let plain = r#"{"basics":{"name":"A B","summary":"Mon résumé"}}"#;
         let noted = set_version_field(plain, "default", "notes", Some("x".into())).unwrap();
         assert_eq!(cv(&noted, DEFAULT_VERSION), cv(plain, DEFAULT_VERSION));

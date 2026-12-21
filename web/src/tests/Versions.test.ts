@@ -1,5 +1,6 @@
-import { render, screen, cleanup, within } from '@testing-library/svelte'
+import { fireEvent, render, screen, cleanup, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
+import { tick } from 'svelte'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 type Doc = Record<string, any>
@@ -32,7 +33,7 @@ function slug(name: string): string {
   return id
 }
 
-vi.mock('./lib/core', () => ({
+vi.mock('../lib/core', () => ({
   ready: async () => {},
   core: {
     example: () => '{}',
@@ -89,6 +90,10 @@ vi.mock('./lib/core', () => ({
       const shown = own ?? (d[section] ?? []).map((e: Doc) => ({ id: e.id }))
       return JSON.stringify({ own: Array.isArray(own), shown })
     },
+    jobsOf: () => JSON.stringify({ jobs: [], origin: 'none' }),
+    searchJobs: () => JSON.stringify({ found: [], total: 0 }),
+    coverageOf: () => JSON.stringify({ percentage: null, present: [], missing: [], toCheck: [], jobMissing: [] }),
+    offerMarks: () => '[]',
     toggleEntry: listed,
     moveShown: listed,
     toggleBullet: listed,
@@ -96,7 +101,7 @@ vi.mock('./lib/core', () => ({
   },
 }))
 
-const { default: App } = await import('./App.svelte')
+const { default: App } = await import('../App.svelte')
 
 const PROFILE = {
   basics: { name: 'Camille MARTIN' },
@@ -124,19 +129,12 @@ function shownVersion(): string {
 
 async function open(content: object = PROFILE) {
   const file = new File([JSON.stringify(content)], 'profile.json', { type: 'application/json' })
-  await userEvent.upload(screen.getByLabelText('Ouvrir mon profil'), file)
-  await userEvent.click(screen.getByRole('button', { name: 'Version' }))
+  await userEvent.upload(screen.getByLabelText('Ouvrir mon CV'), file)
+  await userEvent.click(screen.getByRole('tab', { name: '2 Adapter à une offre' }))
 }
 
 async function choose(version: string) {
   await userEvent.selectOptions(screen.getByLabelText('Version'), version)
-}
-
-async function name(button: string, text: string) {
-  await userEvent.click(screen.getByRole('button', { name: button }))
-  await userEvent.clear(screen.getByLabelText('Nom de la version'))
-  await userEvent.type(screen.getByLabelText('Nom de la version'), text)
-  await userEvent.click(screen.getByRole('button', { name: 'Valider' }))
 }
 
 beforeEach(async () => {
@@ -148,112 +146,33 @@ beforeEach(async () => {
 
 afterEach(() => cleanup())
 
-describe('R1 onglet Version', () => {
-  it('vient en premier, avec le nom et les actions de la version affichée', async () => {
-    const tabs = within(screen.getByRole('navigation')).getAllByRole('button')
-    expect(tabs[0]).toHaveTextContent('Version')
-    expect(screen.getByRole('heading', { name: 'Général' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Nouvelle version' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Renommer' })).toBeInTheDocument()
-    const menu = screen.getByLabelText('Version') as HTMLSelectElement
-    expect([...menu.options].map((o) => o.text)).toEqual(['Général', 'backend'])
-  })
-})
-
-describe('R2 nouvelle version', () => {
-  it('hérite de la version affichée et devient la version affichée', async () => {
-    await choose('backend')
-    await name('Nouvelle version', 'Airbus Défense')
-    expect(last()['x-cv'].versions.at(-1)).toEqual({ id: 'airbus-defense', name: 'Airbus Défense', base: 'backend' })
-    expect(shownVersion()).toBe('airbus-defense')
-    expect(screen.getByRole('heading', { name: 'Airbus Défense' })).toBeInTheDocument()
-  })
-
-  it('refuse un nom sans lettre ni chiffre', async () => {
-    await name('Nouvelle version', '!!!')
-    expect(screen.getByRole('alert')).toHaveTextContent('Donnez un nom à la version (au moins une lettre ou un chiffre).')
-    expect(last()['x-cv'].versions).toHaveLength(2)
-  })
-})
-
-describe('R3 renommer', () => {
-  it('change le nom et l’identifiant, et garde la version affichée', async () => {
-    await choose('backend')
-    await name('Renommer', 'Back end')
-    expect(last()['x-cv'].versions[1]).toMatchObject({ id: 'back-end', name: 'Back end' })
-    expect(shownVersion()).toBe('back-end')
-  })
-})
-
-describe('R4 supprimer', () => {
-  it('sans héritière : supprime et affiche la première version', async () => {
-    await choose('backend')
-    await userEvent.click(screen.getByRole('button', { name: 'Supprimer la version' }))
-    expect(last()['x-cv'].versions.map((v: Doc) => v.id)).toEqual(['default'])
-    expect(shownVersion()).toBe('default')
-  })
-
-  it('avec héritière : demande confirmation', async () => {
-    await choose('backend')
-    await name('Nouvelle version', 'Airbus')
-    await choose('backend')
-    await userEvent.click(screen.getByRole('button', { name: 'Supprimer la version' }))
-    const dialog = screen.getByRole('alertdialog')
-    expect(dialog).toHaveTextContent('Cette version sert de base à : airbus. La supprimer quand même ?')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }))
-    expect(last()['x-cv'].versions).toHaveLength(3)
-    await userEvent.click(screen.getByRole('button', { name: 'Supprimer la version' }))
-    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Supprimer' }))
-    expect(last()['x-cv'].versions.map((v: Doc) => v.id)).toEqual(['default', 'airbus'])
-  })
-
-  it('pas de suppression pour default ni pour la dernière version', async () => {
-    expect(screen.queryByRole('button', { name: 'Supprimer la version' })).toBeNull()
-    await open({ basics: { name: 'A' }, 'x-cv': { versions: [{ id: 'perso' }] } })
-    expect(screen.getByRole('heading', { name: 'perso' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Supprimer la version' })).toBeNull()
-  })
-
-  it('changer de version ferme la confirmation et le formulaire de nom', async () => {
-    await choose('backend')
-    await name('Nouvelle version', 'Airbus')
-    await choose('backend')
-    await userEvent.click(screen.getByRole('button', { name: 'Supprimer la version' }))
-    await choose('default')
-    expect(screen.queryByRole('alertdialog')).toBeNull()
-    await userEvent.click(screen.getByRole('button', { name: 'Renommer' }))
-    await choose('backend')
-    expect(screen.queryByLabelText('Nom de la version')).toBeNull()
-  })
-})
-
 describe('R5 base, résumé et notes', () => {
-  it('« Hérite de » propose les autres versions et « Aucune »', async () => {
+  it('« Partir de la version » propose les autres versions et « Aucune »', async () => {
     await choose('backend')
-    const base = screen.getByLabelText('Hérite de') as HTMLSelectElement
-    expect([...base.options].map((o) => o.text)).toEqual(['Aucune (tout le profil)', 'Général'])
+    const base = screen.getByLabelText('Partir de la version') as HTMLSelectElement
+    expect([...base.options].map((o) => o.text)).toEqual(['Aucune (toutes vos informations)', 'Général'])
     expect(base.value).toBe('default')
     await userEvent.selectOptions(base, '')
     expect(last()['x-cv'].versions[1].base).toBeUndefined()
-    await userEvent.selectOptions(screen.getByLabelText('Hérite de'), 'Général')
+    await userEvent.selectOptions(screen.getByLabelText('Partir de la version'), 'Général')
     expect(last()['x-cv'].versions[1].base).toBe('default')
   })
 
   it('résumé : celui de la base, un existant ou un nouveau', async () => {
     await choose('backend')
     const summary = screen.getByLabelText('Résumé') as HTMLSelectElement
-    expect([...summary.options].map((o) => o.text)).toEqual(['Celui de la base', 'generale', 'Nouveau résumé'])
+    expect([...summary.options].map((o) => o.text)).toEqual(['Celui de la version de départ', 'generale', 'Nouveau résumé'])
     await userEvent.selectOptions(summary, 'generale')
     expect(last()['x-cv'].versions[1].summary).toBe('generale')
     await userEvent.selectOptions(screen.getByLabelText('Résumé'), 'Nouveau résumé')
     expect(last()['x-cv'].versions[1].summary).toBe('backend')
-    expect(screen.getByRole('button', { name: 'Résumé' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Résumé' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('la version default implicite montre le résumé tiré du profil', async () => {
     await open({ basics: { name: 'A', summary: 'Mon résumé' } })
     const summary = screen.getByLabelText('Résumé') as HTMLSelectElement
-    expect([...summary.options].map((o) => o.text)).toEqual(['Celui de la base', 'summary', 'Nouveau résumé'])
+    expect([...summary.options].map((o) => o.text)).toEqual(['Celui de la version de départ', 'summary', 'Nouveau résumé'])
     expect(summary.value).toBe('summary')
   })
 
@@ -283,7 +202,7 @@ describe('R6 contenu de la version', () => {
       throw 'nom manquant'
     })
     await userEvent.click(screen.getByLabelText('Afficher Biblio'))
-    expect(within(screen.getByRole('region', { name: 'Modifier le profil' })).getByRole('alert')).toHaveTextContent(
+    expect(within(screen.getByRole('region', { name: 'Modifier mes informations' })).getByRole('alert')).toHaveTextContent(
       'nom manquant',
     )
   })

@@ -81,6 +81,23 @@ fn words(s: &str, keep_case: bool) -> Vec<String> {
     out.split_whitespace().map(String::from).collect()
 }
 
+pub(super) fn word_spans(s: &str) -> Vec<std::ops::Range<usize>> {
+    let is_word = |c: char| c.is_alphanumeric() || c == '+' || c == '#';
+    let mut spans = Vec::new();
+    let mut start = None;
+    for (i, c) in s.char_indices().chain([(s.len(), ' ')]) {
+        match (is_word(c), start) {
+            (true, None) => start = Some(i),
+            (false, Some(from)) => {
+                spans.push(from..i);
+                start = None;
+            }
+            _ => {}
+        }
+    }
+    spans
+}
+
 fn normalize(s: &str) -> String {
     words(s, false).join(" ")
 }
@@ -351,7 +368,7 @@ impl SkillCatalog {
         terms
     }
 
-    fn matches(&self, text: &str) -> Vec<(usize, usize, usize, bool)> {
+    pub(super) fn matches(&self, text: &str) -> Vec<(usize, usize, usize, bool)> {
         let lower = words(text, false);
         let cased = words(text, true);
         let mut all = Vec::new();

@@ -357,6 +357,15 @@ pub struct Version {
         description = "Lien de l'offre visée par cette version (http:// ou https://) ; non hérité, non imprimé."
     )]
     pub offer: String,
+    #[serde(
+        default,
+        rename = "offerText",
+        skip_serializing_if = "String::is_empty"
+    )]
+    #[schemars(
+        description = "Texte de l'annonce visée par cette version ; non hérité, non imprimé."
+    )]
+    pub offer_text: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub summary: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
