@@ -130,7 +130,8 @@ function shownVersion(): string {
 async function open(content: object = PROFILE) {
   const file = new File([JSON.stringify(content)], 'profile.json', { type: 'application/json' })
   await userEvent.upload(screen.getByLabelText('Ouvrir mon CV'), file)
-  await userEvent.click(screen.getByRole('tab', { name: '2 Adapter à une offre' }))
+  await userEvent.click(screen.getAllByRole('button', { name: /^Ouvrir / })[0])
+  await userEvent.click(screen.getByRole('tab', { name: 'Contenu' }))
 }
 
 async function choose(version: string) {
@@ -166,7 +167,7 @@ describe('R5 base, résumé et notes', () => {
     expect(last()['x-cv'].versions[1].summary).toBe('generale')
     await userEvent.selectOptions(screen.getByLabelText('Résumé'), 'Nouveau résumé')
     expect(last()['x-cv'].versions[1].summary).toBe('backend')
-    expect(screen.getByRole('button', { name: 'Résumé' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByLabelText('Texte du résumé')).toHaveFocus()
   })
 
   it('la version default implicite montre le résumé tiré du profil', async () => {
@@ -202,7 +203,7 @@ describe('R6 contenu de la version', () => {
       throw 'nom manquant'
     })
     await userEvent.click(screen.getByLabelText('Afficher Biblio'))
-    expect(within(screen.getByRole('region', { name: 'Modifier mes informations' })).getByRole('alert')).toHaveTextContent(
+    expect(within(screen.getByRole('tabpanel')).getByRole('alert')).toHaveTextContent(
       'nom manquant',
     )
   })

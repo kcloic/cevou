@@ -6,9 +6,6 @@
   import PhoneField from '../components/PhoneField.svelte'
   import DateField from '../components/DateField.svelte'
   import KeywordsField from '../components/KeywordsField.svelte'
-  import VersionPanel from './VersionPanel.svelte'
-  import SettingsPanel from './SettingsPanel.svelte'
-  import OfferPanel from './OfferPanel.svelte'
   import Dialog from '../components/Dialog.svelte'
 
   type Item = Record<string, any>
@@ -17,25 +14,18 @@
     json,
     version,
     section: open = $bindable(),
-    everywhere = $bindable(),
     photoChoice,
     onchange,
   }: {
     json: string
     version: string
     section: string
-    everywhere: boolean
     photoChoice: Snippet
     onchange: (json: string, show?: string) => void
   } = $props()
 
-  const STEPS = [
-    { label: 'Mes informations', key: '' },
-    { label: 'Adapter à une offre', key: 'offer' },
-    { label: 'Mise en page', key: 'settings' },
-  ]
   const RARE = ['certificates', 'volunteer', 'awards', 'publications', 'interests']
-  const COMMON_SECTIONS = SECTIONS.filter((s) => !RARE.includes(s.key))
+  const COMMON_SECTIONS = SECTIONS.filter((s) => !RARE.includes(s.key) && s.key !== 'summary')
   const RARE_SECTIONS = SECTIONS.filter((s) => RARE.includes(s.key))
   let openEntry = $state<number | null>(null)
   let pending = $state<{ index: number; versions: string[] } | null>(null)
@@ -47,36 +37,10 @@
   const doc = $derived(JSON.parse(json))
   const current = $derived(SECTIONS.find((s) => s.key === open) ?? SECTIONS[0])
   const items = $derived<Item[]>(current.list ? (read(doc, current.path) ?? []) : [read(doc, current.path) ?? {}])
-  const summary = $derived(open === 'summary' ? core.summaryOf(json, version) : null)
-  const summaryIndex = $derived(
-    summary ? (doc['x-cv']?.summaries ?? []).findIndex((s: Item) => s.id === summary) : -1,
-  )
 
   const rareShown = $derived(
     RARE.includes(open) || RARE_SECTIONS.some((s) => (read(doc, s.path)?.length ?? 0) > 0),
   )
-  const step = $derived(Math.max(0, STEPS.findIndex((s) => s.key === open)))
-  let lastInformation = $state('basics')
-  let tabs = $state<HTMLButtonElement[]>([])
-
-  $effect(() => {
-    if (step === 0) lastInformation = open
-  })
-
-  function goTo(index: number) {
-    open = STEPS[index].key || lastInformation
-    pending = null
-  }
-
-  function moveTab(e: KeyboardEvent) {
-    const delta = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
-    if (!delta) return
-    e.preventDefault()
-    const next = (step + delta + STEPS.length) % STEPS.length
-    goTo(next)
-    tabs[next].focus()
-  }
-
   const parts = $derived(open === 'basics' ? core.nameParts(json) : ['', ''])
 
   $effect(() => {
@@ -128,12 +92,6 @@
     if (known && known !== typed) setField(index, key, known)
   }
 
-  function setSummary(text: string) {
-    update((d) => {
-      if (summaryIndex >= 0) d['x-cv'].summaries[summaryIndex].text = text
-      else (d.basics ??= {}).summary = text
-    })
-  }
 
   $effect(() => {
     void open
@@ -293,38 +251,9 @@
   </li>
 {/snippet}
 
-<section class="editor" data-step={step + 1} aria-label="Modifier mes informations">
-  <div class="steps" role="tablist" aria-label="Étapes" tabindex="-1" onkeydown={moveTab}>
-    {#each STEPS as s, i (s.label)}
-      <button
-        bind:this={tabs[i]}
-        role="tab"
-        id="step-{i + 1}"
-        aria-selected={step === i}
-        aria-controls="step-panel"
-        tabindex={step === i ? 0 : -1}
-        onclick={() => goTo(i)}><span class="step-number">{i + 1}</span> {s.label}</button
-      >
-    {/each}
-  </div>
-  {#if step === 0}
-    <label class="section-picker">
-      Rubrique
-      <select bind:value={open} onchange={() => (pending = null)}>
-        <optgroup label="Mes informations">
-          {#each COMMON_SECTIONS as s (s.key)}
-            <option value={s.key}>{s.label}</option>
-          {/each}
-        </optgroup>
-        <optgroup label="Autres rubriques">
-          {#each RARE_SECTIONS as s (s.key)}
-            <option value={s.key}>{s.label}</option>
-          {/each}
-        </optgroup>
-      </select>
-    </label>
+<section class="editor with-sidebar" aria-labelledby="information-title">
     <nav aria-label="Rubriques" class="sidebar">
-      <h2 id="group-profile">Mes informations</h2>
+      <h2 id="group-profile">Rubriques</h2>
       <ul aria-label="Mes informations">
         {#each COMMON_SECTIONS as s (s.key)}
           {@render entry(s.key, s.label)}
@@ -341,27 +270,28 @@
         </li>
       </ul>
     </nav>
-  {/if}
-  <div class="editor-body" role="tabpanel" id="step-panel" aria-labelledby="step-{step + 1}">
-
-  {#if open === 'offer'}
-    <OfferPanel {json} {version} bind:everywhere {onchange} />
-    <h2 class="part-title">Ce que montre cette version</h2>
-    <VersionPanel {json} {version} {onchange} onsummary={() => (open = 'summary')} />
-  {:else if open === 'settings'}
-    <SettingsPanel {json} {version} bind:everywhere {onchange} />
-  {:else if open === 'summary'}
-    <label>
-      Résumé
-      <textarea
-        rows="6"
-        value={summaryIndex >= 0 ? doc['x-cv'].summaries[summaryIndex].text : (doc.basics?.summary ?? '')}
-        oninput={(e) => setSummary(e.currentTarget.value)}
-        spellcheck="true"
-        lang="fr"
-      ></textarea>
+  <div class="editor-body">
+    <div class="information-head">
+      <h1 id="information-title">Mes informations</h1>
+      <p class="note">Remplies une fois, elles servent à toutes vos versions.</p>
+    </div>
+    <label class="section-picker">
+      Rubrique
+      <select bind:value={open} onchange={() => (pending = null)}>
+        <optgroup label="Mes informations">
+          {#each COMMON_SECTIONS as s (s.key)}
+            <option value={s.key}>{s.label}</option>
+          {/each}
+        </optgroup>
+        <optgroup label="Autres rubriques">
+          {#each RARE_SECTIONS as s (s.key)}
+            <option value={s.key}>{s.label}</option>
+          {/each}
+        </optgroup>
+      </select>
     </label>
-  {:else if !current.list}
+
+  {#if !current.list}
     <div class="fields">
       {@render photoChoice()}
       <label>
@@ -514,5 +444,13 @@
   .note {
     color: var(--muted);
     margin: 0;
+  }
+  .information-head {
+    display: grid;
+    gap: var(--space-1);
+  }
+  h1 {
+    font-size: 1.5rem;
+    letter-spacing: -0.02em;
   }
 </style>

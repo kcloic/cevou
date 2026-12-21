@@ -9,7 +9,7 @@
   <h3>Vos informations</h3>
   <p>
     Vos informations réunissent tout ce que vous voulez pouvoir montrer : identité, expériences, formations, projets,
-    compétences, langues… Vous les remplissez une seule fois, rubrique par rubrique, à l'étape « 1 Mes informations ».
+    compétences, langues… Vous les remplissez une seule fois, rubrique par rubrique, dans « Mes informations ».
     Votre CV est gardé dans un fichier sur votre ordinateur, que vous rouvrez la fois suivante avec « Ouvrir mon CV ».
   </p>
 
@@ -17,14 +17,14 @@
   <p>
     Une version, c'est votre CV préparé pour une candidature. Elle choisit quelles expériences et quels projets
     montrer, dans quel ordre, avec quel résumé et quelle mise en page. Une version peut reprendre une autre version et
-    n'en changer que quelques points : vous ne refaites jamais tout. Choisissez la version affichée dans la liste
-    « Version », en haut de la page.
+    n'en changer que quelques points : vous ne refaites jamais tout. Retrouvez toutes vos versions dans « Mes versions » :
+    ouvrez-en une pour l'adapter, avec ses onglets « Offre », « Contenu » et « Mise en page ».
   </p>
 
   <h3>Le score face à une offre</h3>
   <p>
     Beaucoup d'entreprises utilisent un logiciel qui trie les candidatures en cherchant dans le CV les compétences
-    demandées par l'offre. À l'étape « 2 Adapter à une offre », collez le texte de l'annonce : vous voyez quelles compétences votre CV montre
+    demandées par l'offre. Dans l'onglet « Offre » d'une version, collez le texte de l'annonce : vous voyez quelles compétences votre CV montre
     et lesquelles il oublie. Ajoutez seulement celles que vous avez vraiment, avec « Je l'ai ». Le bouton « Créer une version pour cette
     offre » prépare une version qui met en avant vos projets les plus proches.
   </p>

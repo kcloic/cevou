@@ -110,29 +110,38 @@ async function openExample() {
   await userEvent.click(screen.getByRole('button', { name: 'Voir un exemple' }))
 }
 
+const goTo = (name: string) => userEvent.click(within(screen.getByRole('banner')).getByRole('link', { name }))
+
+async function openVersion(name: string, tab = 'Offre') {
+  await goTo('Mes versions')
+  await userEvent.click(screen.getByRole('button', { name: `Ouvrir ${name}` }))
+  await userEvent.click(screen.getByRole('tab', { name: tab }))
+}
+
 describe('R13 vocabulaire d’utilisateur', () => {
   it('aucun écran ne parle de profil, d’héritage, de valeur ni de default', async () => {
     const seen: string[] = [...jargon()]
     await openExample()
+    seen.push(...jargon())
+    await goTo('Mes informations')
     const rubrics = screen.getByRole('navigation', { name: 'Rubriques' })
     for (const button of within(rubrics).getAllByRole('button')) {
       await userEvent.click(button)
       for (const trigger of document.querySelectorAll<HTMLButtonElement>('.entry-trigger')) await userEvent.click(trigger)
       seen.push(...jargon())
     }
-    await userEvent.click(screen.getByRole('tab', { name: '2 Adapter à une offre' }))
-    await userEvent.type(screen.getByRole('textbox', { name: /Collez l'annonce/ }), 'Java')
-    seen.push(...jargon())
+    for (const version of ['Version principale', 'Acme']) {
+      await openVersion(version)
+      await userEvent.type(screen.getByRole('textbox', { name: /Collez l'annonce/ }), 'Java')
+      for (const tab of screen.getAllByRole('tab')) {
+        await userEvent.click(tab)
+        seen.push(...jargon())
+      }
+    }
+    await openVersion('Version principale')
     await userEvent.click(screen.getByRole('button', { name: "J'ai Docker" }))
     seen.push(...jargon())
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Annuler' }))
-    await userEvent.click(screen.getByRole('tab', { name: '3 Mise en page' }))
-    seen.push(...jargon())
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Version' }), 'acme')
-    for (const tab of screen.getAllByRole('tab')) {
-      await userEvent.click(tab)
-      seen.push(...jargon())
-    }
     await userEvent.click(screen.getByText('Fichier', { selector: 'summary' }))
     seen.push(...jargon())
     await userEvent.click(screen.getByRole('button', { name: 'Comment ça marche ?' }))
@@ -142,7 +151,6 @@ describe('R13 vocabulaire d’utilisateur', () => {
 
   it('la page « Mes versions » et ses boîtes parlent sans jargon', async () => {
     await openExample()
-    await userEvent.click(screen.getByRole('button', { name: 'Mes versions' }))
     const seen: string[] = [...jargon()]
     await userEvent.click(screen.getByRole('button', { name: 'Nouvelle version' }))
     seen.push(...jargon())
@@ -161,8 +169,7 @@ describe('R13 vocabulaire d’utilisateur', () => {
 
   it('les origines d’un réglage se lisent sans jargon', async () => {
     await openExample()
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Version' }), 'acme')
-    await userEvent.click(screen.getByRole('tab', { name: '3 Mise en page' }))
+    await openVersion('Acme', 'Mise en page')
     const origins = [...document.querySelectorAll('.origin')].map((p) => p.firstChild?.textContent?.trim())
     expect(origins).toEqual(
       expect.arrayContaining([
@@ -177,7 +184,7 @@ describe('R13 vocabulaire d’utilisateur', () => {
 
   it('le score nomme ses listes simplement', async () => {
     await openExample()
-    await userEvent.click(screen.getByRole('tab', { name: '2 Adapter à une offre' }))
+    await openVersion('Version principale')
     await userEvent.type(screen.getByRole('textbox', { name: /Collez l'annonce/ }), 'Java')
     expect(screen.getByRole('heading', { name: 'À vérifier vous-même' })).toBeInTheDocument()
     expect(
@@ -196,6 +203,7 @@ describe('R13 vocabulaire d’utilisateur', () => {
 
   it('une date sans mois : groupe Début, « Mois (facultatif) » vide affiché « Mois », champ Année', async () => {
     await openExample()
+    await goTo('Mes informations')
     await userEvent.click(screen.getByRole('button', { name: 'Expériences' }))
     await userEvent.click(document.querySelector<HTMLButtonElement>('.entry-trigger')!)
     const start = screen.getByRole('group', { name: 'Début' })

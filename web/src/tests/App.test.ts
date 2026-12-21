@@ -66,8 +66,14 @@ vi.mock('../lib/core', () => ({
   },
 }))
 
+async function openVersion() {
+  await userEvent.click(screen.getByRole('link', { name: 'Mes versions' }))
+  await userEvent.click(screen.getAllByRole('button', { name: /^Ouvrir / })[0])
+}
+
 async function layoutStep() {
-  await userEvent.click(screen.getByRole('tab', { name: '3 Mise en page' }))
+  if (!screen.queryByRole('tab', { name: 'Mise en page' })) await openVersion()
+  await userEvent.click(screen.getByRole('tab', { name: 'Mise en page' }))
 }
 
 const { default: App } = await import('../App.svelte')
@@ -83,6 +89,8 @@ function pages(): string[] {
 
 async function open(content: object | string) {
   await userEvent.upload(screen.getByLabelText('Ouvrir mon CV'), file(content))
+  if (typeof content === 'string' || 'error' in content) return
+  await userEvent.click(await screen.findByRole('link', { name: 'Mes informations' }))
 }
 
 beforeEach(() => {
@@ -132,6 +140,7 @@ describe('R2 ouvrir un profil', () => {
 
   it('chaque contrôle a un nom accessible', async () => {
     await open({})
+    await openVersion()
     expect(screen.getByLabelText('Version')).toBeInTheDocument()
     await layoutStep()
     expect(screen.getByLabelText('Modèle')).toBeInTheDocument()
@@ -143,6 +152,7 @@ describe('R2 ouvrir un profil', () => {
 describe('R3 version et modèle', () => {
   it('les listes et le modèle de chaque version', async () => {
     await open({})
+    await openVersion()
     const versions = screen.getByLabelText('Version') as HTMLSelectElement
     expect([...versions.options].map((o) => o.value)).toEqual(['default', 'backend'])
     expect([...versions.options].map((o) => o.text)).toEqual(['default', 'Back-end'])
@@ -214,6 +224,7 @@ describe('R5 aperçu en direct', () => {
 
   it('sans accès direct, seul « Recharger mon CV » relit', async () => {
     await open({ mark: 'v1' })
+    await layoutStep()
     await userEvent.selectOptions(screen.getByLabelText('Version'), 'backend')
     const reload = screen.getByLabelText('Recharger mon CV') as HTMLInputElement
     await userEvent.upload(reload, file({ mark: 'v2' }))
@@ -240,6 +251,7 @@ describe('R6 export PDF', () => {
       names.push(this.download)
     })
     await open({})
+    await openVersion()
     await userEvent.selectOptions(screen.getByLabelText('Version'), 'backend')
     await userEvent.click(screen.getByRole('button', { name: 'Télécharger le PDF' }))
     expect(exported).toHaveBeenLastCalledWith('backend', 'creatif')

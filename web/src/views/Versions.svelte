@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { core, type Photo, type VersionChoice } from '../lib/core'
+  import { core, type Photo, type TemplateChoice, type VersionChoice } from '../lib/core'
   import { svgSource } from '../lib/preview'
   import { tick } from 'svelte'
   import Dialog from '../components/Dialog.svelte'
@@ -8,9 +8,9 @@
   let {
     json,
     versions,
+    templates,
     version,
     photo,
-    onback,
     onopen,
     onoffer,
     onchange,
@@ -18,9 +18,9 @@
   }: {
     json: string
     versions: VersionChoice[]
+    templates: TemplateChoice[]
     version: string
     photo: Photo | null
-    onback: () => void
     onopen: (id: string) => void
     onoffer: () => void
     onchange: (json: string, show?: string) => void
@@ -36,6 +36,7 @@
   let creating = $state(false)
   let newName = $state('')
   let newBase = $state('default')
+  let newTemplate = $state('')
   let nameError = $state('')
   let renaming = $state<string | null>(null)
   let heirs = $state<{ id: string; names: string[] } | null>(null)
@@ -83,6 +84,7 @@
   function startNew() {
     newName = ''
     newBase = 'default'
+    newTemplate = ''
     nameError = ''
     creating = true
   }
@@ -90,7 +92,8 @@
   async function create() {
     try {
       const id = core.versionId(json, newName, null)
-      const next = core.addVersion(json, newBase, newName)
+      const added = core.addVersion(json, newBase, newName)
+      const next = newTemplate ? core.setVersionField(added, id, 'template', newTemplate) : added
       creating = false
       onchange(next, id)
       await tick()
@@ -142,7 +145,6 @@
 </script>
 
 <section class="versions" aria-labelledby="versions-title">
-  <button class="btn btn-ghost" onclick={onback}>Retour à mon CV</button>
   <h1 id="versions-title">Mes versions</h1>
   <p class="lead">Une version par offre : chacune montre ce qui compte pour ce poste, à partir de vos informations.</p>
   <div class="page-actions">
@@ -168,7 +170,7 @@
           <div class="title">
             <h2>{v.name}</h2>
             {#if v.id === version}
-              <span class="badge">Affichée</span>
+              <span class="badge">Dernière ouverte</span>
             {/if}
           </div>
           {#if own.base}
@@ -224,6 +226,15 @@
         {/each}
       </select>
     </label>
+    <label>
+      Modèle
+      <select bind:value={newTemplate}>
+        <option value="">Comme la version de départ</option>
+        {#each templates as t (t.id)}
+          <option value={t.id}>{t.name}</option>
+        {/each}
+      </select>
+    </label>
     {#if nameError}
       <p role="alert" class="error">{nameError}</p>
     {/if}
@@ -266,9 +277,6 @@
     max-width: 72rem;
     margin: 0 auto;
     padding: var(--space-8) var(--space-6);
-  }
-  .versions > button {
-    justify-self: start;
   }
   h1 {
     font-size: 1.875rem;

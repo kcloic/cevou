@@ -97,6 +97,14 @@ const PROFILE = {
 async function open(content: object = PROFILE) {
   const file = new File([JSON.stringify(content)], 'profile.json', { type: 'application/json' })
   await userEvent.upload(screen.getByLabelText('Ouvrir mon CV'), file)
+  await userEvent.click(await screen.findByRole('link', { name: 'Mes informations' }))
+}
+
+const goTo = (name: string) => userEvent.click(within(screen.getByRole('banner')).getByRole('link', { name }))
+
+async function openVersion(id: string) {
+  await goTo('Mes versions')
+  await userEvent.click(screen.getByRole('button', { name: `Ouvrir ${id}` }))
 }
 
 function menu(): HTMLDetailsElement {
@@ -185,42 +193,18 @@ describe('R3 menu Fichier', () => {
   })
 })
 
-describe('R2 trois étapes', () => {
+describe('R2 rubriques et en-tête', () => {
   const nav = () => screen.getByRole('navigation', { name: 'Rubriques' })
   const group = (name: string) => within(nav()).getByRole('list', { name })
   const entries = (name: string) => within(group(name)).getAllByRole('button').map((b) => b.textContent?.trim())
 
-  it('trois onglets numérotés, « 1 Mes informations » au départ', async () => {
-    await open()
-    const tabs = within(screen.getByRole('tablist', { name: 'Étapes' })).getAllByRole('tab')
-    expect(tabs.map((t) => t.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
-      '1 Mes informations',
-      '2 Adapter à une offre',
-      '3 Mise en page',
-    ])
-    expect(tabs.map((t) => t.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false'])
-    expect(screen.getByRole('tabpanel')).toHaveAccessibleName('1 Mes informations')
-  })
-
-  it('flèches gauche / droite passent d’un onglet à l’autre', async () => {
-    await open()
-    tab('1 Mes informations').focus()
-    await userEvent.keyboard('{ArrowRight}')
-    expect(tab('2 Adapter à une offre')).toHaveFocus()
-    expect(tab('2 Adapter à une offre')).toHaveAttribute('aria-selected', 'true')
-    await userEvent.keyboard('{ArrowLeft}{ArrowLeft}')
-    expect(tab('3 Mise en page')).toHaveFocus()
-    expect(tab('3 Mise en page')).toHaveAttribute('aria-selected', 'true')
-  })
-
-  it('la colonne n’existe qu’à l’étape 1, avec les rubriques seules', async () => {
+  it('la colonne n’existe que sur « Mes informations », avec les rubriques seules, sans « Résumé »', async () => {
     await open()
     const titles = within(nav()).getAllByRole('heading').map((h) => h.textContent)
-    expect(titles).toEqual(['Mes informations'])
+    expect(titles).toEqual(['Rubriques'])
     expect(entries('Mes informations')).toEqual([
       'Identité',
       'Liens',
-      'Résumé',
       'Expériences',
       'Formations',
       'Projets',
@@ -233,9 +217,9 @@ describe('R2 trois étapes', () => {
       "Centres d'intérêt",
     ])
     expect(entries('Autres rubriques')).toEqual(['Certifications', 'Bénévolat', 'Prix', 'Publications', "Centres d'intérêt"])
-    await userEvent.click(tab('2 Adapter à une offre'))
+    await openVersion('acme')
     expect(screen.queryByRole('navigation', { name: 'Rubriques' })).toBeNull()
-    await userEvent.click(tab('3 Mise en page'))
+    await goTo('Mes versions')
     expect(screen.queryByRole('navigation', { name: 'Rubriques' })).toBeNull()
   })
 
@@ -258,46 +242,22 @@ describe('R2 trois étapes', () => {
     expect(work).toHaveAccessibleDescription('')
   })
 
-  it('la rubrique ouverte est signalée, « Identité » par défaut ; l’étape 1 revient à la dernière rubrique', async () => {
+  it('la rubrique ouverte est signalée, « Identité » par défaut ; « Mes informations » revient à la dernière rubrique', async () => {
     await open()
     const marked = () => within(nav()).getAllByRole('button').filter((b) => b.getAttribute('aria-current') === 'page')
     expect(marked().map((b) => b.textContent?.trim())).toEqual(['Identité'])
     await userEvent.click(within(nav()).getByRole('button', { name: 'Projets' }))
-    await userEvent.click(tab('2 Adapter à une offre'))
-    await userEvent.click(tab('1 Mes informations'))
+    await openVersion('acme')
+    await goTo('Mes informations')
+    expect(location.hash).toBe('#/informations/projets')
     expect(marked().map((b) => b.textContent?.trim())).toEqual(['Projets'])
   })
 
-  it('étape 2 : l’offre puis « Ce que montre cette version » ; étape 3 : la mise en page', async () => {
-    await open()
-    await userEvent.click(tab('2 Adapter à une offre'))
-    const panel = screen.getByRole('tabpanel')
-    expect(panel).toHaveAccessibleName('2 Adapter à une offre')
-    const offer = within(panel).getByLabelText(/Collez l'annonce/)
-    const content = within(panel).getByRole('heading', { name: 'Ce que montre cette version' })
-    expect(offer.compareDocumentPosition(content) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    await userEvent.click(tab('3 Mise en page'))
-    expect(within(screen.getByRole('tabpanel')).getByLabelText('Police du texte')).toBeInTheDocument()
-  })
 
-  it('en-tête : logo, nom du CV, puis Version, Mes versions, Fichier, PDF ; Modèle à l’étape 3', async () => {
-    await open()
-    const banner = screen.getByRole('banner')
-    expect(within(banner).getByRole('link', { name: 'cv-outil' })).toHaveAttribute('href', '#/')
-    expect(within(banner).getByRole('heading', { level: 1 })).toBeInTheDocument()
-    expect(within(banner).queryByLabelText('Modèle')).toBeNull()
-    expect(nav().querySelector('select')).toBeNull()
-    const order = [...banner.querySelectorAll('select, summary, button.btn')].map((e) =>
-      e.tagName === 'SELECT' ? e.closest('label')?.firstChild?.textContent?.trim() : e.textContent?.trim(),
-    )
-    expect(order).toEqual(['Version', 'Mes versions', 'Fichier', 'Télécharger le PDF'])
-    await userEvent.click(tab('3 Mise en page'))
-    expect(within(screen.getByRole('tabpanel')).getByLabelText('Modèle')).toBeInTheDocument()
-  })
 
   it('l’alerte « N pages » est en tête de l’aperçu', async () => {
     await open({ ...PROFILE, basics: { name: 'Camille MARTIN', label: 'long' } })
-    const preview = screen.getByRole('region', { name: 'Aperçu' })
+    const preview = screen.getByRole('region', { name: /^Aperçu/ })
     const warning = within(preview).getByText(/Le CV fait 2 pages/)
     const firstPage = within(preview).getAllByRole('img')[0]
     expect(warning.compareDocumentPosition(firstPage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -305,7 +265,7 @@ describe('R2 trois étapes', () => {
 
   it('photo choisie depuis « Identité »', async () => {
     await open({ ...PROFILE, basics: { name: 'Camille MARTIN', image: 'moi.jpg' } })
-    const editor = await screen.findByRole('region', { name: 'Modifier mes informations' })
+    const editor = await screen.findByRole('region', { name: 'Mes informations' })
     expect(within(editor).getByLabelText('Choisir la photo « moi.jpg »')).toBeInTheDocument()
     expect(editor).toHaveTextContent('Photo « moi.jpg » non choisie')
     await userEvent.click(within(nav()).getByRole('button', { name: 'Liens' }))
@@ -427,17 +387,17 @@ describe('R7 aide', () => {
 
   it('depuis le menu Fichier, « Retour » garde le profil, la version, la rubrique et l’offre', async () => {
     await open()
-    await userEvent.selectOptions(screen.getByLabelText('Version'), 'acme')
-    await userEvent.click(screen.getByRole('tab', { name: '2 Adapter à une offre' }))
+    await openVersion('acme')
     await userEvent.type(screen.getByLabelText('Collez l\'annonce'), 'Stage Java')
     await userEvent.click(screen.getByText('Fichier', { selector: 'summary' }))
     await userEvent.click(screen.getByRole('button', { name: 'Comment ça marche ?' }))
     expect(help()).toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Modifier mes informations' })).toBeNull()
+    expect(screen.queryByRole('tablist')).toBeNull()
     await travel(() => screen.getByRole('button', { name: 'Retour' }).click())
     expect(screen.getByRole('banner')).toHaveTextContent('Camille MARTIN')
     expect(screen.getByLabelText('Version')).toHaveValue('acme')
-    expect(screen.getByRole('tab', { name: '2 Adapter à une offre' })).toHaveAttribute('aria-selected', 'true')
+    expect(location.hash).toBe('#/versions/acme/offre')
+    expect(screen.getByRole('tab', { name: 'Offre' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByLabelText('Collez l\'annonce')).toHaveValue('Stage Java')
   })
 })
@@ -447,7 +407,7 @@ describe('R5 téléphone', () => {
     await open()
     const edit = screen.getByRole('button', { name: 'Modifier' })
     const preview = screen.getByRole('button', { name: 'Aperçu' })
-    const workspace = () => screen.getByRole('region', { name: 'Modifier mes informations' }).closest('.workspace')!
+    const workspace = () => screen.getByRole('region', { name: 'Mes informations' }).closest('.workspace')!
     expect(edit).toHaveAttribute('aria-pressed', 'true')
     expect(preview).toHaveAttribute('aria-pressed', 'false')
     expect(workspace()).toHaveAttribute('data-view', 'edit')
@@ -456,19 +416,19 @@ describe('R5 téléphone', () => {
     expect(workspace()).toHaveAttribute('data-view', 'preview')
   })
 
-  it('onglets en haut ; menu « Rubrique » à l’étape 1 seulement, en deux groupes', async () => {
+  it('menu « Rubrique » sur « Mes informations » seulement, en deux groupes', async () => {
     await open()
-    expect(screen.getByRole('tablist', { name: 'Étapes' })).toBeInTheDocument()
+    expect(screen.queryByRole('tablist')).toBeNull()
     const select = screen.getByLabelText('Rubrique') as HTMLSelectElement
     const groups = [...select.querySelectorAll('optgroup')]
     expect(groups.map((g) => g.label)).toEqual(['Mes informations', 'Autres rubriques'])
     const options = (i: number) => [...groups[i].querySelectorAll('option')].map((o) => o.textContent)
-    expect(options(0)).toHaveLength(8)
+    expect(options(0)).toHaveLength(7)
     expect(options(1)).toEqual(['Certifications', 'Bénévolat', 'Prix', 'Publications', "Centres d'intérêt"])
     expect(select.value).toBe('basics')
     await userEvent.selectOptions(select, 'projects')
     expect(screen.getByRole('button', { name: 'Projets' })).toHaveAttribute('aria-current', 'page')
-    await userEvent.click(tab('2 Adapter à une offre'))
+    await openVersion('acme')
     expect(screen.queryByLabelText('Rubrique')).toBeNull()
   })
 })
@@ -477,23 +437,30 @@ describe('R8 adresses', () => {
   it('le retour du navigateur revient aux écrans visités, puis « Suivant » refait le chemin', async () => {
     expect(location.hash).toBe('')
     await userEvent.click(screen.getByRole('button', { name: 'Voir un exemple' }))
+    expect(location.hash).toBe('#/versions')
+    await goTo('Mes informations')
     expect(location.hash).toBe('#/informations/identite')
     await userEvent.click(screen.getByRole('button', { name: 'Expériences' }))
     expect(location.hash).toBe('#/informations/experiences')
-    await userEvent.click(tab('2 Adapter à une offre'))
-    expect(location.hash).toBe('#/offre')
+    await openVersion('backend')
+    expect(location.hash).toBe('#/versions/backend/offre')
     await userEvent.type(screen.getByLabelText("Collez l'annonce"), 'Stage Java')
+    await back()
+    expect(location.hash).toBe('#/versions')
     await back()
     expect(current()).toBe('Expériences')
     await back()
     expect(current()).toBe('Identité')
     await back()
+    await back()
     expect(screen.getByRole('button', { name: 'Créer mon CV' })).toBeInTheDocument()
+    await forward()
     await forward()
     expect(current()).toBe('Identité')
     await forward()
     await forward()
-    expect(current()).toBe('2 Adapter à une offre')
+    await forward()
+    expect(current()).toBe('Offre')
     expect(screen.getByLabelText("Collez l'annonce")).toHaveValue('Stage Java')
   })
 
@@ -558,14 +525,14 @@ describe('R1 reprendre', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Projets' }))
     await back()
     await back()
+    await back()
     const resume = screen.getByRole('button', { name: 'Reprendre « Camille MARTIN »' })
     const entries = screen.getAllByRole('button').map((b) => b.textContent?.trim())
     expect(entries.indexOf('Reprendre « Camille MARTIN »')).toBeLessThan(entries.indexOf('Créer mon CV'))
     expect(resume).not.toHaveClass('btn-primary')
     expect(screen.getByRole('button', { name: 'Créer mon CV' })).toHaveClass('btn-primary')
     await userEvent.click(resume)
-    expect(current()).toBe('Identité')
-    expect(location.hash).toBe('#/informations/identite')
+    expect(location.hash).toBe('#/versions')
   })
 
   it('« Reprendre mon CV » sans nom, et les autres entrées demandent confirmation', async () => {

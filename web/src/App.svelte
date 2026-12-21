@@ -2,7 +2,7 @@
   import { onDestroy } from 'svelte'
   import { core, type Photo, type ProfileInfo } from './lib/core'
   import { svgSource } from './lib/preview'
-  import { hashOf, screenOf, type View } from './lib/routes'
+  import { hashOf, screenOf, type Tab, type View } from './lib/routes'
   import { hasDirectAccess, pickNewFile, pickWithDirectAccess, readFile, watch, writeFile } from './lib/files'
   import { loadPhoto, photoFromFile, savePhoto } from './lib/photos'
   import Editor from './editor/Editor.svelte'
@@ -11,6 +11,7 @@
   import Home from './views/Home.svelte'
   import Help from './views/Help.svelte'
   import Versions from './views/Versions.svelte'
+  import VersionEditor from './editor/VersionEditor.svelte'
 
   const direct = hasDirectAccess()
 
@@ -31,6 +32,7 @@
   let view = $state<View>('home')
   let mobileView = $state<'edit' | 'preview'>('edit')
   let section = $state('basics')
+  let tab = $state<Tab>('offer')
   let saveFailed = $state(false)
   let stored = $state(false)
 
@@ -59,20 +61,34 @@
 
   function showAddress() {
     const shown = screenOf(location.hash)
-    if (!shown || ((shown.view === 'edit' || shown.view === 'versions') && !info)) {
+    if (!shown || (!['home', 'help'].includes(shown.view) && !info)) {
       history.replaceState(history.state, '', '#/')
       view = 'home'
       return
     }
+    if (
+      (shown.view === 'version' && !info!.versions.some((v) => v.id === shown.version)) ||
+      (shown.view === 'versions' && location.hash !== '#/versions')
+    ) {
+      history.replaceState(history.state, '', '#/versions')
+      view = 'versions'
+      return
+    }
     view = shown.view
     if (shown.section) section = shown.section
+    if (shown.tab) tab = shown.tab
+    if (shown.version && shown.version !== version) {
+      version = shown.version
+      chooseVersion()
+    }
   }
   showAddress()
 
   $effect(() => {
+    const wanted = hashOf({ view, section, version, tab })
     const shown = screenOf(location.hash)
-    if (shown?.view === view && (view !== 'edit' || shown.section === section)) return
-    history.pushState({ depth: (history.state?.depth ?? 0) + 1 }, '', hashOf(view, section))
+    if (shown && hashOf(shown) === wanted) return
+    history.pushState({ depth: (history.state?.depth ?? 0) + 1 }, '', wanted)
   })
 
   function leaveHelp() {
@@ -123,10 +139,8 @@
     dirty = false
     stored = fromFile
     refresh()
-    if (!reload) {
-      section = 'basics'
-      view = 'edit'
-    }
+    if (!reload) view = 'versions'
+    else if (view === 'version' && !kept) view = 'versions'
   }
 
   function guard(action: () => void) {
@@ -249,7 +263,7 @@
     dirty = false
     refresh()
     section = 'basics'
-    view = 'edit'
+    view = 'info'
   }
 
   function refresh(candidate = photo): boolean {
@@ -356,26 +370,29 @@
     </svg>
     cv-outil
   </a>
-  {#if info && (view === 'edit' || view === 'versions')}
+  {#if info && ['info', 'versions', 'version'].includes(view)}
     <div class="document">
       <h1>{profileName || 'Nouveau CV'}</h1>
       <span class="save-state" data-state={saveTone}>{saveState}</span>
     </div>
-    <div class="version">
-      <label>
-      Version
-      <select bind:value={version} onchange={chooseVersion}>
-        {#each info.versions as v (v.id)}
-          <option value={v.id}>{v.name}</option>
-        {/each}
-      </select>
-      </label>
-      <button
-        class="btn btn-secondary"
-        aria-current={view === 'versions' ? 'page' : undefined}
-        onclick={() => (view = 'versions')}>Mes versions</button
+    <nav class="main-nav" aria-label="Navigation principale">
+      <a
+        href={hashOf({ view: 'info', section })}
+        aria-current={view === 'info' ? 'page' : undefined}
+        onclick={(e) => {
+          e.preventDefault()
+          view = 'info'
+        }}>Mes informations</a
       >
-    </div>
+      <a
+        href="#/versions"
+        aria-current={view === 'versions' || view === 'version' ? 'page' : undefined}
+        onclick={(e) => {
+          e.preventDefault()
+          view = 'versions'
+        }}>Mes versions</a
+      >
+    </nav>
     <Menu label="Fichier">
       {#snippet children(fromMenu)}
         {#if direct}
@@ -400,7 +417,9 @@
         <button class="menu-item" onclick={() => fromMenu(() => (view = 'help'))}>Comment ça marche ?</button>
       {/snippet}
     </Menu>
-    <button class="btn btn-primary" onclick={() => download()}>Télécharger le PDF</button>
+    {#if view !== 'versions'}
+      <button class="btn btn-primary" onclick={() => download()}>Télécharger le PDF</button>
+    {/if}
   {/if}
 </header>
 
@@ -435,24 +454,25 @@
       <Versions
         {json}
         versions={info.versions}
+        templates={info.templates}
         {version}
         {photo}
-        onback={() => (view = 'edit')}
         onopen={(id) => {
           version = id
           chooseVersion()
-          view = 'edit'
+          tab = 'offer'
+          view = 'version'
         }}
         onoffer={() => {
           version = 'default'
           chooseVersion()
-          section = 'offer'
-          view = 'edit'
+          tab = 'offer'
+          view = 'version'
         }}
         onchange={edit}
         ondownload={download}
       />
-    {:else if info && view === 'edit'}
+    {:else if info && (view === 'info' || view === 'version')}
       {#snippet photoChoice()}
         {#if info?.photo}
           <label class="btn btn-outline">
@@ -474,8 +494,24 @@
       {/snippet}
 
       <div class="workspace" data-view={mobileView}>
-        <Editor {json} {version} bind:section bind:everywhere {photoChoice} onchange={edit} />
-        <section class="pages" aria-label="Aperçu">
+        {#if view === 'info'}
+          <Editor {json} {version} bind:section {photoChoice} onchange={edit} />
+        {:else}
+          <VersionEditor
+            {json}
+            {version}
+            versions={info.versions}
+            bind:tab
+            bind:everywhere
+            onversion={(id) => {
+              version = id
+              chooseVersion()
+            }}
+            onchange={edit}
+          />
+        {/if}
+        <section class="pages" aria-labelledby="preview-title">
+          <h2 id="preview-title" class="preview-title">Aperçu : {info.versions.find((v) => v.id === version)?.name}</h2>
           {#if pages.length > 1}
             <p class="alert alert-warning">
               Le CV fait {pages.length} pages : un recruteur en attend une. Raccourcissez la version ou changez de modèle.
@@ -502,7 +538,7 @@
         onopendirect={() => guard(openWithDirectAccess)}
         onhelp={() => (view = 'help')}
         resume={info ? profileName : undefined}
-        onresume={() => (view = 'edit')}
+        onresume={() => (view = 'versions')}
       />
     {/if}
 </main>
@@ -529,6 +565,29 @@
     color: var(--text);
     font-weight: 700;
     text-decoration: none;
+  }
+  .main-nav {
+    display: flex;
+    gap: var(--space-1);
+  }
+  .main-nav a {
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-md);
+    color: var(--muted);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .main-nav a:hover {
+    color: var(--text);
+  }
+  .main-nav a[aria-current='page'] {
+    background: var(--subtle);
+    color: var(--text);
+  }
+  .preview-title {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--muted);
   }
   .document {
     display: flex;
@@ -589,30 +648,12 @@
   .save-state[data-state='failed']::before {
     background: var(--danger);
   }
-  .version {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-  }
   .empty-preview {
     padding: var(--space-8) var(--space-4);
     border: 1px dashed var(--input);
     border-radius: var(--radius);
     color: var(--muted);
     text-align: center;
-  }
-  header label {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    color: var(--muted);
-    font-weight: 400;
-  }
-  header select {
-    width: auto;
-    max-width: 16rem;
-    min-width: 0;
-    color: var(--text);
   }
   main > :global(.alert) {
     margin: var(--space-4) var(--space-6) 0;
@@ -635,17 +676,8 @@
     header {
       position: static;
     }
-    .version {
+    .main-nav {
       flex: 1 1 100%;
-      min-width: 0;
-    }
-    header label {
-      flex: 1 1 40%;
-      min-width: 0;
-    }
-    header select {
-      flex: 1;
-      min-width: 0;
     }
   }
 </style>

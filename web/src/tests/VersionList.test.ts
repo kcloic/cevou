@@ -157,10 +157,18 @@ async function travel(step: () => void) {
 }
 
 const tab = (name: string) => screen.getByRole('tab', { name })
-const versionsButton = () => within(screen.getByRole('banner')).getByRole('button', { name: 'Mes versions' })
+const lastOpened = () =>
+  cards()
+    .find((c) => within(c).queryByText('Dernière ouverte'))
+    ?.querySelector('h2')?.textContent
 
 async function versionsPage() {
-  await userEvent.click(versionsButton())
+  await userEvent.click(within(screen.getByRole('banner')).getByRole('link', { name: 'Mes versions' }))
+}
+
+async function openThenBack(name: string) {
+  await userEvent.click(screen.getByRole('button', { name: `Ouvrir ${name}` }))
+  await versionsPage()
 }
 
 beforeEach(() => {
@@ -173,13 +181,6 @@ beforeEach(() => {
 afterEach(() => cleanup())
 
 describe('R3 accès à la page', () => {
-  it('« Mes versions » suit la liste « Version » dans l’en-tête', async () => {
-    await open()
-    const banner = screen.getByRole('banner')
-    const controls = [...banner.querySelectorAll('select, summary, button')]
-    expect(controls.indexOf(versionsButton())).toBe(controls.indexOf(screen.getByLabelText('Version')) + 1)
-  })
-
   it('la page a son adresse, son titre et sa phrase', async () => {
     await open()
     await versionsPage()
@@ -189,19 +190,7 @@ describe('R3 accès à la page', () => {
       'Une version par offre : chacune montre ce qui compte pour ce poste, à partir de vos informations.',
     )
     expect(screen.queryByRole('tablist')).toBeNull()
-  })
-
-  it('« Précédent » et « Retour à mon CV » reviennent à l’étape quittée', async () => {
-    await open()
-    await userEvent.click(tab('3 Mise en page'))
-    await versionsPage()
-    await travel(() => history.back())
-    expect(location.hash).toBe('#/mise-en-page')
-    expect(tab('3 Mise en page')).toHaveAttribute('aria-selected', 'true')
-    await versionsPage()
-    await userEvent.click(screen.getByRole('button', { name: 'Retour à mon CV' }))
-    expect(location.hash).toBe('#/mise-en-page')
-    expect(tab('3 Mise en page')).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByRole('button', { name: 'Retour à mon CV' })).toBeNull()
   })
 
   it('#/versions sans CV chargé mène à l’accueil', async () => {
@@ -225,8 +214,10 @@ describe('R4 une carte par version', () => {
       'Backend',
       'Globex',
     ])
-    expect(within(card('Version principale')).getByText('Affichée')).toBeInTheDocument()
-    expect(within(card('Backend')).queryByText('Affichée')).toBeNull()
+    expect(lastOpened()).toBe('Version principale')
+    expect(within(card('Backend')).queryByText('Dernière ouverte')).toBeNull()
+    await openThenBack('Globex')
+    expect(lastOpened()).toBe('Globex')
     expect(card('Backend')).toHaveTextContent('Part de : Version principale')
     expect(card('Globex')).toHaveTextContent('Part de : Backend')
     expect(card('Version principale')).not.toHaveTextContent('Part de')
@@ -260,31 +251,12 @@ describe('R4 une carte par version', () => {
     content['x-cv'].versions[2].template = 'creatif'
     content['x-cv'].versions.push({ id: 'casse', name: 'Cassée' })
     await open(content)
+    await userEvent.click(screen.getByRole('link', { name: 'Mes informations' }))
     await versionsPage()
     expect(within(card('Globex')).queryByRole('img')).toBeNull()
     const thumbnail = await within(card('Globex')).findByRole('img', { name: 'Aperçu de la version Globex' })
     expect(decodeURIComponent(thumbnail.getAttribute('src')!)).toContain('data-v="globex" data-t="creatif"')
     expect(await within(card('Cassée')).findByText('Aperçu indisponible')).toBeInTheDocument()
-  })
-})
-
-describe('R5 ouvrir une version', () => {
-  it('« Ouvrir Globex » affiche Globex à l’étape quittée', async () => {
-    await open()
-    await userEvent.click(tab('3 Mise en page'))
-    await versionsPage()
-    await userEvent.click(within(card('Globex')).getByRole('button', { name: 'Ouvrir Globex' }))
-    expect(location.hash).toBe('#/mise-en-page')
-    expect(screen.getByLabelText('Version')).toHaveValue('globex')
-    expect(previewed).toHaveBeenLastCalledWith(expect.any(String), 'globex')
-  })
-
-  it('ouvrir la version déjà affichée revient simplement', async () => {
-    await open()
-    await versionsPage()
-    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir Version principale' }))
-    expect(location.hash).toBe('#/informations/identite')
-    expect(screen.getByLabelText('Version')).toHaveValue('default')
   })
 })
 
@@ -296,7 +268,7 @@ describe('R6 nouvelle version', () => {
     return screen.getByRole('dialog', { name: 'Nouvelle version' })
   }
 
-  it('la boîte demande le nom et le point de départ', async () => {
+  it('la boîte demande le nom, le point de départ et le modèle', async () => {
     const dialog = await startNew()
     expect(within(dialog).getByLabelText('Nom de la version')).toHaveFocus()
     const from = within(dialog).getByLabelText('Partir de la version') as HTMLSelectElement
@@ -312,9 +284,8 @@ describe('R6 nouvelle version', () => {
     await userEvent.selectOptions(within(dialog).getByLabelText('Partir de la version'), 'backend')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Créer' }))
     expect(all(last()).at(-1)).toEqual({ id: 'airbus', name: 'Airbus', base: 'backend' })
-    expect(screen.getByLabelText('Version')).toHaveValue('airbus')
+    expect(lastOpened()).toBe('Airbus')
     expect(location.hash).toBe('#/versions')
-    expect(within(card('Airbus')).getByText('Affichée')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Ouvrir Airbus' })).toHaveFocus()
   })
 
@@ -333,30 +304,47 @@ describe('R6 nouvelle version', () => {
     expect(dialog).toBeNull()
   })
 
-  it('« Créer pour une offre » mène à l’étape 2 de la version principale', async () => {
+  it('« Créer pour une offre » ouvre la version principale sur « Offre »', async () => {
     await open()
-    await userEvent.selectOptions(screen.getByLabelText('Version'), 'backend')
     await versionsPage()
+    await openThenBack('Backend')
     await userEvent.click(screen.getByRole('button', { name: 'Créer pour une offre' }))
-    expect(location.hash).toBe('#/offre')
+    expect(location.hash).toBe('#/versions/default/offre')
     expect(screen.getByLabelText('Version')).toHaveValue('default')
-    await userEvent.type(screen.getByLabelText("Collez l'annonce"), 'Stage Java')
-    expect(screen.getByRole('button', { name: 'Créer une version pour cette offre' })).toBeInTheDocument()
+    expect(screen.getByLabelText("Collez l'annonce")).toBeInTheDocument()
   })
+
+  it('« Modèle » : comme la version de départ par défaut, ou un modèle écrit dans la version', async () => {
+    let dialog = await startNew()
+    const model = within(dialog).getByLabelText('Modèle') as HTMLSelectElement
+    expect([...model.options].map((o) => o.text)).toEqual(['Comme la version de départ', 'Simple', 'Créatif'])
+    expect(model).toHaveValue('')
+    await userEvent.type(within(dialog).getByLabelText('Nom de la version'), 'Airbus')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Créer' }))
+    expect(all(last()).at(-1)).not.toHaveProperty('template')
+    await userEvent.click(screen.getByRole('button', { name: 'Nouvelle version' }))
+    dialog = screen.getByRole('dialog', { name: 'Nouvelle version' })
+    await userEvent.type(within(dialog).getByLabelText('Nom de la version'), 'Thales')
+    await userEvent.selectOptions(within(dialog).getByLabelText('Modèle'), 'creatif')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Créer' }))
+    expect(all(last()).at(-1)).toMatchObject({ id: 'thales', template: 'creatif' })
+  })
+
 })
 
 describe('R8 clavier', () => {
   it('Tab atteint les actions de la page, puis celles de chaque carte', async () => {
     await open()
     await versionsPage()
-    screen.getByRole('button', { name: 'Retour à mon CV' }).focus()
+    within(screen.getByRole('banner')).getByRole('link', { name: 'Mes versions' }).focus()
     const reached: string[] = []
-    while (reached.length < 9) {
+    while (reached.length < 10) {
       await userEvent.tab()
       const el = document.activeElement as HTMLElement
-      if (!el.classList.contains('menu-item')) reached.push(el.getAttribute('aria-label') ?? el.textContent!.trim())
+      if (!el.closest('.menu-item')) reached.push(el.getAttribute('aria-label') ?? el.textContent!.trim())
     }
     expect(reached).toEqual([
+      'Fichier',
       'Nouvelle version',
       'Créer pour une offre',
       'Ouvrir Version principale',
@@ -429,19 +417,19 @@ describe('R7 renommer, supprimer, télécharger le PDF', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Valider' }))
     expect(card('Globex Lyon')).toBeDefined()
     expect(all(last()).map((v) => v.id)).toEqual(['default', 'backend', 'globex-lyon'])
-    expect(screen.getByLabelText('Version')).toHaveValue('default')
+    expect(lastOpened()).toBe('Version principale')
   })
 
   it('renommer la version affichée la garde affichée', async () => {
     await open()
-    await userEvent.selectOptions(screen.getByLabelText('Version'), 'globex')
     await versionsPage()
+    await openThenBack('Globex')
     await act('Globex', 'Renommer…')
     const field = within(screen.getByRole('dialog')).getByLabelText('Nom de la version')
     await userEvent.clear(field)
     await userEvent.type(field, 'Globex Lyon')
     await userEvent.keyboard('{Enter}')
-    expect(screen.getByLabelText('Version')).toHaveValue('globex-lyon')
+    expect(lastOpened()).toBe('Globex Lyon')
   })
 
   it('« Supprimer la version… » : absent pour la principale et la dernière version ; confirmation si des versions en héritent', async () => {
@@ -465,11 +453,10 @@ describe('R7 renommer, supprimer, télécharger le PDF', () => {
 
   it('supprimer la version affichée affiche la version principale', async () => {
     await open()
-    await userEvent.selectOptions(screen.getByLabelText('Version'), 'globex')
     await versionsPage()
+    await openThenBack('Globex')
     await act('Globex', 'Supprimer la version…')
-    expect(screen.getByLabelText('Version')).toHaveValue('default')
-    expect(within(card('Version principale')).getByText('Affichée')).toBeInTheDocument()
+    expect(lastOpened()).toBe('Version principale')
   })
 
   it('« Télécharger le PDF » : fichier de cette version, dans son modèle, sans changer la version affichée', async () => {
@@ -486,7 +473,7 @@ describe('R7 renommer, supprimer, télécharger le PDF', () => {
     await act('Globex', 'Télécharger le PDF')
     expect(exported).toHaveBeenLastCalledWith('globex', 'creatif')
     expect(names).toEqual(['CV_globex.pdf'])
-    expect(screen.getByLabelText('Version')).toHaveValue('default')
+    expect(lastOpened()).toBe('Version principale')
     click.mockRestore()
   })
 

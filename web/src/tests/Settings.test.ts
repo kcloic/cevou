@@ -149,7 +149,8 @@ function versionIn(d: Doc, id: string): Doc {
 async function open(content: object = PROFILE) {
   const file = new File([JSON.stringify(content)], 'profile.json', { type: 'application/json' })
   await userEvent.upload(screen.getByLabelText('Ouvrir mon CV'), file)
-  await userEvent.click(screen.getByRole('tab', { name: '3 Mise en page' }))
+  await userEvent.click(screen.getAllByRole('button', { name: /^Ouvrir / })[0])
+  await userEvent.click(screen.getByRole('tab', { name: 'Mise en page' }))
 }
 
 async function choose(version: string) {
@@ -170,7 +171,7 @@ afterEach(() => cleanup())
 
 describe('R1 origine des valeurs', () => {
   it('l’onglet vient après « Version » et dit d’où vient chaque valeur', async () => {
-    expect(within(screen.getByRole('tablist', { name: 'Étapes' })).getAllByRole('tab').map((t) => t.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['1 Mes informations', '2 Adapter à une offre', '3 Mise en page'])
+    expect(within(screen.getByRole('tablist', { name: 'Onglets de la version' })).getAllByRole('tab').map((t) => t.textContent?.trim())).toEqual(['Offre', 'Contenu', 'Mise en page'])
     await choose('backend')
     expect(block('Couleur')).toHaveTextContent('Comme dans la version « default »')
     expect(block('Police')).toHaveTextContent('Réglage du modèle')

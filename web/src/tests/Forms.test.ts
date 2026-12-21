@@ -125,9 +125,12 @@ function last(): Doc {
 
 async function open(content: object = PROFILE) {
   await userEvent.upload(screen.getByLabelText('Ouvrir mon CV'), file(content))
+  await userEvent.click(screen.getByRole('link', { name: 'Mes informations' }))
 }
 
 async function section(label: string) {
+  if (!screen.queryByRole('button', { name: label }))
+    await userEvent.click(await screen.findByRole('link', { name: 'Mes informations' }))
   await userEvent.click(screen.getByRole('button', { name: label }))
 }
 
@@ -159,7 +162,7 @@ describe('R1 formulaires', () => {
 
   it('chaque rubrique a son formulaire, et l’aperçu suit', async () => {
     await open()
-    for (const label of ['Identité', 'Liens', 'Résumé', 'Expériences', 'Formations', 'Projets', 'Compétences']) {
+    for (const label of ['Identité', 'Liens', 'Expériences', 'Formations', 'Projets', 'Compétences']) {
       expect(screen.getByRole('button', { name: label })).toBeInTheDocument()
     }
     for (const label of ['Langues', 'Certifications', 'Bénévolat', 'Prix', 'Publications', "Centres d'intérêt"]) {
@@ -370,25 +373,6 @@ describe('R2 dates', () => {
   })
 })
 
-describe('R3 résumé', () => {
-  beforeEach(() => render(App))
-
-  it('celui de la version affichée', async () => {
-    await open()
-    await section('Résumé')
-    const summary = screen.getByLabelText('Résumé') as HTMLTextAreaElement
-    expect(summary.value).toBe('Résumé de base')
-    await retype(summary, 'Nouveau')
-    expect(last().basics.summary).toBe('Nouveau')
-    await userEvent.selectOptions(screen.getByLabelText('Version'), 'backend')
-    const backend = screen.getByLabelText('Résumé') as HTMLTextAreaElement
-    expect(backend.value).toBe('Résumé backend')
-    await retype(backend, 'Ciblé')
-    expect(last()['x-cv'].summaries[0].text).toBe('Ciblé')
-    expect(last().basics.summary).toBe('Nouveau')
-  })
-})
-
 describe('R4 ajouter et réordonner', () => {
   beforeEach(() => render(App))
 
@@ -462,7 +446,7 @@ describe('R6 nouveau profil', () => {
     expect(name).toHaveValue('')
     expect(screen.queryByRole('alert')).toBeNull()
     expect(name).not.toHaveAttribute('aria-invalid', 'true')
-    const preview = screen.getByRole('region', { name: 'Aperçu' })
+    const preview = screen.getByRole('region', { name: /^Aperçu/ })
     expect(preview).toHaveTextContent("L'aperçu s'affiche dès que votre nom est écrit.")
     await userEvent.click(name)
     await userEvent.tab()
@@ -604,6 +588,7 @@ describe('R8 fichier modifié à côté', () => {
     expect(screen.getByLabelText('Titre')).toHaveValue('Dev')
     await userEvent.click(screen.getByRole('button', { name: 'Voir un exemple' }))
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Continuer' }))
+    await section('Identité')
     expect(screen.getByLabelText('Nom')).toHaveValue('Exemple')
   })
 

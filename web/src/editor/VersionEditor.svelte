@@ -1,0 +1,137 @@
+<script lang="ts">
+  import { core, type VersionChoice } from '../lib/core'
+  import type { Tab } from '../lib/routes'
+  import OfferPanel from './OfferPanel.svelte'
+  import VersionPanel from './VersionPanel.svelte'
+  import SettingsPanel from './SettingsPanel.svelte'
+
+  let {
+    json,
+    version,
+    versions,
+    tab = $bindable(),
+    everywhere = $bindable(),
+    onversion,
+    onchange,
+  }: {
+    json: string
+    version: string
+    versions: VersionChoice[]
+    tab: Tab
+    everywhere: boolean
+    onversion: (id: string) => void
+    onchange: (json: string, show?: string) => void
+  } = $props()
+
+  const TABS: { key: Tab; label: string }[] = [
+    { key: 'offer', label: 'Offre' },
+    { key: 'content', label: 'Contenu' },
+    { key: 'settings', label: 'Mise en page' },
+  ]
+  let tabs = $state<HTMLButtonElement[]>([])
+  let summaryField = $state<HTMLTextAreaElement>()
+
+  const doc = $derived(JSON.parse(json))
+  const at = $derived(TABS.findIndex((t) => t.key === tab))
+  const name = $derived(versions.find((v) => v.id === version)?.name ?? version)
+  const summary = $derived(tab === 'content' ? core.summaryOf(json, version) : null)
+  const summaryIndex = $derived(
+    summary ? (doc['x-cv']?.summaries ?? []).findIndex((s: { id: string }) => s.id === summary) : -1,
+  )
+
+  function moveTab(e: KeyboardEvent) {
+    const delta = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
+    if (!delta) return
+    e.preventDefault()
+    const next = (at + delta + TABS.length) % TABS.length
+    tab = TABS[next].key
+    tabs[next].focus()
+  }
+
+  function setSummary(text: string) {
+    const d = JSON.parse(json)
+    if (summaryIndex >= 0) d['x-cv'].summaries[summaryIndex].text = text
+    else (d.basics ??= {}).summary = text
+    onchange(JSON.stringify(d))
+  }
+</script>
+
+<section class="editor" aria-labelledby="version-title">
+  <div class="version-head">
+    <nav class="crumbs" aria-label="Fil d'Ariane">
+      <a href="#/versions">Mes versions</a>
+      <span aria-hidden="true">›</span>
+      <label>
+        <span class="sr-only">Version</span>
+        <select value={version} onchange={(e) => onversion(e.currentTarget.value)}>
+          {#each versions as v (v.id)}
+            <option value={v.id}>{v.name}</option>
+          {/each}
+        </select>
+      </label>
+    </nav>
+    <h1 id="version-title" class="sr-only">{name}</h1>
+    <div class="steps" role="tablist" aria-label="Onglets de la version" tabindex="-1" onkeydown={moveTab}>
+      {#each TABS as t, i (t.key)}
+        <button
+          bind:this={tabs[i]}
+          role="tab"
+          id="tab-{t.key}"
+          aria-selected={at === i}
+          aria-controls="tab-panel"
+          tabindex={at === i ? 0 : -1}
+          onclick={() => (tab = t.key)}>{t.label}</button
+        >
+      {/each}
+    </div>
+  </div>
+  <div class="editor-body" role="tabpanel" id="tab-panel" aria-labelledby="tab-{tab}">
+    {#if tab === 'offer'}
+      <OfferPanel {json} {version} bind:everywhere {onchange} />
+    {:else if tab === 'content'}
+      <label>
+        Texte du résumé
+        <textarea
+          bind:this={summaryField}
+          rows="6"
+          value={summaryIndex >= 0 ? doc['x-cv'].summaries[summaryIndex].text : (doc.basics?.summary ?? '')}
+          oninput={(e) => setSummary(e.currentTarget.value)}
+          spellcheck="true"
+          lang="fr"
+        ></textarea>
+      </label>
+      <h2 class="part-title">Ce que montre cette version</h2>
+      <VersionPanel {json} {version} {onchange} onsummary={() => summaryField?.focus()} />
+    {:else}
+      <SettingsPanel {json} {version} bind:everywhere {onchange} />
+    {/if}
+  </div>
+</section>
+
+<style>
+  .version-head {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-6) 0;
+  }
+  .crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+    min-width: 0;
+  }
+  .crumbs a {
+    color: var(--muted);
+  }
+  .crumbs label {
+    min-width: 0;
+  }
+  .crumbs select {
+    max-width: 100%;
+    font-weight: 600;
+  }
+  .version-head .steps {
+    margin: 0;
+  }
+</style>

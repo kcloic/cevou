@@ -129,6 +129,7 @@ vi.mock('../lib/core', () => ({
       d.skills[group].keywords.push(label)
       return JSON.stringify(d)
     },
+    summaryOf: () => null,
     coverageOf: (json: string, version: string, offer: string) => {
       coverageAsked(json, version, offer)
       const inCv = [
@@ -193,7 +194,8 @@ function versionIn(d: Doc, id: string): Doc {
 async function open(content: object = PROFILE) {
   const file = new File([JSON.stringify(content)], 'profile.json', { type: 'application/json' })
   await userEvent.upload(screen.getByLabelText('Ouvrir mon CV'), file)
-  await userEvent.click(screen.getByRole('tab', { name: '2 Adapter à une offre' }))
+  await userEvent.click(screen.getAllByRole('button', { name: /^Ouvrir / })[0])
+  await userEvent.click(screen.getByRole('tab', { name: 'Offre' }))
 }
 
 async function choose(version: string) {
@@ -282,7 +284,7 @@ describe('R11 détails de l\'offre', () => {
 
 describe('R2 lien de l\'offre', () => {
   it('l\'onglet vient après « Mise en page », le lien de la version est cliquable', async () => {
-    expect(within(screen.getByRole('tablist', { name: 'Étapes' })).getAllByRole('tab').map((t) => t.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['1 Mes informations', '2 Adapter à une offre', '3 Mise en page'])
+    expect(within(screen.getByRole('tablist', { name: 'Onglets de la version' })).getAllByRole('tab').map((t) => t.textContent?.trim())).toEqual(['Offre', 'Contenu', 'Mise en page'])
     const link = screen.getByRole('link', { name: 'Ouvrir l\'offre' })
     expect(link).toHaveAttribute('href', 'https://exemple.fr/offre/1')
     expect(link).toHaveAttribute('target', '_blank')
@@ -386,8 +388,8 @@ describe('R1 score', () => {
     await userEvent.type(offerField(), 'Autonomie')
     expect(coverageAsked).toHaveBeenLastCalledWith(expect.any(String), 'acme', 'Autonomie')
     expect(score()).toHaveTextContent('100 %')
-    await userEvent.click(screen.getByRole('tab', { name: '1 Mes informations' }))
-    await userEvent.click(screen.getByRole('tab', { name: '2 Adapter à une offre' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Contenu' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Offre' }))
     expect(offerField()).toHaveValue('Autonomie')
   })
 })
@@ -439,7 +441,7 @@ describe('R3 métiers visés', () => {
     await userEvent.click(screen.getByRole('button', { name: /^Ajouter Conducteur/ }))
     expect(last()['x-cv'].jobs).toEqual(['M1805', 'A1101'])
     expect(versionIn(last(), 'acme').jobs).toBeUndefined()
-    await userEvent.click(screen.getByRole('tab', { name: '3 Mise en page' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Mise en page' }))
     expect(screen.getByLabelText('Pour toutes les versions')).toBeChecked()
   })
 
