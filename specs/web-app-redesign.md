@@ -41,6 +41,8 @@ page de l'offre qui commence par l'annonce.
 
 ### R1 : page d'accueil centrée sur la feuille
 
+> Remplacé en partie par `web-app-flow` (R2) : ouvrir un fichier mène à « Mes versions », créer un CV à « Mes informations ».
+
 Quand aucun CV n'est affiché, alors la page explique l'outil, montre la feuille d'exemple et
 propose ses entrées, sans barre en haut (comme les outils sans serveur : Excalidraw, Squoosh).
 
@@ -72,6 +74,8 @@ Critères d'acceptation :
 
 ### R2 : trois étapes numérotées, version dans l'en-tête
 
+> Remplacé par `web-app-flow` (R1, R3, R5) : plus d'étapes numérotées ; « Mes informations » à part, une version ouverte a les onglets Offre, Contenu, Mise en page.
+
 Quand un CV est ouvert, alors trois onglets numérotés en haut de l'éditeur suivent le parcours :
 « 1 Mes informations », « 2 Adapter à une offre », « 3 Mise en page ». Le choix de ce qu'on
 imprime (version) est dans l'en-tête, à côté du bouton PDF ; le modèle se choisit à l'étape 3.
@@ -93,6 +97,8 @@ Critères d'acceptation :
 - [x] L'alerte « Le CV fait N pages » s'affiche au-dessus de l'aperçu.
 
 ### R3 : en-tête et menu « Fichier »
+
+> En-tête remplacé par `web-app-flow` (R1) : navigation « Mes informations » | « Mes versions », plus de liste « Version ».
 
 Quand un CV est ouvert, alors l'en-tête montre, dans cet ordre : le logo, le nom du CV avec l'état
 d'enregistrement en petit dessous, la liste « Version » et le bouton « Mes versions » (R2 ;
@@ -179,6 +185,8 @@ Critères d'acceptation :
       avant, il mène à `#/`.
 
 ### R8 : une adresse par écran, le retour du navigateur y revient
+
+> Adresses `#/offre` et `#/mise-en-page` remplacées par `#/versions/<id>/<onglet>` (`web-app-flow`, R5).
 
 Quand on change d'écran, alors l'adresse change, et « Précédent » / « Suivant » du navigateur
 reviennent aux écrans visités au lieu de quitter la page.

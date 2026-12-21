@@ -58,6 +58,8 @@ Critères d'acceptation :
 
 ### R3 : accès à la page
 
+> Remplacé par `web-app-flow` (R1, R4) : lien « Mes versions » dans la navigation de l'en-tête, plus de « Retour à mon CV ».
+
 Quand l'utilisateur clique sur « Mes versions » dans l'en-tête, alors la page s'ouvre à l'adresse
 `#/versions`, et l'en-tête est plus simple.
 
@@ -97,6 +99,8 @@ Critères d'acceptation :
 - [x] Un nom long (60 caractères) est coupé sur deux lignes au plus, sans élargir la carte.
 
 ### R5 : ouvrir une version
+
+> Remplacé par `web-app-flow` (R4, R5) : « Ouvrir » mène à `#/versions/<id>/offre` ; la pastille devient « Dernière ouverte ».
 
 Quand l'utilisateur ouvre une carte, alors cette version devient la version affichée et il revient à
 l'étape quittée.
