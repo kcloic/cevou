@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { mainVersion } from './lib/versions'
   import { onDestroy } from 'svelte'
   import { core, type Photo, type ProfileInfo } from './lib/core'
   import { svgSource } from './lib/preview'
@@ -132,7 +133,7 @@
       return false
     }
     const kept = next.versions.find((v) => v.id === version)
-    const chosen = kept ?? next.versions[0]
+    const chosen = kept ?? mainVersion(next.versions)
     template = chosen.template
     version = chosen.id
     if (next.photo !== info?.photo) photo = next.photo ? await loadPhoto(next.photo) : null
@@ -156,7 +157,7 @@
     dirty = true
     try {
       const next = core.profile(text)
-      const chosen = next.versions.find((v) => v.id === (show ?? version)) ?? next.versions[0]
+      const chosen = next.versions.find((v) => v.id === (show ?? version)) ?? mainVersion(next.versions)
       template = chosen.template
       version = chosen.id
       info = next

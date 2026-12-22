@@ -574,6 +574,19 @@ describe('R7 renommer, supprimer, télécharger le PDF', () => {
     expect(lastOpened()).toBe('Version générale')
   })
 
+  it('la version générale est affichée à l’ouverture et après une suppression, où qu’elle soit dans le fichier', async () => {
+    await open({
+      basics: { name: 'A' },
+      'x-cv': { versions: [{ id: 'acme', name: 'Acme' }, { id: 'default' }, { id: 'globex', name: 'Globex' }] },
+    })
+    await versionsPage()
+    expect(lastOpened()).toBe('Version générale')
+    await openThenBack('Globex')
+    await act('Globex', 'Supprimer la version…')
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Supprimer' }))
+    expect(lastOpened()).toBe('Version générale')
+  })
+
   it('« Télécharger le PDF » : fichier de cette version, dans son modèle, sans changer la version affichée', async () => {
     const names: string[] = []
     URL.createObjectURL = vi.fn(() => 'blob:pdf')

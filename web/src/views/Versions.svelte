@@ -1,6 +1,7 @@
 <script lang="ts">
   import { core, type Photo, type TemplateChoice, type VersionChoice } from '../lib/core'
   import { svgSource } from '../lib/preview'
+  import { mainVersion } from '../lib/versions'
   import { tick } from 'svelte'
   import Dialog from '../components/Dialog.svelte'
   import Menu from '../components/Menu.svelte'
@@ -32,7 +33,7 @@
   const stored = $derived<Stored[]>(JSON.parse(json)['x-cv']?.versions ?? [])
   const general = $derived(versions.find((v) => v.id === 'default'))
   const others = $derived(versions.filter((v) => v.id !== 'default'))
-  const main = $derived((general ?? versions[0]).id)
+  const main = $derived(mainVersion(versions).id)
   const nameOf = (id: string) => versions.find((v) => v.id === id)?.name ?? id
 
   let thumbnails = $state<Record<string, string | null>>({})
