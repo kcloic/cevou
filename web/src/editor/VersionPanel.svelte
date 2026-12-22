@@ -72,7 +72,7 @@
   </label>
 
   {#key version}
-    <details>
+    <details class="disclosure">
       <summary>Notes (non imprimées){own.notes?.trim() ? ` : ${excerpt(own.notes)}` : ''}</summary>
       <textarea
         aria-label="Notes (non imprimées)"
@@ -168,10 +168,6 @@
     gap: var(--space-2);
     align-items: center;
     font-weight: 400;
-  }
-  summary {
-    font-weight: 500;
-    cursor: pointer;
   }
   textarea {
     margin-top: var(--space-2);

@@ -619,19 +619,20 @@ mark[data-mark='missing'] {
   font-weight: 700;
 }
 
-.sidebar-more summary {
+.disclosure summary {
   display: flex;
   align-items: center;
   list-style: none;
   cursor: pointer;
 }
 
-.sidebar-more summary::-webkit-details-marker {
+.disclosure summary::-webkit-details-marker {
   display: none;
 }
 
-.sidebar-more summary::after {
+.disclosure summary::after {
   content: '';
+  flex-shrink: 0;
   width: 0.4rem;
   height: 0.4rem;
   margin-left: auto;
@@ -640,8 +641,21 @@ mark[data-mark='missing'] {
   transform: rotate(45deg);
 }
 
-.sidebar-more[open] summary::after {
+.disclosure[open] summary::after {
   transform: rotate(-135deg);
+}
+
+.disclosure > summary:not(.sidebar-item) {
+  gap: var(--space-3);
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--subtle);
+  font-weight: 500;
+}
+
+.disclosure > summary:not(.sidebar-item):hover {
+  background: var(--subtle-hover);
 }
 
 .sidebar-more ul {

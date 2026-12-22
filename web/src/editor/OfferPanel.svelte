@@ -282,7 +282,7 @@
     </Dialog>
   {/if}
 
-  <details class="offer-details" open={Boolean(link) || target.origin === 'own'}>
+  <details class="disclosure offer-details" open={Boolean(link) || target.origin === 'own'}>
     <summary>Détails de l'offre</summary>
     <label>
       Lien de l'offre
@@ -404,10 +404,6 @@
     gap: var(--space-3);
     padding-top: var(--space-4);
     border-top: 1px solid var(--border);
-  }
-  .offer-details summary {
-    font-weight: 500;
-    cursor: pointer;
   }
   p {
     margin: var(--space-1) 0;

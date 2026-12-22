@@ -262,7 +262,7 @@
           {@render entry(s.key, s.label)}
         {/each}
         <li>
-          <details class="sidebar-more" open={rareShown}>
+          <details class="disclosure sidebar-more" open={rareShown}>
             <summary class="sidebar-item">Autres rubriques</summary>
             <ul aria-label="Autres rubriques">
               {#each RARE_SECTIONS as s (s.key)}
