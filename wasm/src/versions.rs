@@ -158,7 +158,7 @@ pub fn base_choices(json: &str, id: &str) -> Result<Vec<String>, String> {
     let p = parse(json)?;
     Ok(ids(&p)
         .into_iter()
-        .filter(|v| !chain(&p, v).iter().any(|w| w["id"] == id))
+        .filter(|v| v != id && !chain(&p, v).iter().any(|w| w["id"] == id))
         .collect())
 }
 
@@ -478,6 +478,8 @@ mod tests {
     fn base_choices_avoid_loops() {
         assert!(base_choices(EXAMPLE, "default").unwrap().is_empty());
         assert_eq!(base_choices(EXAMPLE, "backend").unwrap(), ["default"]);
+        let new = r#"{ "basics": { "name": "" } }"#;
+        assert!(base_choices(new, "default").unwrap().is_empty());
     }
 
     #[test]
