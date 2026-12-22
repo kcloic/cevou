@@ -142,7 +142,7 @@
   </div>
   <div class="editor-body" role="tabpanel" id="tab-panel" aria-labelledby="tab-{tab}">
     {#if tab === 'offer'}
-      <OfferPanel {json} {version} bind:everywhere {onchange} />
+      <OfferPanel {json} {version} {versions} bind:everywhere {onchange} />
     {:else if tab === 'content'}
       <fieldset class="summary">
         <legend>Résumé</legend>
@@ -172,7 +172,7 @@
         </label>
       </fieldset>
       <h2 class="part-title">Ce que montre cette version</h2>
-      <VersionPanel {json} {version} {onchange} />
+      <VersionPanel {json} {version} {versions} {onchange} />
     {:else}
       <SettingsPanel {json} {version} {versions} {templates} {photo} bind:everywhere {onchange} />
     {/if}

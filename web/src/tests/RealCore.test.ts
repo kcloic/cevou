@@ -214,6 +214,35 @@ describe('la page avec le vrai cœur', () => {
     expect(screen.getByRole('radio', { checked: true })).toHaveAttribute('aria-label', 'Créatif')
   })
 
+  it('nom effacé, « Offre » cite encore la version de départ', async () => {
+    await open({
+      ...NAMED,
+      'x-cv': { format: 1, versions: [{ id: 'default', jobs: ['M1805'] }, { id: 'acme', name: 'Acme', base: 'default' }] },
+    })
+    await userEvent.click(screen.getByRole('link', { name: 'Mes informations' }))
+    await type('Prénom', '')
+    await type('Nom', '')
+    await userEvent.click(screen.getByRole('link', { name: 'Mes versions' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir Acme' }))
+    expect(screen.getByText('Comme dans la version « Version générale »')).toBeInTheDocument()
+  })
+
+  it('sans nom écrit, « Contenu » s’ouvre et se modifie', async () => {
+    render(App)
+    await userEvent.click(screen.getByRole('button', { name: 'Créer mon CV' }))
+    await userEvent.click(screen.getByRole('button', { name: /^Projets/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter une entrée' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Mes versions' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir Version générale' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Contenu' }))
+    expect(options('Partir de la version')).toEqual(['Aucune (toutes vos informations)'])
+    await userEvent.click(within(screen.getByRole('group', { name: 'Projets' })).getByRole('checkbox'))
+    expect(within(screen.getByRole('group', { name: 'Projets' })).getByRole('checkbox')).not.toBeChecked()
+    await type('Notes (non imprimées)', 'À finir')
+    expect(screen.getByLabelText('Notes (non imprimées)')).toHaveValue('À finir')
+    expect(within(screen.getByRole('tabpanel')).queryByRole('alert')).toBeNull()
+  })
+
   it('le modèle choisi à la création est celui de la version', async () => {
     const file = await open(NAMED)
     await userEvent.click(screen.getByRole('button', { name: 'Nouvelle version' }))

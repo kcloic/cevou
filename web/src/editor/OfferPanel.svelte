@@ -1,6 +1,6 @@
 <script lang="ts">
   import Highlighted, { type Segment } from '../components/Highlighted.svelte'
-  import { core } from '../lib/core'
+  import { core, type VersionChoice } from '../lib/core'
   import Dialog from '../components/Dialog.svelte'
 
   type Found = { label: string; group: string }
@@ -10,11 +10,13 @@
   let {
     json,
     version,
+    versions,
     everywhere = $bindable(),
     onchange,
   }: {
     json: string
     version: string
+    versions: VersionChoice[]
     everywhere: boolean
     onchange: (json: string, show?: string) => void
   } = $props()
@@ -43,7 +45,7 @@
     query.trim() ? JSON.parse(core.searchJobs(query)) : null,
   )
 
-  const names = $derived(new Map(core.profile(json).versions.map((v) => [v.id, v.name])))
+  const names = $derived(new Map(versions.map((v) => [v.id, v.name])))
   const nameOf = (id: string) => names.get(id) ?? id
 
   function origin(from: string): string {

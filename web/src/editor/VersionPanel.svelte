@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { core } from '../lib/core'
+  import { core, type VersionChoice } from '../lib/core'
   import { excerpt } from '../lib/excerpt'
   import IconButton from '../components/IconButton.svelte'
 
@@ -9,8 +9,14 @@
   let {
     json,
     version,
+    versions,
     onchange,
-  }: { json: string; version: string; onchange: (json: string, show?: string) => void } = $props()
+  }: {
+    json: string
+    version: string
+    versions: VersionChoice[]
+    onchange: (json: string, show?: string) => void
+  } = $props()
 
   const CONTENT = [
     { key: 'education', label: 'Formations' },
@@ -39,7 +45,7 @@
     }
   }
 
-  const names = $derived(new Map(core.profile(json).versions.map((v) => [v.id, v.name])))
+  const names = $derived(new Map(versions.map((v) => [v.id, v.name])))
   const nameOf = (id: string) => names.get(id) ?? id
 
   function label(entry: Item): string {
