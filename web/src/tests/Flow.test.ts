@@ -240,7 +240,7 @@ describe('R5 une version ouverte', () => {
     await userEvent.type(summary, ' Java')
     expect(last()['x-cv'].summaries[0].text).toBe('Résumé développeur Java')
     await userEvent.selectOptions(screen.getByLabelText('Version'), 'default')
-    expect(within(screen.getByRole('tabpanel')).getByRole('textbox', { name: 'Texte du résumé' })).toHaveValue('Résumé général')
+    expect(within(screen.getByRole('tabpanel')).getByRole('textbox', { name: 'Texte du résumé' })).toHaveValue('')
   })
 
   it('« Mise en page » : l’actuelle étape 3', async () => {

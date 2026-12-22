@@ -277,10 +277,14 @@ pub fn fit(cv: &Cv, photo: Option<Photo>, template: &str) -> Result<PagedDocumen
         cv.spacing = spacing;
         Ok(compile(&cv, photo, template)?.pages().len())
     })?;
-    compile(&cv, photo, template)
+    let doc = compile(&cv, photo, template);
+    typst::comemo::evict(KEPT_RENDERS);
+    doc
 }
 
 const SPACING: (f64, f64) = (0.7, 1.5);
+
+const KEPT_RENDERS: usize = 10;
 
 fn fit_spacing(mut pages: impl FnMut(f64) -> Result<usize, Error>) -> Result<f64, Error> {
     let (tightest, widest) = SPACING;
@@ -312,7 +316,20 @@ pub fn pdf(doc: &PagedDocument) -> Result<Vec<u8>, Error> {
             .expect("PDF/UA-1 alone is a valid standard set"),
         ..Default::default()
     };
-    typst_pdf::pdf(doc, &options).map_err(|e| Error::Inaccessible(messages(&e)))
+    typst_pdf::pdf(doc, &options).map_err(|e| {
+        let missing: Vec<&str> = e.iter().filter_map(|d| missing_glyph(&d.message)).collect();
+        if missing.is_empty() {
+            Error::Inaccessible(messages(&e))
+        } else {
+            Error::MissingGlyph(missing.join(" "))
+        }
+    })
+}
+
+fn missing_glyph(message: &str) -> Option<&str> {
+    let (_, rest) = message.split_once("the text `\"")?;
+    let (text, end) = rest.split_once("\"`")?;
+    end.contains("could not be displayed").then_some(text)
 }
 
 pub fn svg(doc: &PagedDocument) -> Vec<String> {
@@ -1057,6 +1074,17 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn emoji_error_names_the_character() {
+        let mut cv = example().cv(DEFAULT_VERSION).unwrap();
+        cv.summary = "Lancement 🚀".into();
+        let doc = compile(&cv, None, "simple").unwrap();
+        assert_eq!(
+            pdf(&doc).map(|_| ()).unwrap_err(),
+            Error::MissingGlyph("🚀".into())
+        );
     }
 
     #[test]

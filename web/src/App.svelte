@@ -117,7 +117,7 @@
     conflict = false
   }
 
-  async function load(text: string, reload = false, fromFile = true) {
+  async function load(text: string, reload = false, fromFile = true): Promise<boolean> {
     let next: ProfileInfo
     try {
       next = core.profile(text)
@@ -129,7 +129,7 @@
         json = ''
         view = 'home'
       }
-      return
+      return false
     }
     const kept = next.versions.find((v) => v.id === version)
     const chosen = kept ?? next.versions[0]
@@ -143,6 +143,7 @@
     refresh()
     if (!reload) view = 'versions'
     else if (view === 'version' && !kept) view = 'versions'
+    return true
   }
 
   function guard(action: () => void) {
@@ -183,13 +184,13 @@
     const text = normalized()
     saveFailed = text === null
     if (text === null || !handle) return
-    if (!overwrite && (await readFile(handle)) !== onDisk) {
-      conflict = true
-      return
-    }
     const previous = onDisk
-    onDisk = text
     try {
+      if (!overwrite && (await readFile(handle)) !== onDisk) {
+        conflict = true
+        return
+      }
+      onDisk = text
       await writeFile(handle, text)
       dirty = false
       stored = true
@@ -205,13 +206,10 @@
     handle = opened
     stopWatching = watch(
       opened,
-      (text) => {
+      async (text) => {
         if (text === onDisk) return
         if (dirty) conflict = true
-        else {
-          onDisk = text
-          load(text, true)
-        }
+        else if (await load(text, true)) onDisk = text
       },
       (message) => (error = message),
     )
@@ -219,8 +217,8 @@
 
   async function reloadFromDisk() {
     conflict = false
-    onDisk = await readFile(handle!)
-    await load(onDisk, true)
+    const text = await readFile(handle!)
+    if (await load(text, true)) onDisk = text
   }
 
   async function saveAs() {
@@ -307,12 +305,18 @@
   }
 
   async function choosePhoto(file: File | undefined) {
-    if (!file || !info?.photo) return
+    if (!file || !info) return
     try {
       const candidate = await photoFromFile(file)
       if (!refresh(candidate)) return
       photo = candidate
-      await savePhoto(info.photo, candidate)
+      const name = info.photo ?? file.name
+      if (!info.photo) {
+        const d = JSON.parse(json)
+        ;(d.basics ??= {}).image = name
+        edit(JSON.stringify(d))
+      }
+      await savePhoto(name, candidate)
     } catch (e) {
       error = String(e)
     }
@@ -479,8 +483,8 @@
           tab = 'offer'
           view = 'version'
         }}
-        onoffer={() => {
-          version = 'default'
+        onoffer={(id) => {
+          version = id
           chooseVersion()
           tab = 'offer'
           view = 'version'
@@ -490,22 +494,20 @@
       />
     {:else if info && (view === 'info' || view === 'version')}
       {#snippet photoChoice()}
-        {#if info?.photo}
-          <label class="btn btn-outline">
-            Choisir la photo « {info.photo} »
-            <input
-              type="file"
-              accept="image/*"
-              onchange={(e) => {
-                const file = e.currentTarget.files?.[0]
-                e.currentTarget.value = ''
-                choosePhoto(file)
-              }}
-            />
-          </label>
-          {#if !photo}
-            <p class="muted">Photo « {info.photo} » non choisie : cliquez sur « Choisir la photo »</p>
-          {/if}
+        <label class="btn btn-outline">
+          {info?.photo ? `Choisir la photo « ${info.photo} »` : 'Choisir une photo'}
+          <input
+            type="file"
+            accept="image/*"
+            onchange={(e) => {
+              const file = e.currentTarget.files?.[0]
+              e.currentTarget.value = ''
+              choosePhoto(file)
+            }}
+          />
+        </label>
+        {#if info?.photo && !photo}
+          <p class="muted">Photo « {info.photo} » non choisie : cliquez sur « Choisir la photo »</p>
         {/if}
       {/snippet}
 

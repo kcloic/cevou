@@ -7,8 +7,8 @@ Pour chaque offre, une **version** choisit ce qui figure, dans quel ordre, avec 
 Le rendu passe par [Typst](https://typst.app), embarqué dans l'outil : PDF propres et lisibles par les ATS,
 une page, rien à installer, aucune donnée envoyée sur le réseau.
 
-> État : le cœur et la ligne de commande fonctionnent. L'application de bureau (formulaires, aperçu en direct)
-> est la prochaine étape, voir [Feuille de route](#feuille-de-route).
+> État : le cœur, la ligne de commande et la page web (formulaires, versions, offre, aperçu en direct)
+> fonctionnent. La suite est dans la [Feuille de route](#feuille-de-route).
 
 ## Essayer
 
@@ -22,14 +22,15 @@ La page fait tout sur votre ordinateur : le profil et la photo ne sont envoyés 
   et `cargo install wasm-bindgen-cli --version 0.2.130 --locked`) :
   `pnpm --dir web install && pnpm --dir web wasm && pnpm --dir web dev`.
 
-Ouvrir `profile.json` (ou « Essayer avec l'exemple », ou « Nouveau profil »), choisir la version et le
-modèle, télécharger le PDF. Le formulaire à gauche modifie chaque rubrique, l'aperçu suit à droite.
+« Créer mon CV », « Voir un exemple » ou ouvrir un fichier existant. « Mes informations » se remplit une
+fois ; « Mes versions » contient une version par offre, avec ses onglets « Offre » (annonce et score),
+« Contenu » et « Mise en page ». L'aperçu suit à droite, puis « Télécharger le PDF ».
 Dans Chrome et Edge, le profil s'enregistre tout seul dans le fichier ouvert (une seconde après la
-dernière frappe, seulement s'il est valide ; un nouveau profil passe d'abord par « Enregistrer le
-profil »). Dans Firefox et Safari, « Télécharger le profil » donne le `profile.json` à garder. Le fichier
-peut aussi se modifier dans un éditeur à côté : la page le relit (« Recharger le profil » dans Firefox et
+dernière frappe, seulement s'il est valide ; un nouveau CV passe d'abord par « Enregistrer mon
+CV »). Dans Firefox et Safari, « Télécharger mon fichier CV » donne le `mon-cv.json` à garder. Le fichier
+peut aussi se modifier dans un éditeur à côté : la page le relit (« Recharger mon CV » dans Firefox et
 Safari) et demande lequel garder si les deux ont changé. La photo (`basics.image`) est
-choisie une fois avec « Choisir la photo » et gardée dans le navigateur ; rien d'autre n'y est stocké.
+choisie une fois dans la rubrique « Identité » et gardée dans le navigateur ; rien d'autre n'y est stocké.
 
 ### En ligne de commande
 
@@ -37,7 +38,7 @@ Prérequis : Rust (`cargo`).
 
 ```bash
 cargo run -q -p cv-outil -- pdf example/profile.json                       # chaque version dans son modèle -> pdf/
-cargo run -q -p cv-outil -- pdf example/profile.json --tous                # chaque version dans les 6 modèles
+cargo run -q -p cv-outil -- pdf example/profile.json --tous                # chaque version dans les 12 modèles
 cargo run -q -p cv-outil -- modeles                                        # liste des modèles
 cargo run -q -p cv-outil -- score example/profile.json backend offre.txt   # compétences de l'offre présentes / absentes
 cargo run -q -p cv-outil -- suggest example/profile.json offre.txt acme    # ajoute une version adaptée à l'offre
@@ -60,7 +61,7 @@ affichés sont conservés quand l'outil réécrit le fichier. Sections affichée
 | `projects` | `name`, `description`, `highlights` (puces), dates |
 | `work` | `position` (titre), `name` + `location` (lieu), `highlights`, dates |
 | `skills` (`name`, `keywords`), `languages` (`language`, `fluency`) | Affichés tels quels ; la page web propose pour `fluency` : Langue maternelle, Bilingue, Courant (C2), Courant (C1), Intermédiaire (B2), Intermédiaire (B1), Notions (A2), Débutant (A1) |
-| `x-cv` | Nos ajouts : `format`, `summaries` (résumés, `id` + `text`), `versions` |
+| `x-cv` | Nos ajouts : `format`, `summaries` (résumés, `id` + `text`), `versions`, `jobs` (métiers visés, codes ROME), `settings` (mise en page) |
 
 - Chaque entrée de `education`, `projects` et `work` a un `id` (généré s'il manque : `project-1`…).
 - Dates : `startDate` / `endDate` au format `2025`, `2025-04` ou `2025-04-01` ; sans `endDate` :
@@ -81,6 +82,8 @@ Une version :
 }
 ```
 
+- `name` (nom affiché dans la page), `offer` (lien de l'offre), `offerText` (texte de l'annonce) : facultatifs,
+  jamais imprimés.
 - `base` : un champ absent est repris de cette version. Une liste réécrite remplace celle de la base.
 - `education`, `projects`, `work` : entrées retenues, dans l'ordre ; `"bullets": [1, 3]` : seulement
   les puces 1 et 3 (numérotées à partir de 1) ; toutes si absent.
@@ -173,12 +176,11 @@ Décisions prises :
 
 1. **Cœur Rust + CLI** : fait.
 2. **Page web** Svelte 5 (TypeScript) sur le cœur compilé en WebAssembly, sans serveur ni installation :
-   aperçu en direct et export PDF (fait), puis formulaires du profil et enregistrement, puis versions
-   (cocher, réordonner, choisir les puces) et réglages. Image Docker/Podman pour la servir en local.
+   aperçu en direct, export PDF, formulaires, enregistrement, versions et réglages : fait. Image Docker/Podman pour la servir en local.
    Une application de bureau (Tauri, même page) reste possible plus tard si l'on a besoin de fichiers
    natifs ou de l'IA locale.
 3. **Écran ATS** en deux colonnes : offre collée avec compétences surlignées (présentes / absentes), score,
-   et pour chaque manquante « je l'ai » (où l'ajouter) ou « je ne l'ai pas ».
+   et pour chaque manquante « Je l'ai » (où l'ajouter) : fait.
 4. **Matching par le sens** : embeddings locaux (petit modèle multilingue) pour classer projets et puces
    par proximité avec l'offre, en plus des mots-clés. Contrôle de la lecture du PDF façon ATS
    (ordre du texte, rubriques, coordonnées).

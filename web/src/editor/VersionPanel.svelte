@@ -165,7 +165,11 @@
   ul ul {
     padding-left: var(--space-6);
   }
+  li > ul {
+    margin-top: var(--space-2);
+  }
   li > button {
+    margin-top: var(--space-1);
     max-width: 100%;
     height: auto;
     min-height: var(--control-height);

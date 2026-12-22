@@ -75,8 +75,10 @@
   }
 
   function setSummary(text: string) {
-    const d = JSON.parse(json)
-    if (summaryIndex >= 0) d['x-cv'].summaries[summaryIndex].text = text
+    const unlinked = summaryIndex < 0 && explicit.length > 0
+    const d = JSON.parse(unlinked ? core.newSummary(json, version) : json)
+    if (unlinked) d['x-cv'].summaries.at(-1).text = text
+    else if (summaryIndex >= 0) d['x-cv'].summaries[summaryIndex].text = text
     else (d.basics ??= {}).summary = text
     onchange(JSON.stringify(d))
   }
@@ -135,7 +137,7 @@
           <textarea
             bind:this={summaryField}
             rows="6"
-            value={summaryIndex >= 0 ? doc['x-cv'].summaries[summaryIndex].text : (doc.basics?.summary ?? '')}
+            value={summaryIndex >= 0 ? doc['x-cv'].summaries[summaryIndex].text : explicit.length ? '' : (doc.basics?.summary ?? '')}
             oninput={(e) => setSummary(e.currentTarget.value)}
             spellcheck="true"
             lang="fr"

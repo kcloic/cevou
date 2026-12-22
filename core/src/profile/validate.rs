@@ -12,7 +12,8 @@ use crate::render;
 impl Profile {
     pub fn from_json(json: &str) -> Result<Profile, Error> {
         let invalid = |e: serde_json::Error| Error::InvalidJson(e.to_string());
-        let value: serde_json::Value = serde_json::from_str(json).map_err(invalid)?;
+        let mut value: serde_json::Value = serde_json::from_str(json).map_err(invalid)?;
+        strip_nulls(&mut value);
         if let Some(format) = value["x-cv"]["format"].as_u64()
             && format > FORMAT.into()
         {
@@ -84,10 +85,30 @@ impl Profile {
     }
 }
 
+pub fn strip_nulls(value: &mut serde_json::Value) {
+    match value {
+        serde_json::Value::Object(fields) => {
+            fields.retain(|_, v| !v.is_null());
+            fields.values_mut().for_each(strip_nulls);
+        }
+        serde_json::Value::Array(items) => {
+            items.retain(|v| !v.is_null());
+            items.iter_mut().for_each(strip_nulls);
+        }
+        _ => {}
+    }
+}
+
 fn fill_ids<'a>(prefix: &str, ids: impl Iterator<Item = &'a mut String>) {
-    for (n, id) in ids.enumerate() {
+    let mut ids: Vec<&mut String> = ids.collect();
+    let mut taken: HashSet<String> = ids.iter().map(|id| id.to_string()).collect();
+    for (n, id) in ids.iter_mut().enumerate() {
         if id.is_empty() {
-            *id = format!("{prefix}-{}", n + 1);
+            **id = (n + 1..)
+                .map(|n| format!("{prefix}-{n}"))
+                .find(|id| !taken.contains(id))
+                .expect("an unused number exists");
+            taken.insert(id.to_string());
         }
     }
 }
@@ -229,6 +250,30 @@ mod tests {
         assert_eq!(cv.summary, "Mathématicienne.");
         assert_eq!(cv.experience[0].id, "work-1");
         assert_eq!(cv.experience[0].dates, "1842 - aujourd'hui");
+    }
+
+    #[test]
+    fn nulls_and_links_without_address_are_ignored() {
+        let p = Profile::from_json(
+            r#"{"basics": {"name": "A B", "url": null, "profiles": [{}, {"network": "GitHub", "url": " "}]},
+                "work": [{"name": "W", "position": "X", "startDate": "2024", "endDate": null, "highlights": [null, "h"]}]}"#,
+        )
+        .unwrap();
+        let cv = p.cv(DEFAULT_VERSION).unwrap();
+        assert_eq!(cv.experience[0].dates, "2024 - aujourd'hui");
+        assert_eq!(cv.experience[0].bullets, ["h"]);
+        assert!(cv.identity.links.is_empty());
+        render::compile(&cv, None, "simple").unwrap();
+    }
+
+    #[test]
+    fn generated_ids_avoid_existing_ones() {
+        let p = Profile::from_json(
+            r#"{"basics": {"name": "A B"}, "projects": [{"id": "project-2"}, {}, {}]}"#,
+        )
+        .unwrap();
+        let ids: Vec<&str> = p.projects.iter().map(|p| p.id.as_str()).collect();
+        assert_eq!(ids, ["project-2", "project-3", "project-4"]);
     }
 
     #[test]

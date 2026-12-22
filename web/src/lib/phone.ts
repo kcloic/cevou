@@ -21,6 +21,8 @@ export const COUNTRIES = [
   { code: 'other', name: 'Autre pays', dial: '' },
 ]
 
+const KEEPS_LEADING_ZERO = ['CI', 'IT']
+
 const digits = (number: string) => number.replace(/[\s.()-]/g, '')
 
 export function splitPhone(phone: string | undefined): { country: string; number: string } {
@@ -36,7 +38,7 @@ export function joinPhone(country: string, number: string): string {
   const text = number.trim()
   const dial = COUNTRIES.find((c) => c.code === country)?.dial
   if (!text || country === 'FR' || !dial) return text
-  return `${dial} ${text.replace(/^0+/, '')}`
+  return `${dial} ${KEEPS_LEADING_ZERO.includes(country) ? text : text.replace(/^0+/, '')}`
 }
 
 export function phoneProblem(country: string, number: string): string {

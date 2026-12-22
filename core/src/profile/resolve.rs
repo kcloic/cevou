@@ -149,6 +149,7 @@ impl Profile {
         let mut links: Vec<Link> = b
             .profiles
             .iter()
+            .filter(|p| !p.url.trim().is_empty())
             .map(|p| Link {
                 label: p.network.clone(),
                 url: p.url.clone(),

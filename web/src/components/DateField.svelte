@@ -5,8 +5,9 @@
     label,
     value,
     disabled = false,
+    required = false,
     onchange,
-  }: { label: string; value: string | undefined; disabled?: boolean; onchange: (value: string) => void } = $props()
+  }: { label: string; value: string | undefined; disabled?: boolean; required?: boolean; onchange: (value: string) => void } = $props()
 
   let month = $state('')
   let year = $state('')
@@ -22,8 +23,8 @@
 
   function write() {
     const joined = joinDate(month, year)
-    invalid = joined === null
-    if (joined === null) return
+    invalid = joined === null || (required && joined === '')
+    if (joined === null || invalid) return
     seen = joined || undefined
     onchange(joined)
   }

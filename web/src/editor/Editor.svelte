@@ -122,10 +122,14 @@
     else update((d) => (read(d, current.path.slice(0, -1))[current.path.at(-1)!] ??= []).push({}))
   }
 
+  function blank(item: Item): boolean {
+    return Object.entries(item).every(([key, value]) => key === 'id' || [value].flat().every((v) => v === ''))
+  }
+
   function askRemove(index: number) {
     const id = items[index].id
     const versions = id && current.path.length === 1 ? core.usedBy(json, current.key, id) : []
-    if (versions.length > 0) pending = { index, versions }
+    if (versions.length > 0 || !blank(items[index])) pending = { index, versions }
     else remove(index)
   }
 
@@ -370,6 +374,7 @@
                     label="Fin"
                     value={item.endDate}
                     disabled={!item.endDate}
+                    required
                     onchange={(v) => setField(index, 'endDate', v)}
                   />
                 </div>
@@ -417,7 +422,11 @@
                 risky={{ label: 'Supprimer', run: () => remove(index) }}
                 danger
               >
-                <p>Cette entrée est utilisée par les versions : {pending.versions.join(', ')}. La supprimer partout ?</p>
+                {#if pending.versions.length}
+                  <p>Cette entrée est utilisée par les versions : {pending.versions.join(', ')}. La supprimer partout ?</p>
+                {:else}
+                  <p>Supprimer « {entrySummary(current, item)} » ? Son contenu sera perdu.</p>
+                {/if}
               </Dialog>
             {/if}
         </li>

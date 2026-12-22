@@ -54,6 +54,7 @@ pub enum Error {
     InvalidPhoto(String),
     Typst(String),
     Inaccessible(String),
+    MissingGlyph(String),
 }
 
 impl fmt::Display for Error {
@@ -140,6 +141,10 @@ impl fmt::Display for Error {
                 crate::render::PHOTO_FORMATS.join(", ")
             ),
             Error::Typst(m) => write!(f, "erreur de mise en page : {m}"),
+            Error::MissingGlyph(text) => write!(
+                f,
+                "caractère impossible à imprimer : « {text} » (emoji ou alphabet absent des polices). Retirez-le du CV pour créer le PDF."
+            ),
             Error::Inaccessible(m) => write!(
                 f,
                 "le PDF ne respecte pas la norme d'accessibilité (PDF/UA-1) : {m}. C'est un défaut du modèle, à signaler."

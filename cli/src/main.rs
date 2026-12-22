@@ -119,7 +119,12 @@ fn score(path: &str, version: &str, offer: &str) -> Result<(), String> {
 
 fn suggest(path: &str, offer: &str, name: &str) -> Result<(), String> {
     let mut p = load(path)?;
-    let v = SkillCatalog::default().suggest_version(&p, &read(offer)?, name, DEFAULT_VERSION)?;
+    let base = p
+        .version(DEFAULT_VERSION)
+        .unwrap_or(&p.extension.versions[0])
+        .id
+        .clone();
+    let v = SkillCatalog::default().suggest_version(&p, &read(offer)?, name, &base)?;
     println!("{}", serde_json::to_string_pretty(&v).unwrap());
     if v.projects.is_none() {
         println!("{NO_MATCHING_PROJECT}");

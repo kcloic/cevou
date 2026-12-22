@@ -217,7 +217,7 @@ describe('R5 aperçu en direct', () => {
     }
     await vi.advanceTimersByTimeAsync(1100)
     await waitFor(() =>
-      expect(screen.getByRole('alert')).toHaveTextContent("Le profil n'est plus lisible (déplacé ou supprimé ?)"),
+      expect(screen.getByRole('alert')).toHaveTextContent("Votre fichier CV n'est plus lisible (déplacé ou supprimé ?)"),
     )
     expect(pages()[0]).toContain('data-mark="v2"')
   })

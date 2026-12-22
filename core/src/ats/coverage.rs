@@ -1,3 +1,5 @@
+use unicode_normalization::UnicodeNormalization;
+
 use super::SkillCatalog;
 use super::catalog::{Concept, word_spans};
 use crate::profile::Cv;
@@ -53,6 +55,7 @@ impl Coverage {
 
 impl SkillCatalog {
     pub fn offer_segments(&self, offer: &str, cv: &Cv) -> Vec<Segment> {
+        let offer = &offer.nfc().collect::<String>();
         let in_cv = self.weights(&cv.text());
         let all = self.matches(offer);
         let mut kept: Vec<(usize, usize, usize)> = all
@@ -102,6 +105,7 @@ impl SkillCatalog {
     }
 
     pub fn coverage(&self, offer: &str, cv: &Cv, jobs: &[String]) -> Coverage {
+        let offer = &offer.nfc().collect::<String>();
         let in_cv = self.weights(&cv.text());
         let in_jobs = |c: &Concept, core_only: bool| {
             c.jobs
@@ -333,5 +337,24 @@ mod tests {
     #[test]
     fn no_jobs_means_no_job_section() {
         assert!(coverage("Java", &[]).job_missing.is_empty());
+    }
+
+    #[test]
+    fn decomposed_accents_are_recognized() {
+        let cv = crate::profile::example().cv("default").unwrap();
+        let offer = "Base de données, sécurité";
+        let decomposed: String = offer.nfd().collect();
+        assert_ne!(offer, decomposed);
+        let t = SkillCatalog::default();
+        let labels = |offer: &str| {
+            let c = t.coverage(offer, &cv, &[]);
+            c.present.into_iter().map(|f| f.label).collect::<Vec<_>>()
+        };
+        assert_eq!(labels(&decomposed), labels(offer));
+        assert!(!labels(offer).is_empty());
+        assert_eq!(
+            t.offer_segments(&decomposed, &cv),
+            t.offer_segments(offer, &cv)
+        );
     }
 }

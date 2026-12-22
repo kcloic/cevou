@@ -119,7 +119,11 @@ vi.mock('../lib/core', () => ({
     },
     offerMarks: () => '[]',
     suggestVersion: () => '{}',
-    setSetting: (json: string) => json,
+    setSetting: (json: string, version: string, key: string, value: string) =>
+      change(json, (d) => {
+        const v = all(d).find((v) => v.id === version)!
+        v.settings = { ...v.settings, [key]: JSON.parse(value) }
+      }),
     palette: () => [],
     defaultTitles: () => ({}),
     settingsOf: () =>
@@ -321,13 +325,13 @@ describe('R6 nouvelle version', () => {
     expect(model).toHaveValue('')
     await userEvent.type(within(dialog).getByLabelText('Nom de la version'), 'Airbus')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Créer' }))
-    expect(all(last()).at(-1)).not.toHaveProperty('template')
+    expect(all(last()).at(-1)).not.toHaveProperty('settings')
     await userEvent.click(screen.getByRole('button', { name: 'Nouvelle version' }))
     dialog = screen.getByRole('dialog', { name: 'Nouvelle version' })
     await userEvent.type(within(dialog).getByLabelText('Nom de la version'), 'Thales')
     await userEvent.selectOptions(within(dialog).getByLabelText('Modèle'), 'creatif')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Créer' }))
-    expect(all(last()).at(-1)).toMatchObject({ id: 'thales', template: 'creatif' })
+    expect(all(last()).at(-1)).toMatchObject({ id: 'thales', settings: { template: 'creatif' } })
   })
 
 })

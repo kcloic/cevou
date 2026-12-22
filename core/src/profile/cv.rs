@@ -1,4 +1,5 @@
 use serde::Serialize;
+use unicode_normalization::UnicodeNormalization;
 
 use super::{DEFAULT_VERSION, Settings};
 use crate::render;
@@ -147,7 +148,7 @@ impl Cv {
                 t.extend(e.bullets.iter().cloned());
             }
         }
-        t.join("\n")
+        t.join("\n").nfc().collect()
     }
 }
 

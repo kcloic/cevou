@@ -277,6 +277,10 @@
   .swatch {
     border-left: 1.2rem solid var(--swatch);
   }
+  .swatches button[aria-pressed='true'] {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+  }
   .origin {
     margin: 0;
     font-size: 0.875rem;

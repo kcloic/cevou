@@ -22,7 +22,7 @@ Page web (`web/`, Node ≥ 22 et pnpm ; une fois : `rustup target add wasm32-unk
 `cargo install wasm-bindgen-cli --version 0.2.130 --locked`, même version que dans `Cargo.lock`) :
 - Installer : `pnpm --dir web install`
 - Générer le WASM (après toute modif de `core/`, `wasm/` ou `templates/`) : `pnpm --dir web wasm`
-  (profil cargo `wasm` : ~29,8 Mo bruts, ~11,1 Mo compressés)
+  (profil cargo `wasm` : ~34 Mo bruts, ~11,9 Mo compressés)
 - Développement : `pnpm --dir web dev` ; tests : `pnpm --dir web test` ; types : `pnpm --dir web check`
 - Build : `pnpm --dir web build` (→ `web/dist`) ; conteneur : `podman build -t cv-outil .` puis
   `podman run --rm -p 8080:8080 cv-outil`
@@ -57,8 +57,11 @@ Ne rien faire de ce que la spec met hors périmètre.
   éditer ; corriger ou compléter dans `skills/keywords.txt` (prioritaire sur JobAlign et ESCO).
 - Aucun accès réseau ni disque pendant le rendu (`render/`) : garder ce principe.
 - `web/` : toute la logique est dans `wasm/` (testée par `cargo test`) ; le Svelte affiche et transmet.
-  Les tests Vitest remplacent `src/lib/core.ts` par un faux module : un vrai bug de rendu ne s'y voit pas.
+  Les tests Vitest remplacent `src/lib/core.ts` par un faux module, sauf `RealCore.test.ts`, qui charge le
+  vrai WASM : tout nouvel appel au cœur s'y teste. `pnpm test` reconstruit donc d'abord le WASM.
   `web/src/wasm/` est généré (ignoré par git).
+- Typst garde ses calculs en cache : `render::fit` appelle `comemo::evict`, sinon la mémoire de la page
+  grossit à chaque frappe.
 - Changer un type de `profile/model.rs` change le schéma : régénérer
   `cargo run -q -p cv-outil -- schema > schema/profile.schema.json` (sinon un test échoue).
 

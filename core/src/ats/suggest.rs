@@ -1,3 +1,5 @@
+use unicode_normalization::UnicodeNormalization;
+
 use super::SkillCatalog;
 use crate::Error;
 use crate::profile::{Entry, Profile, Selection, Version};
@@ -41,10 +43,9 @@ impl SkillCatalog {
         if profile.version(id).is_ok() {
             return Err(Error::VersionExists(id.into()));
         }
-        profile.version(base)?;
-        let offer = self.offer_weights(offer);
+        let shown = profile.resolved_version(base)?.projects.unwrap_or_default();
+        let offer = self.offer_weights(&offer.nfc().collect::<String>());
         let project_entries = profile.project_entries()?;
-        let work_entries = profile.work_entries()?;
         let projects: Vec<_> = self
             .rank(&offer, &project_entries)
             .into_iter()
@@ -59,24 +60,22 @@ impl SkillCatalog {
                 ..Default::default()
             });
         }
-        let experience = self.rank(&offer, &work_entries);
-        let scores = |v: &[(&Entry, usize)]| {
-            v.iter()
-                .map(|(e, s)| format!("{}={s}", e.id))
-                .collect::<Vec<_>>()
-                .join(" ")
-        };
-        let ids = |v: &[(&Entry, usize)]| v.iter().map(|(e, _)| Selection::all(&e.id)).collect();
+        let scores: Vec<String> = projects
+            .iter()
+            .map(|(e, s)| format!("{}={s}", e.id))
+            .collect();
+        let selections = projects
+            .iter()
+            .map(|(e, _)| {
+                let kept = shown.iter().find(|s| s.id == e.id);
+                kept.cloned().unwrap_or_else(|| Selection::all(&e.id))
+            })
+            .collect();
         Ok(Version {
             id: id.into(),
             base: Some(base.into()),
-            notes: format!(
-                "Proposée d'après l'offre. Scores : {} | {}",
-                scores(&projects),
-                scores(&experience)
-            ),
-            projects: Some(ids(&projects)),
-            work: Some(ids(&experience)),
+            notes: format!("Proposée d'après l'offre. Scores : {}", scores.join(" ")),
+            projects: Some(selections),
             ..Default::default()
         })
     }
@@ -101,6 +100,22 @@ mod tests {
         assert!(projects.len() <= MAX_PROJECTS);
         p.extension.versions.push(v);
         p.validate().unwrap();
+    }
+
+    #[test]
+    fn suggestion_keeps_the_experiences_and_bullets_of_the_base() {
+        let p = example();
+        let v = SkillCatalog::default()
+            .suggest_version(&p, "Python, SQLite, Raspberry Pi", "acme", "backend")
+            .unwrap();
+        assert!(v.work.is_none());
+        let bullets = |projects: &[Selection]| {
+            let meteo = projects.iter().find(|s| s.id == "meteo").unwrap();
+            meteo.bullets.clone()
+        };
+        let base = p.version("backend").unwrap().projects.clone().unwrap();
+        assert!(bullets(&base).is_some());
+        assert_eq!(bullets(&v.projects.unwrap()), bullets(&base));
     }
 
     #[test]

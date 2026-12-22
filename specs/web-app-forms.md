@@ -54,7 +54,7 @@ Quand l'utilisateur saisit une date, alors il choisit un mois (facultatif) et un
 
 Critères d'acceptation :
 - [x] Mois « avril », année « 2025 » → `"2025-04"` ; mois vide, année « 2025 » → `"2025"` ;
-      année vide → champ absent.
+      année vide → champ absent, sauf « Fin » : la date reste, seule la case « En cours » la retire.
 - [x] L'année n'accepte que 4 chiffres ; « 25 » → la date n'est pas écrite et le champ est signalé
       « Année sur 4 chiffres ».
 - [x] « En cours » coché → `endDate` absent (affiché « aujourd'hui ») et la fin est désactivée.
@@ -68,7 +68,8 @@ Quand l'utilisateur modifie le résumé, alors il modifie celui que montre la ve
 Critères d'acceptation :
 - [x] Exemple, version `backend` (résumé `backend` dans `x-cv.summaries`) : le champ montre ce texte et
       le modifier ne change que ce résumé.
-- [x] Une version sans résumé propre ni hérité : le champ modifie `basics.summary`.
+- [x] Une version sans résumé propre ni hérité : le champ crée un résumé pour elle (`basics.summary`
+      seulement si le profil n'a encore aucune version écrite).
 
 ### R4 : ajouter et réordonner entrées et puces
 
@@ -100,7 +101,7 @@ Critères d'acceptation :
 - [x] Supprimer `stage` dans l'exemple → message « Cette entrée est utilisée par les versions : default.
       La supprimer partout ? » ; « Supprimer » la retire de `work` et de chaque version ; « Annuler »
       ne change rien.
-- [x] Une entrée qu'aucune version ne liste est supprimée sans confirmation.
+- [x] Une entrée qu'aucune version ne liste est supprimée après confirmation, sans si elle est vide.
 - [x] Après suppression, le profil reste valide (`profile(json)` ne renvoie pas d'erreur).
 
 ### R6 : nouveau profil

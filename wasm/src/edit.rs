@@ -1,6 +1,8 @@
-use cv_core::profile::{FORMAT, Profile, split_name};
+use cv_core::profile::{FORMAT, Profile, split_name, strip_nulls};
 use serde_json::{Value, json};
 use wasm_bindgen::prelude::*;
+
+use crate::versions::completed;
 
 const PREFIXES: [(&str, &str); 3] = [
     ("education", "education"),
@@ -78,12 +80,17 @@ pub fn empty_profile() -> String {
 #[wasm_bindgen(js_name = withIds)]
 pub fn with_ids(json: &str) -> Result<String, String> {
     let mut p = parse(json)?;
-    for (section, prefix) in PREFIXES {
+    strip_nulls(&mut p);
+    let core = completed(&p)?;
+    let ids: [(&str, Vec<&String>); 3] = [
+        ("education", core.education.iter().map(|e| &e.id).collect()),
+        ("projects", core.projects.iter().map(|e| &e.id).collect()),
+        ("work", core.work.iter().map(|e| &e.id).collect()),
+    ];
+    for (section, ids) in ids {
         if let Some(all) = p.get_mut(section).and_then(Value::as_array_mut) {
-            for (n, e) in all.iter_mut().enumerate() {
-                if e.is_object() && e.get("id").is_none_or(|id| id.as_str() == Some("")) {
-                    e["id"] = json!(format!("{prefix}-{}", n + 1));
-                }
+            for (e, id) in all.iter_mut().zip(ids) {
+                e["id"] = json!(id);
             }
         }
     }

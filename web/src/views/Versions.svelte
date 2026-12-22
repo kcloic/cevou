@@ -22,7 +22,7 @@
     version: string
     photo: Photo | null
     onopen: (id: string) => void
-    onoffer: () => void
+    onoffer: (id: string) => void
     onchange: (json: string, show?: string) => void
     ondownload: (id: string, template: string) => void
   } = $props()
@@ -30,12 +30,13 @@
   type Stored = { id: string; base?: string; offer?: string; offerText?: string }
 
   const stored = $derived<Stored[]>(JSON.parse(json)['x-cv']?.versions ?? [])
+  const main = $derived((versions.find((v) => v.id === 'default') ?? versions[0]).id)
   const nameOf = (id: string) => versions.find((v) => v.id === id)?.name ?? id
 
   let thumbnails = $state<Record<string, string | null>>({})
   let creating = $state(false)
   let newName = $state('')
-  let newBase = $state('default')
+  let newBase = $state('')
   let newTemplate = $state('')
   let nameError = $state('')
   let renaming = $state<string | null>(null)
@@ -81,7 +82,7 @@
 
   function startNew() {
     newName = ''
-    newBase = 'default'
+    newBase = main
     newTemplate = ''
     nameError = ''
     creating = true
@@ -91,7 +92,7 @@
     try {
       const id = core.versionId(json, newName, null)
       const added = core.addVersion(json, newBase, newName)
-      const next = newTemplate ? core.setVersionField(added, id, 'template', newTemplate) : added
+      const next = newTemplate ? core.setSetting(added, id, 'template', JSON.stringify(newTemplate), false) : added
       creating = false
       onchange(next, id)
       await tick()
@@ -147,7 +148,7 @@
   <p class="lead">Une version par offre : chacune montre ce qui compte pour ce poste, à partir de vos informations.</p>
   <div class="page-actions">
     <button class="btn btn-primary" onclick={startNew}>Nouvelle version</button>
-    <button class="btn btn-secondary" onclick={onoffer}>Créer pour une offre</button>
+    <button class="btn btn-secondary" onclick={() => onoffer(main)}>Créer pour une offre</button>
   </div>
   {#if failure}
     <p role="alert" class="alert alert-error">{failure}</p>

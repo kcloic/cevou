@@ -46,7 +46,7 @@ export function watch(
       if (last !== null && file.lastModified !== last) onChange(await file.text())
       last = file.lastModified
     } catch {
-      onError("Le profil n'est plus lisible (déplacé ou supprimé ?) : rouvrez-le avec « Ouvrir mon profil ».")
+      onError("Votre fichier CV n'est plus lisible (déplacé ou supprimé ?) : rouvrez-le avec « Ouvrir mon CV ».")
     }
   }, 1000)
   return () => clearInterval(timer)

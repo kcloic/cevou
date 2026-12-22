@@ -88,7 +88,8 @@ Critères d'acceptation :
       nouveau choix.
 - [x] Une photo dans un format non pris en charge (autre que png, jpg, jpeg, gif, webp, svg) affiche le
       message de `Error::InvalidPhoto`, quel que soit le modèle, et n'est pas gardée dans le navigateur.
-- [x] `basics.image` vide ou en `https://…` : aucun bouton photo.
+- [x] `basics.image` vide ou en `https://…` : bouton « Choisir une photo », qui écrit le nom du fichier
+      choisi dans `basics.image`.
 
 ### R5 : aperçu en direct
 
