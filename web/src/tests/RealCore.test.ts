@@ -164,6 +164,18 @@ describe('la page avec le vrai cœur', () => {
     expect(core.fileName(core.example(), 'backend')).toBe('CV_Camille_MARTIN_backend.pdf')
   })
 
+  it('l’exemple montre une offre : lien, annonce, compétences présentes et absentes', async () => {
+    render(App)
+    await userEvent.click(screen.getByRole('button', { name: 'Voir un exemple' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Ouvrir Stage backend' }))
+    expect(screen.getByLabelText("Lien de l'offre")).toHaveValue('https://example.com/offres/stage-backend-java')
+    const { offerText } = JSON.parse(core.example())['x-cv'].versions[1]
+    const coverage = JSON.parse(core.coverageOf(core.example(), 'backend', offerText))
+    expect(coverage.present.length).toBeGreaterThan(0)
+    expect(coverage.missing.length).toBeGreaterThan(0)
+    expect(screen.getByRole('tabpanel')).toHaveTextContent(`${coverage.percentage} %`)
+  })
+
   it('un nouveau CV a une « Version générale » ; un nom choisi est gardé', async () => {
     render(App)
     await userEvent.click(screen.getByRole('button', { name: 'Créer mon CV' }))

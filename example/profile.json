@@ -220,6 +220,8 @@
         "id": "backend",
         "name": "Stage backend",
         "base": "default",
+        "offer": "https://example.com/offres/stage-backend-java",
+        "offerText": "Stage de fin d'études en backend Java\nLyon, 6 mois, à partir de février\n\nAu sein d'une équipe de six personnes, vous participez au développement de notre plateforme de réservation.\n\nVos missions :\n- développer des API REST avec Java et Spring Boot ;\n- faire évoluer la base de données PostgreSQL ;\n- écrire des tests unitaires et participer aux revues de code ;\n- déployer la plateforme avec Docker et Kubernetes.\n\nVotre profil :\n- Master ou école d'ingénieur en informatique ;\n- bonnes bases en Java, SQL et Git ;\n- une première expérience de GitLab CI ou d'Angular est un plus.",
         "notes": "Exemple de version ciblée : stage backend Java. Projets réordonnés, puces choisies.",
         "summary": "backend",
         "projects": [
