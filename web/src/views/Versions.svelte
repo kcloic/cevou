@@ -30,7 +30,9 @@
   type Stored = { id: string; base?: string; offer?: string; offerText?: string }
 
   const stored = $derived<Stored[]>(JSON.parse(json)['x-cv']?.versions ?? [])
-  const main = $derived((versions.find((v) => v.id === 'default') ?? versions[0]).id)
+  const general = $derived(versions.find((v) => v.id === 'default'))
+  const others = $derived(versions.filter((v) => v.id !== 'default'))
+  const main = $derived((general ?? versions[0]).id)
   const nameOf = (id: string) => versions.find((v) => v.id === id)?.name ?? id
 
   let thumbnails = $state<Record<string, string | null>>({})
@@ -143,67 +145,90 @@
   }
 </script>
 
-<section class="versions" aria-labelledby="versions-title">
-  <h1 id="versions-title">Mes versions</h1>
-  <p class="lead">Une version par offre : chacune montre ce qui compte pour ce poste, à partir de vos informations.</p>
+{#snippet card(v: VersionChoice, heading: 'h2' | 'h3')}
+  {@const own = stored.find((s) => s.id === v.id) ?? { id: v.id }}
+  <div class="thumbnail">
+    {#if thumbnails[v.id]}
+      <img class="sheet" src={thumbnails[v.id]} alt="Aperçu de la version {v.name}" />
+    {:else if thumbnails[v.id] === null}
+      <p class="unavailable">Aperçu indisponible</p>
+    {/if}
+  </div>
+  <div class="body">
+    <div class="title">
+      <svelte:element this={heading} class="name" id="name-{v.id}">{v.name}</svelte:element>
+      {#if v.id === version}
+        <span class="badge">Dernière ouverte</span>
+      {/if}
+    </div>
+    {#if v.id === 'default'}
+      <p class="muted">
+        Votre CV de départ, à envoyer quand il n'y a pas d'offre précise. Les autres versions peuvent partir de lui.
+      </p>
+    {/if}
+    {#if own.base}
+      <p class="muted">Part de : {nameOf(own.base)}</p>
+    {/if}
+    {#if own.offer}
+      <p>
+        Offre : {site(own.offer)}
+        <a href={own.offer} target="_blank" rel="noopener noreferrer" aria-label="Ouvrir l'offre de {v.name}"
+          >Ouvrir l'offre</a
+        >
+      </p>
+    {:else if v.id !== 'default'}
+      <p class="muted">Aucun lien d'offre</p>
+    {/if}
+    {#if v.id !== 'default' || own.offerText?.trim()}
+      <p class="score">{score(v.id, own.offerText)}</p>
+    {/if}
+    <div class="actions">
+      <button class="btn btn-primary btn-sm" data-open={v.id} aria-label="Ouvrir {v.name}" onclick={() => onopen(v.id)}>Ouvrir</button>
+      <Menu label="Actions pour {v.name}" text="Actions">
+        {#snippet children(choose)}
+          <button class="menu-item" onclick={() => choose(() => startRename(v.id))}>Renommer…</button>
+          <button class="menu-item" onclick={() => choose(() => ondownload(v.id, v.template))}
+            >Télécharger le PDF</button
+          >
+          {#if v.id !== 'default' && stored.length > 1}
+            <button class="menu-item" onclick={() => choose(() => askRemove(v.id))}>Supprimer la version…</button>
+          {/if}
+        {/snippet}
+      </Menu>
+    </div>
+  </div>
+{/snippet}
+
+{#snippet actions()}
   <div class="page-actions">
     <button class="btn btn-primary" onclick={startNew}>Nouvelle version</button>
     <button class="btn btn-secondary" onclick={() => onoffer(main)}>Créer pour une offre</button>
   </div>
+{/snippet}
+
+<section class="versions" aria-labelledby="versions-title">
+  <h1 id="versions-title">Mes versions</h1>
+  <p class="lead">Une version par offre : chacune montre ce qui compte pour ce poste, à partir de vos informations.</p>
   {#if failure}
     <p role="alert" class="alert alert-error">{failure}</p>
   {/if}
 
-  <ul class="cards" role="list" aria-label="Mes versions">
-    {#each versions as v (v.id)}
-      {@const own = stored.find((s) => s.id === v.id) ?? { id: v.id }}
-      <li class="card">
-        <div class="thumbnail">
-          {#if thumbnails[v.id]}
-            <img class="sheet" src={thumbnails[v.id]} alt="Aperçu de la version {v.name}" />
-          {:else if thumbnails[v.id] === null}
-            <p class="unavailable">Aperçu indisponible</p>
-          {/if}
-        </div>
-        <div class="body">
-          <div class="title">
-            <h2>{v.name}</h2>
-            {#if v.id === version}
-              <span class="badge">Dernière ouverte</span>
-            {/if}
-          </div>
-          {#if own.base}
-            <p class="muted">Part de : {nameOf(own.base)}</p>
-          {/if}
-          {#if own.offer}
-            <p>
-              Offre : {site(own.offer)}
-              <a href={own.offer} target="_blank" rel="noopener noreferrer" aria-label="Ouvrir l'offre de {v.name}"
-                >Ouvrir l'offre</a
-              >
-            </p>
-          {:else}
-            <p class="muted">Aucun lien d'offre</p>
-          {/if}
-          <p class="score">{score(v.id, own.offerText)}</p>
-          <div class="actions">
-            <button class="btn btn-primary btn-sm" data-open={v.id} aria-label="Ouvrir {v.name}" onclick={() => onopen(v.id)}>Ouvrir</button>
-            <Menu label="Actions pour {v.name}" text="Actions">
-              {#snippet children(choose)}
-                <button class="menu-item" onclick={() => choose(() => startRename(v.id))}>Renommer…</button>
-                <button class="menu-item" onclick={() => choose(() => ondownload(v.id, v.template))}
-                  >Télécharger le PDF</button
-                >
-                {#if v.id !== 'default' && stored.length > 1}
-                  <button class="menu-item" onclick={() => choose(() => askRemove(v.id))}>Supprimer la version…</button>
-                {/if}
-              {/snippet}
-            </Menu>
-          </div>
-        </div>
-      </li>
-    {/each}
-  </ul>
+  {#if general}
+    <section class="card general" aria-labelledby="name-default">{@render card(general, 'h2')}</section>
+    <h2 class="others">Autres versions</h2>
+  {/if}
+  {@render actions()}
+  {#if others.length}
+    <ul class="cards" role="list" aria-label={general ? 'Autres versions' : 'Mes versions'}>
+      {#each others as v (v.id)}
+        <li class="card">{@render card(v, general ? 'h3' : 'h2')}</li>
+      {/each}
+    </ul>
+  {:else}
+    <p class="muted">
+      Aucune autre version pour l'instant. Créez-en une par offre, pour montrer ce qui compte pour ce poste.
+    </p>
+  {/if}
 </section>
 
 {#if creating}
@@ -309,6 +334,26 @@
     border-radius: var(--radius);
     background: var(--surface);
   }
+  .general {
+    margin-top: var(--space-4);
+  }
+  @media (min-width: 900px) {
+    .general {
+      grid-template: auto / 18rem 1fr;
+    }
+    .general .thumbnail {
+      border-right: 1px solid var(--border);
+      border-bottom: 0;
+      border-radius: var(--radius) 0 0 var(--radius);
+    }
+    .general .body {
+      align-content: center;
+      padding: var(--space-6);
+    }
+    .general .title {
+      justify-content: flex-start;
+    }
+  }
   .thumbnail {
     display: grid;
     place-items: start center;
@@ -335,7 +380,11 @@
     align-items: flex-start;
     justify-content: space-between;
   }
-  h2 {
+  .others {
+    margin-top: var(--space-6);
+    font-size: 1.25rem;
+  }
+  .name {
     display: -webkit-box;
     min-width: 0;
     overflow: hidden;

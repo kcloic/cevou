@@ -75,6 +75,9 @@ Critères d'acceptation :
 
 ### R4 : une carte par version
 
+> Complété par `web-app-general-version` : la version générale est dans un bandeau, sans mention d'offre si elle n'en a
+> pas ; les autres cartes sont sous « Autres versions », nom en `h3`.
+
 Quand la page s'affiche, alors chaque version a une carte, dans l'ordre du fichier, qui montre son
 nom, sa miniature, son offre et son score.
 
@@ -111,6 +114,8 @@ Critères d'acceptation :
 - [x] Ouvrir la version déjà affichée revient simplement à l'étape quittée.
 
 ### R6 : nouvelle version
+
+> Voir `web-app-general-version` : les deux boutons sont sous « Autres versions ».
 
 Quand l'utilisateur clique sur « Nouvelle version », alors une boîte demande le nom et le point de
 départ, et la version créée devient la version affichée.
@@ -150,8 +155,8 @@ utilisable et sans jargon.
 Critères d'acceptation :
 - [x] Le test de vocabulaire (`Vocabulary.test.ts`) parcourt aussi la page et ses boîtes : ni
       « profil », ni « hérit », ni « valeur », ni « default ».
-- [x] Tout se fait au clavier : Tab atteint « Nouvelle version », « Créer pour une offre », puis pour
-      chaque carte « Ouvrir … », « Ouvrir l'offre de … » s'il existe, et « Actions pour … ».
+- [x] Tout se fait au clavier : Tab atteint la version générale, « Nouvelle version », « Créer pour une offre »,
+      puis pour chaque carte « Ouvrir … », « Ouvrir l'offre de … » s'il existe, et « Actions pour … ».
 - [x] Une colonne de cartes à 390 px, trois colonnes à 1280 px, sans défilement horizontal ; captures
       dans le rapport.
 

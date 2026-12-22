@@ -40,6 +40,8 @@
 
   const doc = $derived(JSON.parse(json))
   const at = $derived(TABS.findIndex((t) => t.key === tab))
+  const general = $derived(versions.find((v) => v.id === 'default'))
+  const others = $derived(versions.filter((v) => v.id !== 'default'))
   const name = $derived(versions.find((v) => v.id === version)?.name ?? version)
   const summary = $derived(tab === 'content' ? core.summaryOf(json, version) : null)
   const summaryIndex = $derived(
@@ -94,6 +96,12 @@
   }
 </script>
 
+{#snippet choices()}
+  {#each others as v (v.id)}
+    <option value={v.id}>{v.name}</option>
+  {/each}
+{/snippet}
+
 <section class="editor" aria-labelledby="version-title">
   <div class="version-head">
     <nav class="crumbs" aria-label="Fil d'Ariane">
@@ -102,9 +110,14 @@
       <label>
         <span class="sr-only">Version</span>
         <select value={version} onchange={(e) => onversion(e.currentTarget.value)}>
-          {#each versions as v (v.id)}
-            <option value={v.id}>{v.name}</option>
-          {/each}
+          {#if general}
+            <option value={general.id}>{general.name}</option>
+            {#if others.length}
+              <optgroup label="Autres versions">{@render choices()}</optgroup>
+            {/if}
+          {:else}
+            {@render choices()}
+          {/if}
         </select>
       </label>
     </nav>

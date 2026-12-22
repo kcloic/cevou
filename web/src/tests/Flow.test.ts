@@ -188,6 +188,30 @@ async function openVersion(id: string) {
   await userEvent.click(screen.getByRole('button', { name: `Ouvrir ${id}` }))
 }
 
+describe('la liste « Version » sépare la générale des autres', () => {
+  const GENERAL = { id: 'default' }
+  const ACME = { id: 'acme', name: 'Acme' }
+  const GLOBEX = { id: 'globex', name: 'Globex' }
+
+  it.each([
+    [[ACME, GENERAL, GLOBEX], ['Version générale'], ['Acme', 'Globex']],
+    [[GENERAL], ['Version générale'], null],
+    [[ACME, GLOBEX], ['Acme', 'Globex'], null],
+  ])('%j', async (versions, alone, grouped) => {
+    await open({ basics: { name: 'A' }, 'x-cv': { versions } })
+    await openVersion(alone[0])
+    const select = screen.getByLabelText('Version') as HTMLSelectElement
+    const texts = (from: Element, selector: string) => [...from.querySelectorAll(selector)].map((o) => o.textContent)
+    expect(texts(select, ':scope > option')).toEqual(alone)
+    const groups = [...select.querySelectorAll('optgroup')]
+    expect(groups.map((g) => [g.label, texts(g, 'option')])).toEqual(grouped ? [['Autres versions', grouped]] : [])
+    expect(select.options[0].text).toBe(alone[0])
+    const last = select.options[select.options.length - 1]
+    await userEvent.selectOptions(select, last.value)
+    expect(address()).toBe(`#/versions/${last.value}/offre`)
+  })
+})
+
 describe('R5 une version ouverte', () => {
   it('fil d’Ariane, titre, trois onglets ; ouverture sur « Offre »', async () => {
     await open()

@@ -137,8 +137,13 @@ describe('la page avec le vrai cœur', () => {
   it('la seconde version de l’exemple s’appelle « Stage backend », son identifiant ne change pas', async () => {
     render(App)
     await userEvent.click(screen.getByRole('button', { name: 'Voir un exemple' }))
-    await userEvent.click(await screen.findByRole('button', { name: 'Ouvrir Stage backend' }))
+    const banner = await screen.findByRole('region', { name: 'Version générale' })
+    expect(banner).not.toHaveTextContent("Pas d'annonce")
+    const others = within(screen.getByRole('list', { name: 'Autres versions' }))
+    expect(others.getAllByRole('heading').map((h) => h.textContent)).toEqual(['Stage backend'])
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir Stage backend' }))
     expect(options('Version')).toEqual(['Version générale', 'Stage backend'])
+    expect(screen.getByRole('group', { name: 'Autres versions' })).toHaveTextContent('Stage backend')
     expect(screen.getByRole('region', { name: 'Aperçu : Stage backend' })).toBeInTheDocument()
     expect(location.hash).toBe('#/versions/backend/offre')
     await userEvent.click(screen.getByRole('tab', { name: 'Contenu' }))
@@ -174,6 +179,16 @@ describe('la page avec le vrai cœur', () => {
     expect(coverage.present.length).toBeGreaterThan(0)
     expect(coverage.missing.length).toBeGreaterThan(0)
     expect(screen.getByRole('tabpanel')).toHaveTextContent(`${coverage.percentage} %`)
+  })
+
+  it('la version générale renommée depuis son bandeau y reste', async () => {
+    await open({ ...NAMED, 'x-cv': { format: 1, versions: [{ id: 'acme', name: 'Acme' }, { id: 'default' }] } })
+    const banner = within(screen.getByRole('region', { name: 'Version générale' }))
+    await userEvent.click(banner.getByRole('button', { name: 'Renommer…' }))
+    await type('Nom de la version', 'Mon CV')
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Renommer' })).getByRole('button', { name: 'Valider' }))
+    expect(screen.getByRole('region', { name: 'Mon CV' })).toHaveTextContent('Votre CV de départ')
+    expect(within(screen.getByRole('list', { name: 'Autres versions' })).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Acme'])
   })
 
   it('un nouveau CV a une « Version générale » ; un nom choisi est gardé', async () => {

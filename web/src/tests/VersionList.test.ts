@@ -164,7 +164,7 @@ const tab = (name: string) => screen.getByRole('tab', { name })
 const lastOpened = () =>
   cards()
     .find((c) => within(c).queryByText('Dernière ouverte'))
-    ?.querySelector('h2')?.textContent
+    ?.querySelector('h2, h3')?.textContent
 
 async function versionsPage() {
   await userEvent.click(within(screen.getByRole('banner')).getByRole('link', { name: 'Mes versions' }))
@@ -206,14 +206,19 @@ describe('R3 accès à la page', () => {
   })
 })
 
-const cards = () => within(screen.getByRole('list', { name: 'Mes versions' })).getAllByRole('listitem')
-const card = (name: string) => cards().find((c) => within(c).queryByRole('heading', { level: 2, name }))!
+const PURPOSE = "Votre CV de départ, à envoyer quand il n'y a pas d'offre précise. Les autres versions peuvent partir de lui."
+const general = () => screen.queryByText(PURPOSE)?.closest('section') ?? null
+const list = () => screen.queryByRole('list', { name: /^(Mes|Autres) versions$/ })
+const listed = () => (list() ? within(list()!).queryAllByRole('listitem') : [])
+const cards = () => [general(), ...listed()].filter((c) => c !== null)
+const card = (name: string) => cards().find((c) => within(c).queryByRole('heading', { name }))!
+const namesIn = (items: HTMLElement[]) => items.map((c) => within(c).getByRole('heading').textContent)
 
 describe('R4 une carte par version', () => {
   it('une carte par version, dans l’ordre du fichier ; la version affichée est marquée', async () => {
     await open()
     await versionsPage()
-    expect(cards().map((c) => within(c).getByRole('heading', { level: 2 }).textContent)).toEqual([
+    expect(namesIn(cards())).toEqual([
       'Version générale',
       'Backend',
       'Globex',
@@ -241,12 +246,12 @@ describe('R4 une carte par version', () => {
 
   it('le score de chaque version, ou ce qui l’empêche', async () => {
     const content = structuredClone(PROFILE) as Doc
-    content['x-cv'].versions.push({ id: 'panne', name: 'Panne', offerText: 'PANNE' })
+    content['x-cv'].versions.push({ id: 'panne', name: 'Panne', offerText: 'PANNE' }, { id: 'vide', name: 'Vide' })
     await open(content)
     await versionsPage()
     expect(card('Backend')).toHaveTextContent("80 % des compétences de l'offre")
     expect(card('Globex')).toHaveTextContent("Aucune compétence connue dans l'annonce")
-    expect(card('Version générale')).toHaveTextContent("Pas d'annonce")
+    expect(card('Vide')).toHaveTextContent("Pas d'annonce")
     expect(card('Panne')).toHaveTextContent('Score indisponible')
   })
 
@@ -261,6 +266,98 @@ describe('R4 une carte par version', () => {
     const thumbnail = await within(card('Globex')).findByRole('img', { name: 'Aperçu de la version Globex' })
     expect(decodeURIComponent(thumbnail.getAttribute('src')!)).toContain('data-v="globex" data-t="creatif"')
     expect(await within(card('Cassée')).findByText('Aperçu indisponible')).toBeInTheDocument()
+  })
+})
+
+describe('la version générale à part', () => {
+  const second = (extra: Doc = {}) => ({
+    basics: { name: 'Camille MARTIN' },
+    'x-cv': { versions: [{ id: 'acme', name: 'Acme' }, { id: 'default', ...extra }] },
+  })
+
+  it('un bandeau en haut, même si elle n’est pas la première du fichier, et pas de carte dans la liste', async () => {
+    await open(second())
+    await versionsPage()
+    const banner = screen.getByRole('region', { name: 'Version générale' })
+    expect(banner).toBe(general())
+    expect(within(banner).getByRole('heading', { level: 2, name: 'Version générale' })).toBeInTheDocument()
+    expect(namesIn(listed())).toEqual(['Acme'])
+    expect(banner.compareDocumentPosition(list()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(await within(banner).findByRole('img', { name: 'Aperçu de la version Version générale' })).toBeInTheDocument()
+    const actions = within(banner).getByRole('group', { name: 'Actions pour Version générale' })
+    expect([...actions.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Renommer…', 'Télécharger le PDF'])
+    await userEvent.click(within(banner).getByRole('button', { name: 'Ouvrir Version générale' }))
+    expect(location.hash).toBe('#/versions/default/offre')
+    await versionsPage()
+    expect(within(general()!).getByText('Dernière ouverte')).toBeInTheDocument()
+  })
+
+  const EMPTY = "Aucune autre version pour l'instant. Créez-en une par offre, pour montrer ce qui compte pour ce poste."
+  const buttons = () => ['Nouvelle version', 'Créer pour une offre'].map((name) => screen.getByRole('button', { name }))
+
+  it('« Autres versions » : titre, les deux boutons, puis les cartes dans l’ordre du fichier', async () => {
+    await open()
+    await versionsPage()
+    const title = screen.getByRole('heading', { level: 2, name: 'Autres versions' })
+    const cardList = screen.getByRole('list', { name: 'Autres versions' })
+    const order = [general()!, title, ...buttons(), cardList]
+    order.slice(1).forEach((el, i) =>
+      expect(order[i].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(),
+    )
+    expect(within(cardList).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Backend', 'Globex'])
+    expect(screen.queryByText(EMPTY)).toBeNull()
+  })
+
+  it('un CV sans version générale garde une seule liste, sans bandeau', async () => {
+    await open({ basics: { name: 'A' }, 'x-cv': { versions: [{ id: 'acme', name: 'Acme' }, { id: 'globex', name: 'Globex' }] } })
+    await versionsPage()
+    expect(general()).toBeNull()
+    expect(screen.queryByText('Autres versions')).toBeNull()
+    const cardList = screen.getByRole('list', { name: 'Mes versions' })
+    expect(within(cardList).getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Acme', 'Globex'])
+    for (const button of buttons())
+      expect(button.compareDocumentPosition(cardList) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await userEvent.click(buttons()[1])
+    expect(location.hash).toBe('#/versions/acme/offre')
+  })
+
+  it('aucune autre version : un message à la place de la liste, jusqu’à la première créée', async () => {
+    await open({ basics: { name: 'A' }, 'x-cv': { versions: [{ id: 'default' }] } })
+    await versionsPage()
+    expect(screen.getByText(EMPTY)).toBeInTheDocument()
+    expect(list()).toBeNull()
+    await userEvent.click(buttons()[0])
+    await userEvent.type(screen.getByLabelText('Nom de la version'), 'Airbus')
+    await userEvent.click(screen.getByRole('button', { name: 'Créer' }))
+    expect(screen.queryByText(EMPTY)).toBeNull()
+    expect(namesIn(listed())).toEqual(['Airbus'])
+    expect(screen.getByRole('button', { name: 'Ouvrir Airbus' })).toHaveFocus()
+    await userEvent.click(within(card('Airbus')).getByRole('button', { name: 'Supprimer la version…' }))
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Supprimer' }))
+    expect(screen.getByText(EMPTY)).toBeInTheDocument()
+    expect(buttons()).toHaveLength(2)
+  })
+
+  it.each([
+    [{}, [], ["Aucun lien d'offre", "Pas d'annonce", 'Offre :', '%']],
+    [{ offer: 'https://www.globex.fr/1' }, ['Offre : globex.fr', "Ouvrir l'offre"], ["Pas d'annonce", '%']],
+    [{ offerText: 'Java' }, ["80 % des compétences de l'offre"], ["Aucun lien d'offre", 'Offre :']],
+    [{ offer: 'https://globex.fr/1', offerText: 'Boulanger' }, ['Offre : globex.fr', 'Aucune compétence connue'], []],
+  ])('le bandeau ne parle que de l’offre qu’elle a : %j', async (extra, shown, absent) => {
+    await open(second(extra))
+    await versionsPage()
+    for (const text of shown) expect(general()).toHaveTextContent(text)
+    for (const text of absent) expect(general()).not.toHaveTextContent(text)
+    expect(card('Acme')).toHaveTextContent("Aucun lien d'offre")
+    expect(card('Acme')).toHaveTextContent("Pas d'annonce")
+  })
+
+  it('renommée, elle garde sa place et sa phrase', async () => {
+    await open(second({ name: 'Mon CV' }))
+    await versionsPage()
+    expect(screen.getByRole('region', { name: 'Mon CV' })).toBe(general())
+    expect(namesIn(listed())).toEqual(['Acme'])
+    expect(screen.queryByText(/générale/i)).toBeNull()
   })
 })
 
@@ -338,21 +435,24 @@ describe('R6 nouvelle version', () => {
 
 describe('R8 clavier', () => {
   it('Tab atteint les actions de la page, puis celles de chaque carte', async () => {
-    await open()
+    const content = structuredClone(PROFILE) as Doc
+    content['x-cv'].versions[0].offer = 'https://acme.fr/1'
+    await open(content)
     await versionsPage()
     within(screen.getByRole('banner')).getByRole('link', { name: 'Mes versions' }).focus()
     const reached: string[] = []
-    while (reached.length < 10) {
+    while (reached.length < 11) {
       await userEvent.tab()
       const el = document.activeElement as HTMLElement
       if (!el.closest('.menu-item')) reached.push(el.getAttribute('aria-label') ?? el.textContent!.trim())
     }
     expect(reached).toEqual([
       'Fichier',
-      'Nouvelle version',
-      'Créer pour une offre',
+      "Ouvrir l'offre de Version générale",
       'Ouvrir Version générale',
       'Actions pour Version générale',
+      'Nouvelle version',
+      'Créer pour une offre',
       'Ouvrir Backend',
       'Actions pour Backend',
       "Ouvrir l'offre de Globex",
@@ -485,9 +585,11 @@ describe('R7 renommer, supprimer, télécharger le PDF', () => {
     content['x-cv'].versions[2].template = 'creatif'
     await open(content)
     await versionsPage()
+    await act('Version générale', 'Télécharger le PDF')
+    expect(exported).toHaveBeenLastCalledWith('default', 'simple')
     await act('Globex', 'Télécharger le PDF')
     expect(exported).toHaveBeenLastCalledWith('globex', 'creatif')
-    expect(names).toEqual(['CV_globex.pdf'])
+    expect(names).toEqual(['CV_default.pdf', 'CV_globex.pdf'])
     expect(lastOpened()).toBe('Version générale')
     click.mockRestore()
   })

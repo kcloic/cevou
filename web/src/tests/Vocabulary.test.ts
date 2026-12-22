@@ -41,6 +41,11 @@ vi.mock('../lib/core', () => ({
     languageNames: () => [],
     canonicalLanguage: () => undefined,
     summaryOf: () => null,
+    removeVersion: (json: string, id: string) => {
+      const d = JSON.parse(json)
+      d['x-cv'].versions = d['x-cv'].versions.filter((v: { id: string }) => v.id !== id)
+      return JSON.stringify(d)
+    },
     missingFrom: () => [],
     usedBy: () => [],
     baseChoices: () => ['default'],
@@ -163,6 +168,10 @@ describe('R13 vocabulaire d’utilisateur', () => {
       seen.push(...jargon())
       await userEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }))
     }
+    await userEvent.click(within(screen.getByRole('button', { name: 'Ouvrir Acme' }).closest('li')!).getByRole('button', { name: 'Supprimer la version…' }))
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Supprimer' }))
+    expect(screen.getByText(/^Aucune autre version pour l'instant/)).toBeInTheDocument()
+    seen.push(...jargon())
     expect(screen.getByRole('heading', { level: 1, name: 'Mes versions' })).toBeInTheDocument()
     expect([...new Set(seen)]).toEqual([])
   })
