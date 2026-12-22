@@ -49,6 +49,7 @@ async function information(section: RegExp) {
 }
 
 const type = (label: string, value: string) => fireEvent.input(screen.getByLabelText(label), { target: { value } })
+const options = (label: string) => [...(screen.getByLabelText(label) as HTMLSelectElement).options].map((o) => o.text)
 const SAVED = { timeout: 3000 }
 
 beforeEach(() => history.replaceState(null, '', '#/'))
@@ -60,7 +61,7 @@ afterEach(() => {
 describe('la page avec le vrai cœur', () => {
   it('le résumé écrit après avoir collé une annonce est sur le CV', async () => {
     const file = await open(NAMED)
-    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir Version principale' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir Version générale' }))
     await type("Collez l'annonce", 'Java')
     await userEvent.click(screen.getByRole('tab', { name: 'Contenu' }))
     await type('Texte du résumé', 'Mon')
@@ -68,6 +69,110 @@ describe('la page avec le vrai cœur', () => {
     expect(screen.getByLabelText('Texte du résumé')).toHaveValue('Mon résumé')
     await waitFor(() => expect(file.saved()['x-cv'].summaries).toEqual([{ id: 'default', text: 'Mon résumé' }]), SAVED)
     expect(file.saved()['x-cv'].versions[0].summary).toBe('default')
+  })
+
+  it('la version sans offre précise s’appelle « Version générale », sans l’écrire dans le fichier', async () => {
+    const file = await open(NAMED)
+    expect(screen.getByRole('heading', { name: 'Version générale' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Nouvelle version' }))
+    expect(options('Partir de la version')).toEqual(['Version générale'])
+    await type('Nom de la version', 'Thales')
+    await userEvent.click(screen.getByRole('button', { name: 'Créer' }))
+    expect(screen.getByText('Part de : Version générale')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir Version générale' }))
+    expect(options('Version')).toEqual(['Version générale', 'Thales'])
+    expect(screen.getByRole('region', { name: 'Aperçu : Version générale' })).toBeInTheDocument()
+    expect(location.hash).toBe('#/versions/default/offre')
+    await waitFor(() => expect(file.saved()['x-cv'].versions).toHaveLength(2), SAVED)
+    expect(file.saved()['x-cv'].versions[0]).not.toHaveProperty('name')
+    expect(core.fileName(file.text(), 'default')).toBe('CV_Camille_MARTIN.pdf')
+  })
+
+  it('les versions citées portent leur nom, même pendant une saisie refusée', async () => {
+    const only = [{ id: 'biblio' }]
+    await open({
+      basics: { name: 'Camille MARTIN' },
+      projects: [{ id: 'biblio', name: 'Biblio' }, { id: 'meteo', name: 'Météo' }],
+      languages: [{ language: 'Anglais' }, { language: 'Espagnol' }],
+      'x-cv': {
+        format: 1,
+        versions: [
+          { id: 'default', projects: only },
+          { id: 'airbus', name: 'Airbus Défense', projects: only, settings: { template: 'elegant' } },
+          { id: 'sobre', projects: only },
+        ],
+      },
+    })
+    await information(/^Langues/)
+    await userEvent.click(screen.getByRole('button', { name: /^Espagnol/ }))
+    await type('Langue', 'anglais')
+    expect(screen.getByRole('alert')).toHaveTextContent('Langue en double')
+    await information(/^Projets/)
+    await userEvent.click(screen.getByRole('button', { name: /^Météo/ }))
+    expect(screen.getByText('Absente des versions : Version générale, Airbus Défense, sobre')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: "Supprimer l'entrée 1" }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(
+      'Cette entrée est utilisée par les versions : Version générale, Airbus Défense, sobre. La supprimer partout ?',
+    )
+  })
+
+  it('le résumé tiré du profil est celui de la « Version générale »', async () => {
+    await open({ ...NAMED, basics: { ...NAMED.basics, summary: 'Mon résumé' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir Version générale' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Contenu' }))
+    expect(options('Résumé utilisé')).toEqual(['Celui de la version de départ', 'Version générale : Mon résumé', 'Nouveau résumé'])
+  })
+
+  it('« Réglé autrement dans » cite les versions par leur nom', async () => {
+    await open({
+      ...NAMED,
+      'x-cv': { format: 1, versions: [{ id: 'default' }, { id: 'airbus', name: 'Airbus Défense', settings: { template: 'elegant' } }] },
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir Version générale' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Mise en page' }))
+    await userEvent.click(screen.getByLabelText('Pour toutes les versions'))
+    expect(screen.getByText('Réglé autrement dans : Airbus Défense')).toBeInTheDocument()
+  })
+
+  it('la seconde version de l’exemple s’appelle « Stage backend », son identifiant ne change pas', async () => {
+    render(App)
+    await userEvent.click(screen.getByRole('button', { name: 'Voir un exemple' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Ouvrir Stage backend' }))
+    expect(options('Version')).toEqual(['Version générale', 'Stage backend'])
+    expect(screen.getByRole('region', { name: 'Aperçu : Stage backend' })).toBeInTheDocument()
+    expect(location.hash).toBe('#/versions/backend/offre')
+    await userEvent.click(screen.getByRole('tab', { name: 'Contenu' }))
+    expect(options('Résumé utilisé')).toEqual([
+      'Celui de la version de départ',
+      'Version générale : Étudiante en deuxième année de Master…',
+      "Stage backend : Étudiante en Master Informatique, à l'aise avec…",
+      'Nouveau résumé',
+    ])
+    expect(screen.getByLabelText('Résumé utilisé')).toHaveValue('backend')
+    await type('Texte du résumé', 'Bonjour')
+    expect(options('Résumé utilisé')[2]).toBe('Stage backend : Bonjour')
+    expect(screen.getByLabelText('Résumé utilisé')).toHaveValue('backend')
+    await userEvent.click(screen.getByRole('link', { name: 'Mes versions', current: 'page' }))
+    const actions = screen.getByRole('group', { name: 'Actions pour Stage backend' }).closest('details')!
+    await userEvent.click(actions.querySelector('summary')!)
+    await userEvent.click(within(actions).getByRole('button', { name: 'Renommer…' }))
+    await type('Nom de la version', 'Thales')
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Renommer' })).getByRole('button', { name: 'Valider' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir Thales' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Contenu' }))
+    expect(options('Résumé utilisé')[2]).toBe('Thales : Bonjour')
+    expect(core.fileName(core.example(), 'backend')).toBe('CV_Camille_MARTIN_backend.pdf')
+  })
+
+  it('un nouveau CV a une « Version générale » ; un nom choisi est gardé', async () => {
+    render(App)
+    await userEvent.click(screen.getByRole('button', { name: 'Créer mon CV' }))
+    expect(screen.getByRole('region', { name: 'Aperçu : Version générale' })).toBeInTheDocument()
+    cleanup()
+    history.replaceState(null, '', '#/')
+    await open({ ...NAMED, 'x-cv': { versions: [{ id: 'default', name: 'Mon CV de base' }] } })
+    expect(screen.getByRole('heading', { name: 'Mon CV de base' })).toBeInTheDocument()
+    expect(screen.queryByText('Version générale')).toBeNull()
   })
 
   it('le modèle choisi à la création est celui de la version', async () => {

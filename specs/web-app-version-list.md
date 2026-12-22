@@ -79,7 +79,7 @@ Quand la page s'affiche, alors chaque version a une carte, dans l'ordre du fichi
 nom, sa miniature, son offre et son score.
 
 Critères d'acceptation :
-- [x] Liste (`role="list"`) de cartes ; « Version principale » en premier, puis l'ordre de
+- [x] Liste (`role="list"`) de cartes ; « Version générale » en premier, puis l'ordre de
       `x-cv.versions` ; le nom est le titre de la carte (`h2`).
 - [x] La version affichée porte la pastille « Affichée ».
 - [x] « Part de : Backend » si la version a une base ; rien sinon.
@@ -117,12 +117,12 @@ départ, et la version créée devient la version affichée.
 
 Critères d'acceptation :
 - [x] Boîte « Nouvelle version » : « Nom de la version » (focus), « Partir de la version » (toutes les
-      versions, « Version principale » choisie par défaut), boutons « Annuler » et « Créer ».
+      versions, « Version générale » choisie par défaut), boutons « Annuler » et « Créer ».
 - [x] « Airbus » parti de `backend` → version `airbus` avec `"base": "backend"` ajoutée en fin de liste,
       affichée ; on reste sur la page, le focus va sur « Ouvrir Airbus ».
 - [x] Nom vide → « Donnez un nom à la version (au moins une lettre ou un chiffre). » dans la boîte, rien
       n'est créé ; nom déjà pris → identifiant suffixé (`airbus-2`), comme aujourd'hui.
-- [x] Bouton « Créer pour une offre » : affiche « Version principale » à l'étape 2 (champ « Collez
+- [x] Bouton « Créer pour une offre » : affiche « Version générale » à l'étape 2 (champ « Collez
       l'annonce » prêt), où « Créer une version pour cette offre » fait R2.
 
 ### R7 : renommer, supprimer, télécharger le PDF
@@ -137,7 +137,7 @@ Critères d'acceptation :
       actuel ; la carte montre le nouveau nom.
 - [x] « Supprimer la version… » absent pour `default` et quand il ne reste qu'une version ; sinon
       mêmes règles qu'aujourd'hui (confirmation « Cette version sert de base à : … » si des versions en
-      héritent) ; supprimer la version affichée affiche « Version principale ».
+      héritent) ; supprimer la version affichée affiche « Version générale ».
 - [x] « Télécharger le PDF » sur Globex (non affichée) → fichier nommé par `fileName(json, "globex")`,
       rendu dans le modèle de Globex ; la version affichée ne change pas ; nom manquant → « Écrivez
       votre nom dans « Mes informations » pour télécharger le PDF. »

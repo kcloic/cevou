@@ -63,7 +63,7 @@ Critères d'acceptation :
       aujourd'hui, sans « Résumé ».
 - [x] Adresses inchangées : `#/informations/<rubrique>` ; `#/informations/resume` → accueil
       (rubrique inconnue).
-- [x] L'aperçu a pour titre « Aperçu : Version principale » au départ, puis le nom de la dernière
+- [x] L'aperçu a pour titre « Aperçu : Version générale » au départ, puis le nom de la dernière
       version ouverte (« Aperçu : Globex » après avoir ouvert Globex).
 - [x] Sans nom, l'aperçu garde « L'aperçu s'affiche dès que votre nom est écrit. ».
 

@@ -86,10 +86,10 @@ Critères d'acceptation :
 - [x] « Hérite de » propose « Aucune (tout le profil) » et les autres versions, sauf elle-même et celles
       qui héritent d'elle (pas de boucle possible) ; choisir `default` écrit `"base": "default"`,
       « Aucune » retire la clé `base`.
-- [x] « Résumé » propose « Celui de la base » (retire la clé `summary`), chaque résumé du profil par son
-      identifiant, et « Nouveau résumé » : celui-ci crée `{"id": <id de la version>, "text": ""}` dans
+- [x] « Résumé » propose « Celui de la base » (retire la clé `summary`), chaque résumé du profil par sa
+      version et le début de son texte (`web-app-content-light`), et « Nouveau résumé » : celui-ci crée `{"id": <id de la version>, "text": ""}` dans
       `x-cv.summaries` (suffixe `-2`… si l'id est pris), le choisit, et ouvre l'onglet « Résumé ».
-- [x] « Notes (non imprimées) » écrit `notes` ; vide → la clé est retirée ; les notes n'apparaissent
+- [x] « Notes (non imprimées) », bloc replié, écrit `notes` ; vide → la clé est retirée ; les notes n'apparaissent
       pas dans le PDF.
 
 ### R6 : contenu de la version
@@ -98,8 +98,8 @@ Quand l'utilisateur coche, décoche ou déplace une entrée ou une puce dans « 
 alors la version montre exactement ce choix, dans cet ordre.
 
 Critères d'acceptation :
-- [x] Pour Formations, Projets et Expériences : chaque entrée du profil a une case « Afficher » ; les
-      entrées affichées viennent d'abord, dans l'ordre de la version, avec « Monter » et « Descendre ».
+- [x] Pour Formations, Projets et Expériences : chaque entrée du profil a une case à son nom ; les
+      entrées affichées viennent d'abord, dans l'ordre de la version, avec des flèches « Monter » et « Descendre ».
 - [x] Tant que la version n'a pas sa propre liste pour une rubrique, elle reprend celle de sa base (ou
       tout le profil) : la première modification écrit la liste résolue complète dans la version, puis
       applique le changement : décocher `job` dans les Expériences de `backend` (qui hérite de

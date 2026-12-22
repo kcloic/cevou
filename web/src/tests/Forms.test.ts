@@ -44,8 +44,8 @@ vi.mock('../lib/core', () => ({
       needsName(parse(json))
       return {
         versions: [
-          { id: 'default', name: 'default', template: 'simple' },
-          { id: 'backend', name: 'backend', template: 'simple' },
+          { id: 'default', name: 'Version générale', template: 'simple' },
+          { id: 'backend', name: 'Airbus Défense', template: 'simple' },
         ],
         templates: [{ id: 'simple', name: 'Simple' }],
         photo: null,
@@ -389,7 +389,7 @@ describe('R4 ajouter et réordonner', () => {
     expect(screen.queryByDisplayValue('stage')).toBeNull()
     await section('Projets')
     await openEntry(0)
-    expect(screen.getByText('Absente des versions : backend')).toBeInTheDocument()
+    expect(screen.getByText('Absente des versions : Airbus Défense')).toBeInTheDocument()
   })
 
   it('les entrées sans identifiant en reçoivent un au chargement, qui les suit', async () => {
@@ -424,7 +424,7 @@ describe('R5 supprimer une entrée', () => {
     await section('Expériences')
     await userEvent.click(screen.getByRole('button', { name: "Supprimer l'entrée 1" }))
     const dialog = screen.getByRole('alertdialog')
-    expect(dialog).toHaveTextContent('Cette entrée est utilisée par les versions : default. La supprimer partout ?')
+    expect(dialog).toHaveTextContent('Cette entrée est utilisée par les versions : Version générale. La supprimer partout ?')
     expect((dialog as HTMLDialogElement).open).toBe(true)
     expect(within(dialog).getByRole('button', { name: 'Annuler' })).toHaveFocus()
     await userEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }))

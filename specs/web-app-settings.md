@@ -47,7 +47,7 @@ Critères d'acceptation :
 - [x] Case cochée, même choix → `x-cv.settings.template = "creatif"` et `backend.settings.template` retiré
       (un `settings` vide est retiré aussi).
 - [x] Les autres versions qui ont leur propre valeur la gardent ; la page l'indique : « Réglé
-      autrement dans : airbus ».
+      autrement dans : Airbus Défense ».
 - [x] La photo (clé `photo` de la version) n'existe que par version : la case n'a pas d'effet sur elle.
 
 ### R3 : couleur
@@ -76,7 +76,7 @@ changent et l'aperçu suit.
 
 Critères d'acceptation :
 - [x] Les 10 rubriques du cœur sont listées : d'abord les affichées, dans leur ordre, avec une case
-      cochée, « Monter », « Descendre » et un champ « Titre » ; puis les autres, case décochée.
+      cochée, des flèches « Monter » et « Descendre », et un champ « Titre » ; puis les autres, case décochée.
 - [x] Le premier changement écrit la liste résolue complète, puis l'applique : décocher
       « Compétences » sur une version qui hérite de la liste du modèle simple → `sections` sans
       `skills`.

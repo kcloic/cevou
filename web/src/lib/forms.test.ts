@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { joinDate, splitDate } from './dates'
+import { excerpt } from './excerpt'
 import { LEVELS, SECTIONS, checksSpelling, entrySummary, fieldProblem, splitKeywords } from './fields'
 import { COUNTRIES, joinPhone, phoneProblem, splitPhone } from './phone'
 
@@ -143,5 +144,21 @@ describe('contrôle des champs', () => {
   it('chaque champ à remplir montre un exemple', () => {
     const typed = SECTIONS.flatMap((s) => s.fields).filter((f) => f.kind !== 'level' && f.kind !== 'date')
     expect(typed.filter((f) => !f.example).map((f) => f.label)).toEqual([])
+  })
+})
+
+describe('début d’un texte', () => {
+  it('entier jusqu’à 50 caractères, coupé ensuite à la fin d’un mot', () => {
+    expect(excerpt('')).toBe('')
+    expect(excerpt('  Envoyé\n\n le  12 ')).toBe('Envoyé le 12')
+    expect(excerpt('a'.repeat(50))).toBe('a'.repeat(50))
+    expect(excerpt(`${'a'.repeat(47)} bc`)).toBe(`${'a'.repeat(47)} bc`)
+    expect(excerpt(`${'a'.repeat(47)} bc de`)).toBe(`${'a'.repeat(47)} bc…`)
+    expect(excerpt(`${'a'.repeat(47)} bcd`)).toBe(`${'a'.repeat(47)}…`)
+    expect(excerpt(`${'a'.repeat(40)}, bcdefghijklm`)).toBe(`${'a'.repeat(40)}…`)
+    expect(excerpt(`${'a'.repeat(40)} — bcdefghijklm`)).toBe(`${'a'.repeat(40)}…`)
+    expect(excerpt(`${'a'.repeat(40)}… bcdefghijklm`)).toBe(`${'a'.repeat(40)}…`)
+    expect(excerpt(`${'a'.repeat(40)} (C#) bcdefghijklm`)).toBe(`${'a'.repeat(40)} (C#)…`)
+    expect(excerpt('a'.repeat(51))).toBe(`${'a'.repeat(50)}…`)
   })
 })

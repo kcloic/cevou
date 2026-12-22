@@ -1,18 +1,21 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
-  import { core } from '../lib/core'
+  import { core, type VersionChoice } from '../lib/core'
   import { LEVELS, SECTIONS, checksSpelling, entrySummary, fieldProblem, type Field, type Section } from '../lib/fields'
   import { SvelteSet } from 'svelte/reactivity'
   import PhoneField from '../components/PhoneField.svelte'
   import DateField from '../components/DateField.svelte'
   import KeywordsField from '../components/KeywordsField.svelte'
   import Dialog from '../components/Dialog.svelte'
+  import Icon from '../components/Icon.svelte'
+  import IconButton from '../components/IconButton.svelte'
 
   type Item = Record<string, any>
 
   let {
     json,
     version,
+    versions,
     section: open = $bindable(),
     photoChoice,
     onversions,
@@ -20,6 +23,7 @@
   }: {
     json: string
     version: string
+    versions: VersionChoice[]
     section: string
     photoChoice: Snippet
     onversions: () => void
@@ -158,6 +162,8 @@
   let nameLeft = $state(false)
   const nameMissing = $derived(nameLeft && !last.trim())
 
+  const namesOf = (ids: string[]) => ids.map((id) => versions.find((v) => v.id === id)?.name ?? id).join(', ')
+
   function missing(item: Item): string[] {
     return item.id && current.path.length === 1 ? core.missingFrom(json, current.key, item.id) : []
   }
@@ -235,24 +241,6 @@
     <option value={name}></option>
   {/each}
 </datalist>
-
-{#snippet icon(name: 'up' | 'down' | 'trash' | 'chevron')}
-  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-    {#if name === 'up'}
-      <path d="m5 12 7-7 7 7" /><path d="M12 19V5" />
-    {:else if name === 'down'}
-      <path d="M12 5v14" /><path d="m19 12-7 7-7-7" />
-    {:else if name === 'trash'}
-      <path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-    {:else}
-      <path d="m6 9 6 6 6-6" />
-    {/if}
-  </svg>
-{/snippet}
-
-{#snippet iconButton(name: 'up' | 'down' | 'trash', label: string, disabled: boolean, run: () => void)}
-  <button class="btn-icon" aria-label={label} title={label} {disabled} onclick={run}>{@render icon(name)}</button>
-{/snippet}
 
 {#snippet entry(key: string, label: string)}
   <li>
@@ -345,11 +333,16 @@
               onclick={() => (openEntry = openEntry === index ? null : index)}
             >
               <span>{entrySummary(current, item)}</span>
-              {@render icon('chevron')}
+              <Icon name="chevron" />
             </button>
-            {@render iconButton('up', `Monter l'entrée ${index + 1}`, index === 0, () => move(index, -1))}
-            {@render iconButton('down', `Descendre l'entrée ${index + 1}`, index === items.length - 1, () => move(index, 1))}
-            {@render iconButton('trash', `Supprimer l'entrée ${index + 1}`, false, () => askRemove(index))}
+            <IconButton name="up" label="Monter l'entrée {index + 1}" disabled={index === 0} onclick={() => move(index, -1)} />
+            <IconButton
+              name="down"
+              label="Descendre l'entrée {index + 1}"
+              disabled={index === items.length - 1}
+              onclick={() => move(index, 1)}
+            />
+            <IconButton name="trash" label="Supprimer l'entrée {index + 1}" onclick={() => askRemove(index)} />
           </div>
           {#if openEntry === index}
             <div class="entry-content" id="entry-{index}" role="group" aria-label="Entrée {index + 1}">
@@ -395,15 +388,23 @@
                         ></textarea>
                       </label>
                       <div class="icon-row">
-                        {@render iconButton('up', `Monter la puce ${b + 1}`, b === 0, () =>
-                          bullets(index, swapped(highlights.length, b, b - 1)),
-                        )}
-                        {@render iconButton('down', `Descendre la puce ${b + 1}`, b === highlights.length - 1, () =>
-                          bullets(index, swapped(highlights.length, b, b + 1)),
-                        )}
-                        {@render iconButton('trash', `Supprimer la puce ${b + 1}`, false, () =>
-                          bullets(index, without(highlights.length, b)),
-                        )}
+                        <IconButton
+                          name="up"
+                          label="Monter la puce {b + 1}"
+                          disabled={b === 0}
+                          onclick={() => bullets(index, swapped(highlights.length, b, b - 1))}
+                        />
+                        <IconButton
+                          name="down"
+                          label="Descendre la puce {b + 1}"
+                          disabled={b === highlights.length - 1}
+                          onclick={() => bullets(index, swapped(highlights.length, b, b + 1))}
+                        />
+                        <IconButton
+                          name="trash"
+                          label="Supprimer la puce {b + 1}"
+                          onclick={() => bullets(index, without(highlights.length, b))}
+                        />
                       </div>
                     </li>
                   {/each}
@@ -411,7 +412,7 @@
                 <button onclick={() => update((d) => (target(d, index).highlights ??= []).push(''))}>Ajouter une puce</button>
               {/if}
               {#if missing(item).length > 0}
-                <p class="note">Absente des versions : {missing(item).join(', ')}</p>
+                <p class="note">Absente des versions : {namesOf(missing(item))}</p>
               {/if}
             </div>
           {/if}
@@ -423,7 +424,7 @@
                 danger
               >
                 {#if pending.versions.length}
-                  <p>Cette entrée est utilisée par les versions : {pending.versions.join(', ')}. La supprimer partout ?</p>
+                  <p>Cette entrée est utilisée par les versions : {namesOf(pending.versions)}. La supprimer partout ?</p>
                 {:else}
                   <p>Supprimer « {entrySummary(current, item)} » ? Son contenu sera perdu.</p>
                 {/if}

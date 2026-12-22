@@ -252,7 +252,7 @@
     stored = false
     json = core.emptyProfile()
     info = {
-      versions: [{ id: 'default', name: 'Version principale', template: 'simple' }],
+      versions: [{ id: 'default', name: 'Version générale', template: 'simple' }],
       templates: core.profile(core.example()).templates,
       photo: null,
     }
@@ -513,7 +513,7 @@
 
       <div class="workspace" data-view={mobileView}>
         {#if view === 'info'}
-          <Editor {json} {version} bind:section {photoChoice} onchange={edit} onversions={() => (view = 'versions')} />
+          <Editor {json} {version} versions={info.versions} bind:section {photoChoice} onchange={edit} onversions={() => (view = 'versions')} />
         {:else}
           <VersionEditor
             {json}

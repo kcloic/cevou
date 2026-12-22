@@ -51,7 +51,7 @@ vi.mock('../lib/core', () => ({
       return {
       versions: all(parse(json)).map((v) => ({
         id: v.id,
-        name: v.name ?? (v.id === 'default' ? 'Version principale' : v.id),
+        name: v.name ?? (v.id === 'default' ? 'Version générale' : v.id),
         template: v.template ?? 'simple',
       })),
       templates: [
@@ -396,7 +396,7 @@ describe('R3 « Mes informations », à part', () => {
   it('l’aperçu est celui de la dernière version ouverte', async () => {
     await open()
     await toInformation()
-    expect(screen.getByRole('region', { name: 'Aperçu : Version principale' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Aperçu : Version générale' })).toBeInTheDocument()
     await openVersion('Globex')
     await toInformation()
     expect(screen.getByRole('region', { name: 'Aperçu : Globex' })).toBeInTheDocument()

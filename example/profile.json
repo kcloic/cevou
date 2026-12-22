@@ -218,6 +218,7 @@
       },
       {
         "id": "backend",
+        "name": "Stage backend",
         "base": "default",
         "notes": "Exemple de version ciblée : stage backend Java. Projets réordonnés, puces choisies.",
         "summary": "backend",

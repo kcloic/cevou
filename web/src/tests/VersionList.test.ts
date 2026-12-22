@@ -51,7 +51,7 @@ vi.mock('../lib/core', () => ({
       return {
       versions: all(parse(json)).map((v) => ({
         id: v.id,
-        name: v.name ?? (v.id === 'default' ? 'Version principale' : v.id),
+        name: v.name ?? (v.id === 'default' ? 'Version générale' : v.id),
         template: v.template ?? 'simple',
       })),
       templates: [
@@ -214,17 +214,17 @@ describe('R4 une carte par version', () => {
     await open()
     await versionsPage()
     expect(cards().map((c) => within(c).getByRole('heading', { level: 2 }).textContent)).toEqual([
-      'Version principale',
+      'Version générale',
       'Backend',
       'Globex',
     ])
-    expect(lastOpened()).toBe('Version principale')
+    expect(lastOpened()).toBe('Version générale')
     expect(within(card('Backend')).queryByText('Dernière ouverte')).toBeNull()
     await openThenBack('Globex')
     expect(lastOpened()).toBe('Globex')
-    expect(card('Backend')).toHaveTextContent('Part de : Version principale')
+    expect(card('Backend')).toHaveTextContent('Part de : Version générale')
     expect(card('Globex')).toHaveTextContent('Part de : Backend')
-    expect(card('Version principale')).not.toHaveTextContent('Part de')
+    expect(card('Version générale')).not.toHaveTextContent('Part de')
   })
 
   it('le site de l’offre et le lien « Ouvrir l’offre », seulement avec un lien', async () => {
@@ -246,7 +246,7 @@ describe('R4 une carte par version', () => {
     await versionsPage()
     expect(card('Backend')).toHaveTextContent("80 % des compétences de l'offre")
     expect(card('Globex')).toHaveTextContent("Aucune compétence connue dans l'annonce")
-    expect(card('Version principale')).toHaveTextContent("Pas d'annonce")
+    expect(card('Version générale')).toHaveTextContent("Pas d'annonce")
     expect(card('Panne')).toHaveTextContent('Score indisponible')
   })
 
@@ -276,7 +276,7 @@ describe('R6 nouvelle version', () => {
     const dialog = await startNew()
     expect(within(dialog).getByLabelText('Nom de la version')).toHaveFocus()
     const from = within(dialog).getByLabelText('Partir de la version') as HTMLSelectElement
-    expect([...from.options].map((o) => o.text)).toEqual(['Version principale', 'Backend', 'Globex'])
+    expect([...from.options].map((o) => o.text)).toEqual(['Version générale', 'Backend', 'Globex'])
     expect(from).toHaveValue('default')
     expect(within(dialog).getByRole('button', { name: 'Annuler' })).toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: 'Créer' })).toBeInTheDocument()
@@ -351,8 +351,8 @@ describe('R8 clavier', () => {
       'Fichier',
       'Nouvelle version',
       'Créer pour une offre',
-      'Ouvrir Version principale',
-      'Actions pour Version principale',
+      'Ouvrir Version générale',
+      'Actions pour Version générale',
       'Ouvrir Backend',
       'Actions pour Backend',
       "Ouvrir l'offre de Globex",
@@ -421,7 +421,7 @@ describe('R7 renommer, supprimer, télécharger le PDF', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Valider' }))
     expect(card('Globex Lyon')).toBeDefined()
     expect(all(last()).map((v) => v.id)).toEqual(['default', 'backend', 'globex-lyon'])
-    expect(lastOpened()).toBe('Version principale')
+    expect(lastOpened()).toBe('Version générale')
   })
 
   it('renommer la version affichée la garde affichée', async () => {
@@ -439,7 +439,7 @@ describe('R7 renommer, supprimer, télécharger le PDF', () => {
   it('« Supprimer la version… » : absent pour la principale et la dernière version ; toujours confirmé', async () => {
     await open()
     await versionsPage()
-    expect(itemsOf('Version principale')).not.toContain('Supprimer la version…')
+    expect(itemsOf('Version générale')).not.toContain('Supprimer la version…')
     await act('Backend', 'Supprimer la version…')
     let dialog = screen.getByRole('alertdialog', { name: 'Supprimer la version' })
     expect(dialog.textContent!.replace(/\s+/g, ' ')).toContain(
@@ -471,7 +471,7 @@ describe('R7 renommer, supprimer, télécharger le PDF', () => {
     await openThenBack('Globex')
     await act('Globex', 'Supprimer la version…')
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Supprimer' }))
-    expect(lastOpened()).toBe('Version principale')
+    expect(lastOpened()).toBe('Version générale')
   })
 
   it('« Télécharger le PDF » : fichier de cette version, dans son modèle, sans changer la version affichée', async () => {
@@ -488,15 +488,15 @@ describe('R7 renommer, supprimer, télécharger le PDF', () => {
     await act('Globex', 'Télécharger le PDF')
     expect(exported).toHaveBeenLastCalledWith('globex', 'creatif')
     expect(names).toEqual(['CV_globex.pdf'])
-    expect(lastOpened()).toBe('Version principale')
+    expect(lastOpened()).toBe('Version générale')
     click.mockRestore()
   })
 
   it('nouveau CV sans nom : la carte s’affiche, aperçu indisponible, « Télécharger le PDF » dit quoi faire', async () => {
     await userEvent.click(screen.getByRole('button', { name: 'Créer mon CV' }))
     await versionsPage()
-    expect(await within(card('Version principale')).findByText('Aperçu indisponible')).toBeInTheDocument()
-    await act('Version principale', 'Télécharger le PDF')
+    expect(await within(card('Version générale')).findByText('Aperçu indisponible')).toBeInTheDocument()
+    await act('Version générale', 'Télécharger le PDF')
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Écrivez votre nom dans « Mes informations » pour télécharger le PDF.',
     )

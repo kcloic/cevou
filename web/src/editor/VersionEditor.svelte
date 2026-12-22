@@ -1,5 +1,6 @@
 <script lang="ts">
   import { core, type VersionChoice } from '../lib/core'
+  import { excerpt } from '../lib/excerpt'
   import type { Tab } from '../lib/routes'
   import OfferPanel from './OfferPanel.svelte'
   import VersionPanel from './VersionPanel.svelte'
@@ -57,9 +58,18 @@
   const explicit = $derived<{ id: string; summary?: string }[]>(doc['x-cv']?.versions ?? [])
   const implicitSummary = $derived(explicit.length === 0 && doc.basics?.summary ? 'summary' : undefined)
   const chosen = $derived(explicit.find((v) => v.id === version)?.summary ?? (explicit.length ? '' : (implicitSummary ?? '')))
-  const summaries = $derived<{ id: string }[]>(
-    doc['x-cv']?.summaries?.length ? doc['x-cv'].summaries : implicitSummary ? [{ id: implicitSummary }] : [],
+  const summaries = $derived<{ id: string; text: string }[]>(
+    doc['x-cv']?.summaries?.length ? doc['x-cv'].summaries : implicitSummary ? [{ id: implicitSummary, text: doc.basics.summary }] : [],
   )
+
+  function summaryLabel(s: { id: string; text?: string }): string {
+    const text = excerpt(s.text ?? '') || 'Résumé vide'
+    const users = versions.filter((v) =>
+      explicit.length ? explicit.find((e) => e.id === v.id)?.summary === s.id : s.id === implicitSummary,
+    )
+    if (!users.length) return text
+    return `${users[0].name}${users.length > 1 ? ` + ${users.length - 1}` : ''} : ${text}`
+  }
 
   function chooseSummary(value: string) {
     failure = ''
@@ -127,7 +137,7 @@
           <select value={chosen} onchange={(e) => chooseSummary(e.currentTarget.value)}>
             <option value="">Celui de la version de départ</option>
             {#each summaries as s (s.id)}
-              <option value={s.id}>{s.id}</option>
+              <option value={s.id}>{summaryLabel(s)}</option>
             {/each}
             <option value="+new">Nouveau résumé</option>
           </select>

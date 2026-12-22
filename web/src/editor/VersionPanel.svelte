@@ -1,5 +1,7 @@
 <script lang="ts">
   import { core } from '../lib/core'
+  import { excerpt } from '../lib/excerpt'
+  import IconButton from '../components/IconButton.svelte'
 
   type Item = Record<string, any>
   type Content = { own: boolean; shown: { id: string; bullets?: number[] }[] }
@@ -69,11 +71,18 @@
     </select>
   </label>
 
-  <label>
-    Notes (non imprimées)
-    <textarea rows="2" value={own.notes ?? ''} oninput={(e) => setField('notes', e.currentTarget.value)} lang="fr"
-    ></textarea>
-  </label>
+  {#key version}
+    <details>
+      <summary>Notes (non imprimées){own.notes?.trim() ? ` : ${excerpt(own.notes)}` : ''}</summary>
+      <textarea
+        aria-label="Notes (non imprimées)"
+        rows="2"
+        value={own.notes ?? ''}
+        oninput={(e) => setField('notes', e.currentTarget.value)}
+        lang="fr"
+      ></textarea>
+    </details>
+  {/key}
 
   <h3>Contenu de la version</h3>
   {#each CONTENT as section (section.key)}
@@ -87,23 +96,28 @@
           {@const entry = entries.find((e) => e.id === s.id) ?? { id: s.id }}
           {@const name = label(entry)}
           <li>
-            <label class="inline">
-              <input
-                type="checkbox"
-                checked
-                onchange={() => apply(() => core.toggleEntry(json, version, section.key, s.id))}
+            <div class="entry-header">
+              <label class="inline">
+                <input
+                  type="checkbox"
+                  checked
+                  onchange={() => apply(() => core.toggleEntry(json, version, section.key, s.id))}
+                />
+                {name}
+              </label>
+              <IconButton
+                name="up"
+                label="Monter {name}"
+                disabled={i === 0}
+                onclick={() => apply(() => core.moveShown(json, version, section.key, s.id, -1))}
               />
-              Afficher {name}
-            </label>
-            <button disabled={i === 0} onclick={() => apply(() => core.moveShown(json, version, section.key, s.id, -1))}>
-              Monter {name}
-            </button>
-            <button
-              disabled={i === c.shown.length - 1}
-              onclick={() => apply(() => core.moveShown(json, version, section.key, s.id, 1))}
-            >
-              Descendre {name}
-            </button>
+              <IconButton
+                name="down"
+                label="Descendre {name}"
+                disabled={i === c.shown.length - 1}
+                onclick={() => apply(() => core.moveShown(json, version, section.key, s.id, 1))}
+              />
+            </div>
             {#if entry.highlights?.length}
               <ul>
                 {#each entry.highlights as text, b (b)}
@@ -130,7 +144,7 @@
                 type="checkbox"
                 onchange={() => apply(() => core.toggleEntry(json, version, section.key, entry.id))}
               />
-              Afficher {label(entry)}
+              {label(entry)}
             </label>
           </li>
         {/each}
@@ -155,6 +169,13 @@
     align-items: center;
     font-weight: 400;
   }
+  summary {
+    font-weight: 500;
+    cursor: pointer;
+  }
+  textarea {
+    margin-top: var(--space-2);
+  }
   ul {
     list-style: none;
     padding-left: 0;
@@ -168,14 +189,12 @@
   li > ul {
     margin-top: var(--space-2);
   }
-  li > button {
-    margin-top: var(--space-1);
-    max-width: 100%;
-    height: auto;
-    min-height: var(--control-height);
-    padding-block: var(--space-1);
-    white-space: normal;
-    text-align: left;
+  label.inline input {
+    flex-shrink: 0;
+  }
+  .entry-header > label {
+    flex: 1;
+    min-width: 0;
   }
   .error {
     color: var(--error-text);

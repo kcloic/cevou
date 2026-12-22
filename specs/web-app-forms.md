@@ -82,7 +82,8 @@ Critères d'acceptation :
 - [x] Ajout d'une expérience en affichant `backend` (qui hérite sa liste `work` de `default`) : elle est
       ajoutée en fin de la liste `work` de `default` ; si la version affichée n'a aucune liste (toutes
       les entrées), rien n'est ajouté aux versions.
-- [x] Sous une entrée absente de certaines versions, une ligne « Absente des versions : backend ».
+- [x] Sous une entrée absente de certaines versions, une ligne « Absente des versions : Stage backend » (noms
+      des versions, voir `web-app-content-light`).
 - [x] Monter ou descendre une entrée change son ordre dans le profil ; dans une version qui liste ses
       entrées, l'ordre de la version ne change pas.
 - [x] Supprimer une puce qu'une version choisit par numéro (`bullets: [1, 3]`) : les numéros de cette
@@ -98,8 +99,8 @@ Quand l'utilisateur supprime une entrée, alors elle disparaît du profil et de 
 après confirmation si des versions l'utilisent.
 
 Critères d'acceptation :
-- [x] Supprimer `stage` dans l'exemple → message « Cette entrée est utilisée par les versions : default.
-      La supprimer partout ? » ; « Supprimer » la retire de `work` et de chaque version ; « Annuler »
+- [x] Supprimer `stage` dans l'exemple → message « Cette entrée est utilisée par les versions : Version
+      générale. La supprimer partout ? » ; « Supprimer » la retire de `work` et de chaque version ; « Annuler »
       ne change rien.
 - [x] Une entrée qu'aucune version ne liste est supprimée après confirmation, sans si elle est vide.
 - [x] Après suppression, le profil reste valide (`profile(json)` ne renvoie pas d'erreur).

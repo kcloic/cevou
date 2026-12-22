@@ -174,7 +174,7 @@ describe('R5 base, résumé et notes', () => {
   it('résumé : celui de la base, un existant ou un nouveau', async () => {
     await choose('backend')
     const summary = screen.getByLabelText('Résumé utilisé') as HTMLSelectElement
-    expect([...summary.options].map((o) => o.text)).toEqual(['Celui de la version de départ', 'generale', 'Nouveau résumé'])
+    expect([...summary.options].map((o) => o.text)).toEqual(['Celui de la version de départ', 'G', 'Nouveau résumé'])
     await userEvent.selectOptions(summary, 'generale')
     expect(last()['x-cv'].versions[1].summary).toBe('generale')
     await userEvent.selectOptions(screen.getByLabelText('Résumé utilisé'), 'Nouveau résumé')
@@ -182,10 +182,43 @@ describe('R5 base, résumé et notes', () => {
     expect(screen.getByLabelText('Texte du résumé')).toHaveFocus()
   })
 
+  it('un résumé porte le nom des versions qui l’ont choisi, puis le début de son texte', async () => {
+    await open({
+      ...PROFILE,
+      'x-cv': {
+        summaries: [
+          { id: 'a', text: 'Partagé' },
+          { id: 'b', text: ' ' },
+          { id: 'c', text: '' },
+          { id: 'd', text: `Développeuse Java,\n${'x'.repeat(60)}` },
+        ],
+        versions: [
+          { id: 'default', name: 'Général', summary: 'a' },
+          { id: 'backend', name: 'Backend', base: 'default' },
+          { id: 'globex', name: 'Globex', summary: 'a' },
+          { id: 'acme', name: 'Acme', summary: 'b' },
+        ],
+      },
+    })
+    await choose('backend')
+    const summary = () => screen.getByLabelText('Résumé utilisé') as HTMLSelectElement
+    expect([...summary().options].map((o) => o.text)).toEqual([
+      'Celui de la version de départ',
+      'Général + 1 : Partagé',
+      'Acme : Résumé vide',
+      'Résumé vide',
+      'Développeuse Java…',
+      'Nouveau résumé',
+    ])
+    await userEvent.selectOptions(summary(), 'Développeuse Java…')
+    expect(last()['x-cv'].versions[1].summary).toBe('d')
+    expect(summary().selectedOptions[0].text).toBe('Backend : Développeuse Java…')
+  })
+
   it('la version default implicite montre le résumé tiré du profil', async () => {
     await open({ basics: { name: 'A', summary: 'Mon résumé' } })
     const summary = screen.getByLabelText('Résumé utilisé') as HTMLSelectElement
-    expect([...summary.options].map((o) => o.text)).toEqual(['Celui de la version de départ', 'summary', 'Nouveau résumé'])
+    expect([...summary.options].map((o) => o.text)).toEqual(['Celui de la version de départ', 'default : Mon résumé', 'Nouveau résumé'])
     expect(summary.value).toBe('summary')
   })
 
@@ -195,18 +228,39 @@ describe('R5 base, résumé et notes', () => {
     await userEvent.clear(screen.getByLabelText('Notes (non imprimées)'))
     expect(last()['x-cv'].versions[0].notes).toBeUndefined()
   })
+
+  it('les notes sont repliées, leur titre en montre le début', async () => {
+    const field = () => screen.getByLabelText('Notes (non imprimées)')
+    const block = () => field().closest('details')!
+    const title = () => block().querySelector('summary')!
+    expect(block().open).toBe(false)
+    expect(title()).toHaveTextContent(/^Notes \(non imprimées\)$/)
+    await userEvent.click(title())
+    await userEvent.type(field(), 'Envoyé le 12')
+    expect(block().open).toBe(true)
+    expect(title()).toHaveTextContent(/^Notes \(non imprimées\) : Envoyé le 12$/)
+    await userEvent.type(field(), '{Enter}par le site de Globex, sans réponse depuis deux semaines')
+    expect(title()).toHaveTextContent(/: Envoyé le 12 par le site de Globex, sans réponse…$/)
+    await choose('backend')
+    expect(block().open).toBe(false)
+    expect(title()).toHaveTextContent(/^Notes \(non imprimées\)$/)
+    await choose('default')
+    expect(block().open).toBe(false)
+    expect(title()).toHaveTextContent(/: Envoyé le 12/)
+  })
 })
 
 describe('R6 contenu de la version', () => {
   it('cases, flèches et puces appellent le cœur', async () => {
     const projects = screen.getByRole('group', { name: 'Projets' })
-    expect(within(projects).getByLabelText('Afficher Météo')).toBeChecked()
-    expect(within(projects).getByLabelText('Afficher Biblio')).not.toBeChecked()
-    await userEvent.click(within(projects).getByLabelText('Afficher Météo'))
+    expect(within(projects).getByLabelText('Météo')).toBeChecked()
+    expect(within(projects).getByLabelText('Biblio')).not.toBeChecked()
+    expect(within(projects).queryByLabelText(/^Afficher/)).toBeNull()
+    await userEvent.click(within(projects).getByLabelText('Météo'))
     expect(listed).toHaveBeenLastCalledWith(expect.any(String), 'default', 'projects', 'meteo')
     await userEvent.click(within(projects).getByLabelText('Puce 2 de Météo'))
     expect(listed).toHaveBeenLastCalledWith(expect.any(String), 'default', 'projects', 'meteo', 2)
-    await userEvent.click(within(screen.getByRole('group', { name: 'Expériences' })).getByLabelText('Afficher Stagiaire'))
+    await userEvent.click(within(screen.getByRole('group', { name: 'Expériences' })).getByLabelText('Stagiaire'))
     expect(listed).toHaveBeenLastCalledWith(expect.any(String), 'default', 'work', 'stage')
   })
 
@@ -214,7 +268,7 @@ describe('R6 contenu de la version', () => {
     listed.mockImplementationOnce(() => {
       throw 'nom manquant'
     })
-    await userEvent.click(screen.getByLabelText('Afficher Biblio'))
+    await userEvent.click(screen.getByLabelText('Biblio'))
     expect(within(screen.getByRole('tabpanel')).getByRole('alert')).toHaveTextContent(
       'nom manquant',
     )
@@ -226,7 +280,7 @@ describe('R6 contenu de la version', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Tout afficher' }))
     expect(listed).toHaveBeenLastCalledWith(expect.any(String), 'default', 'projects')
     await choose('backend')
-    await userEvent.click(within(screen.getByRole('group', { name: 'Projets' })).getByLabelText('Afficher Biblio'))
+    await userEvent.click(within(screen.getByRole('group', { name: 'Projets' })).getByLabelText('Biblio'))
     expect(listed).toHaveBeenLastCalledWith(expect.any(String), 'backend', 'projects', 'biblio')
   })
 
@@ -236,5 +290,20 @@ describe('R6 contenu de la version', () => {
     expect(within(projects).getByRole('button', { name: 'Monter Météo' })).toBeDisabled()
     await userEvent.click(within(projects).getByRole('button', { name: 'Descendre Météo' }))
     expect(listed).toHaveBeenLastCalledWith(expect.any(String), 'backend', 'projects', 'meteo', 1)
+  })
+
+  it('les flèches sont des boutons à icône, seulement sur les lignes cochées', async () => {
+    const projects = screen.getByRole('group', { name: 'Projets' })
+    for (const name of ['Monter Météo', 'Descendre Météo']) {
+      const arrow = within(projects).getByRole('button', { name })
+      expect(arrow).toBeDisabled()
+      expect(arrow).toHaveClass('btn-icon')
+      expect(arrow).toHaveAttribute('title', name)
+      expect(arrow).toHaveTextContent('')
+    }
+    expect(within(projects).queryByRole('button', { name: /Biblio/ })).toBeNull()
+    await choose('backend')
+    expect(screen.getByRole('button', { name: 'Monter Biblio' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Descendre Biblio' })).toBeDisabled()
   })
 })

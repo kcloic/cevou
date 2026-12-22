@@ -1,5 +1,6 @@
 <script lang="ts">
   import { core } from '../lib/core'
+  import IconButton from '../components/IconButton.svelte'
 
   type Item = Record<string, any>
   type Settings = {
@@ -84,7 +85,7 @@
     {/if}
   </p>
   {#if everywhere && s.elsewhere[key]?.length}
-    <p class="origin">Réglé autrement dans : {s.elsewhere[key].join(', ')}</p>
+    <p class="origin">Réglé autrement dans : {s.elsewhere[key].map(nameOf).join(', ')}</p>
   {/if}
 {/snippet}
 
@@ -150,19 +151,29 @@
     <ul>
       {#each shown as key, i (key)}
         <li>
-          <label class="inline">
-            <input
-              type="checkbox"
-              checked
-              disabled={shown.length === 1}
-              onchange={() => set('sections', shown.filter((k) => k !== key))}
+          <div class="entry-header">
+            <label class="inline">
+              <input
+                type="checkbox"
+                checked
+                disabled={shown.length === 1}
+                onchange={() => set('sections', shown.filter((k) => k !== key))}
+              />
+              {titles[key]}
+            </label>
+            <IconButton
+              name="up"
+              label="Monter {titles[key]}"
+              disabled={i === 0}
+              onclick={() => set('sections', moved(i, -1))}
             />
-            {titles[key]}
-          </label>
-          <button disabled={i === 0} onclick={() => set('sections', moved(i, -1))}>Monter {titles[key]}</button>
-          <button disabled={i === shown.length - 1} onclick={() => set('sections', moved(i, 1))}>
-            Descendre {titles[key]}
-          </button>
+            <IconButton
+              name="down"
+              label="Descendre {titles[key]}"
+              disabled={i === shown.length - 1}
+              onclick={() => set('sections', moved(i, 1))}
+            />
+          </div>
           <label>
             Titre de « {titles[key]} »
             <input
@@ -268,6 +279,10 @@
     margin: 0;
     display: grid;
     gap: var(--space-2);
+  }
+  .entry-header > label {
+    flex: 1;
+    min-width: 0;
   }
   .swatches {
     display: flex;

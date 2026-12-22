@@ -133,7 +133,8 @@ const PROFILE = {
     versions: [
       { id: 'default', settings: { accent: '#7a1f2b' } },
       { id: 'backend', base: 'default' },
-      { id: 'airbus', settings: { template: 'simple' } },
+      { id: 'airbus', name: 'Airbus Défense', settings: { template: 'simple' } },
+      { id: 'sobre', settings: { template: 'simple' } },
     ],
   },
 }
@@ -200,7 +201,7 @@ describe('R2 version ou toutes les versions', () => {
     await userEvent.selectOptions(screen.getByLabelText('Modèle'), 'creatif')
     expect(last()['x-cv'].settings).toEqual({ template: 'creatif' })
     expect(versionIn(last(), 'backend').settings).toBeUndefined()
-    expect(block('Modèle')).toHaveTextContent('Réglé autrement dans : airbus')
+    expect(block('Modèle')).toHaveTextContent('Réglé autrement dans : Airbus Défense, sobre')
   })
 
   it('la photo reste propre à la version', async () => {
@@ -248,11 +249,26 @@ describe('R4 rubriques', () => {
     expect(versionIn(last(), 'default').settings.sections).toEqual(['projects', 'education', 'experience'])
   })
 
+  it('l’ordre se change par des boutons à icône, seulement sur les rubriques cochées', async () => {
+    const list = within(block('Rubriques'))
+    const down = list.getByRole('button', { name: 'Descendre Formation' })
+    expect(down).toHaveClass('btn-icon')
+    expect(down).toHaveAttribute('title', 'Descendre Formation')
+    expect(down).toHaveTextContent('')
+    expect(list.getByRole('button', { name: 'Monter Formation' })).toBeDisabled()
+    expect(list.getByRole('button', { name: 'Descendre Compétences' })).toBeDisabled()
+    expect(list.queryByRole('button', { name: /Langues/ })).toBeNull()
+    expect(list.getByLabelText('Titre de « Formation »')).toBeInTheDocument()
+  })
+
   it('la dernière rubrique ne se décoche pas', async () => {
     for (const label of ['Formation', 'Projets', 'Compétences']) {
       await userEvent.click(within(block('Rubriques')).getByLabelText(label))
     }
     expect(within(block('Rubriques')).getByLabelText('Expérience professionnelle')).toBeDisabled()
+    for (const name of ['Monter Expérience professionnelle', 'Descendre Expérience professionnelle']) {
+      expect(within(block('Rubriques')).getByRole('button', { name })).toBeDisabled()
+    }
   })
 
   it('titre propre, puis effacé', async () => {

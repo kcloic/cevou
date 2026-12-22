@@ -302,7 +302,7 @@ Critères d'acceptation :
       | Mots-clés du métier absents du CV | Souvent demandés pour ce métier, absents de votre CV |
       | « Début : mois » + « — » (mois vide) | groupe « Début » : liste « Mois (facultatif) » dont le choix vide s'affiche « Mois », champ « Année » |
       | « — » (liste vide du score) | aucune |
-      | `default` (version sans nom, en-tête et listes) | Version principale |
+      | `default` (version sans nom, en-tête et listes) | Version générale |
       | Comment ça se passe / aide « Votre profil » | idem avec « vos informations », « votre CV » |
 
 - [x] Un test parcourt l'accueil, les trois étapes, toutes les rubriques, le menu, l'aide et une

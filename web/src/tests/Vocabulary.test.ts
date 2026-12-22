@@ -26,7 +26,7 @@ vi.mock('../lib/core', () => ({
     profile: (json: string) => ({
       versions: (parse(json)['x-cv']?.versions ?? [{ id: 'default' }]).map((v: Doc) => ({
         id: v.id,
-        name: v.name ?? (v.id === 'default' ? 'Version principale' : v.id),
+        name: v.name ?? (v.id === 'default' ? 'Version générale' : v.id),
         template: 'simple',
       })),
       templates: [{ id: 'simple', name: 'Simple' }],
@@ -130,7 +130,7 @@ describe('R13 vocabulaire d’utilisateur', () => {
       for (const trigger of document.querySelectorAll<HTMLButtonElement>('.entry-trigger')) await userEvent.click(trigger)
       seen.push(...jargon())
     }
-    for (const version of ['Version principale', 'Acme']) {
+    for (const version of ['Version générale', 'Acme']) {
       await openVersion(version)
       await userEvent.type(screen.getByRole('textbox', { name: /Collez l'annonce/ }), 'Java')
       for (const tab of screen.getAllByRole('tab')) {
@@ -138,7 +138,7 @@ describe('R13 vocabulaire d’utilisateur', () => {
         seen.push(...jargon())
       }
     }
-    await openVersion('Version principale')
+    await openVersion('Version générale')
     await userEvent.click(screen.getByRole('button', { name: "J'ai Docker" }))
     seen.push(...jargon())
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Annuler' }))
@@ -175,7 +175,7 @@ describe('R13 vocabulaire d’utilisateur', () => {
       expect.arrayContaining([
         'Choisi pour cette version',
         'Comme pour toutes les versions',
-        'Comme dans la version « Version principale »',
+        'Comme dans la version « Version générale »',
         'Réglage du modèle',
       ]),
     )
@@ -184,7 +184,7 @@ describe('R13 vocabulaire d’utilisateur', () => {
 
   it('le score nomme ses listes simplement', async () => {
     await openExample()
-    await openVersion('Version principale')
+    await openVersion('Version générale')
     await userEvent.type(screen.getByRole('textbox', { name: /Collez l'annonce/ }), 'Java')
     expect(screen.getByRole('heading', { name: 'À vérifier vous-même' })).toBeInTheDocument()
     expect(

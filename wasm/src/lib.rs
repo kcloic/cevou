@@ -40,7 +40,7 @@ pub fn profile_info(json: &str) -> Result<ProfileInfo, String> {
             Ok(VersionChoice {
                 id: v.id.clone(),
                 name: match (v.name.as_str(), v.id.as_str()) {
-                    ("", "default") => "Version principale",
+                    ("", "default") => "Version générale",
                     ("", id) => id,
                     (name, _) => name,
                 }
@@ -199,7 +199,7 @@ mod tests {
                 .map(|v| v.name)
                 .collect::<Vec<_>>()
         };
-        assert_eq!(names(&p), ["Version principale", "backend"]);
+        assert_eq!(names(&p), ["Version générale", "Stage backend"]);
         p["x-cv"]["versions"][1]["name"] = "Airbus".into();
         p["x-cv"]["versions"][0]["name"] = "Générale".into();
         assert_eq!(names(&p), ["Générale", "Airbus"]);
