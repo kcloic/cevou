@@ -271,7 +271,7 @@ describe('R5 une version ouverte', () => {
     await open()
     await openVersion('Globex')
     await userEvent.click(tabNamed('Mise en page'))
-    expect(within(screen.getByRole('tabpanel')).getByLabelText('Modèle')).toBeInTheDocument()
+    expect(within(screen.getByRole('tabpanel')).getByRole('group', { name: 'Modèle' })).toBeInTheDocument()
   })
 
   it('« Précédent » et « Suivant » refont le chemin', async () => {
@@ -515,9 +515,7 @@ describe('finitions R3 PDF nommé et confirmé', () => {
     expect(done('CV_globex.pdf')).toBeNull()
     vi.useRealTimers()
     await userEvent.click(within(screen.getByRole('banner')).getByRole('link', { name: 'Mes versions' }))
-    const menu = document.querySelector('summary[aria-label="Actions pour Backend"]') as HTMLElement
-    await userEvent.click(menu)
-    await userEvent.click(within(menu.parentElement!).getByRole('button', { name: 'Télécharger le PDF' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Télécharger le PDF de Backend' }))
     expect(done('CV_backend.pdf')).toBeInTheDocument()
   })
 

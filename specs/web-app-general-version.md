@@ -30,8 +30,8 @@ Critères d'acceptation :
       quand il n'y a pas d'offre précise. Les autres versions peuvent partir de lui. »
 - [x] Il est en haut même si `default` n'est pas la première version du fichier.
 - [x] Renommée « Mon CV » : le titre est « Mon CV », la phrase et la place ne changent pas, sans pastille en plus.
-- [x] « Ouvrir Version générale » et « Actions pour Version générale » (« Renommer… », « Télécharger le PDF »,
-      pas de suppression) agissent comme aujourd'hui ; la pastille « Dernière ouverte » reste possible.
+- [x] « Ouvrir Version générale » et « Actions pour Version générale » (« Renommer… »,
+      pas de suppression ; le PDF est un bouton à part, voir `web-app-template-gallery`) agissent comme aujourd'hui ; la pastille « Dernière ouverte » reste possible.
 - [x] Miniature : mêmes règles que les cartes (cadre vide, puis image ; « Aperçu indisponible » si le rendu échoue).
 - [x] Un nom de 60 caractères tient sur deux lignes au plus, sans élargir la page.
 
@@ -85,7 +85,7 @@ Critères d'acceptation :
 Quand la page est utilisée au clavier ou sur téléphone, alors elle reste utilisable et sans jargon.
 
 Critères d'acceptation :
-- [x] Ordre de Tab : bandeau (« Ouvrir l'offre » s'il existe, « Ouvrir », « Actions »), « Nouvelle version », « Créer pour
+- [x] Ordre de Tab : bandeau (« Ouvrir l'offre » s'il existe, « Ouvrir », « PDF », « Actions »), « Nouvelle version », « Créer pour
       une offre », puis les cartes ; l'ordre de lecture est celui de l'écran.
 - [x] À 1280 px : miniature à gauche du texte dans le bandeau. À 390 px : miniature au-dessus, comme une carte,
       sans défilement horizontal. Captures dans le rapport.

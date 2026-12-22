@@ -202,6 +202,18 @@ describe('la page avec le vrai cœur', () => {
     expect(screen.queryByText('Version générale')).toBeNull()
   })
 
+  it('sans nom écrit, les 12 modèles se choisissent dans la galerie', async () => {
+    render(App)
+    await userEvent.click(screen.getByRole('button', { name: 'Créer mon CV' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Mes versions' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir Version générale' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Mise en page' }))
+    expect(screen.getAllByRole('radio')).toHaveLength(12)
+    await waitFor(() => expect(screen.getAllByText('Aperçu indisponible')).toHaveLength(12))
+    await userEvent.click(screen.getByRole('radio', { name: 'Créatif' }))
+    expect(screen.getByRole('radio', { checked: true })).toHaveAttribute('aria-label', 'Créatif')
+  })
+
   it('le modèle choisi à la création est celui de la version', async () => {
     const file = await open(NAMED)
     await userEvent.click(screen.getByRole('button', { name: 'Nouvelle version' }))

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { core } from '../lib/core'
+  import { core, type Photo, type TemplateChoice, type VersionChoice } from '../lib/core'
+  import { renderInTurn } from '../lib/preview'
   import IconButton from '../components/IconButton.svelte'
 
   type Item = Record<string, any>
@@ -13,13 +14,25 @@
   let {
     json,
     version,
+    versions,
+    templates,
+    photo,
     everywhere = $bindable(),
     onchange,
-  }: { json: string; version: string; everywhere: boolean; onchange: (json: string) => void } = $props()
+  }: {
+    json: string
+    version: string
+    versions: VersionChoice[]
+    templates: TemplateChoice[]
+    photo: Photo | null
+    everywhere: boolean
+    onchange: (json: string) => void
+  } = $props()
 
   const FONTS = ['Lato', 'Inter', 'Source Serif 4']
 
   let failure = $state('')
+  let thumbnails = $state<Record<string, string | null>>({})
 
   const doc = $derived(JSON.parse(json))
   const loaded = $derived.by<{ s?: Settings; error?: string }>(() => {
@@ -43,8 +56,16 @@
     failure = ''
   })
 
-  const info = $derived(core.profile(json))
-  const names = $derived(new Map(info.versions.map((v) => [v.id, v.name])))
+  $effect(() => {
+    const [text, id, picture] = [json, version, photo]
+    return renderInTurn(
+      templates.map((t) => t.id),
+      (template) => core.preview(text, id, template, picture)[0],
+      (template, src) => (thumbnails = { ...thumbnails, [template]: src }),
+    )
+  })
+
+  const names = $derived(new Map(versions.map((v) => [v.id, v.name])))
   const nameOf = (id: string) => names.get(id) ?? id
 
   function origin(key: string): string {
@@ -62,6 +83,12 @@
     } catch (e) {
       failure = String(e)
     }
+  }
+
+  function chooseTemplate(e: Event & { currentTarget: HTMLInputElement }) {
+    const radios = e.currentTarget.closest('fieldset')!
+    set('template', e.currentTarget.value)
+    radios.querySelector<HTMLInputElement>(`[value="${s.values.template}"]`)!.checked = true
   }
 
   function setNumber(key: string, input: HTMLInputElement) {
@@ -104,11 +131,30 @@
 
   <fieldset>
     <legend>Modèle</legend>
-    <select aria-label="Modèle" value={s.values.template} onchange={(e) => set('template', e.currentTarget.value)}>
-      {#each info.templates as t (t.id)}
-        <option value={t.id}>{t.name}</option>
+    <div class="gallery">
+      {#each templates as t (t.id)}
+        <label class="choice">
+          <span class="frame">
+            {#if thumbnails[t.id]}
+              <img class="sheet" src={thumbnails[t.id]} alt="" />
+            {:else if thumbnails[t.id] === null}
+              <span class="unavailable">Aperçu indisponible</span>
+            {/if}
+          </span>
+          <span class="inline">
+            <input
+              type="radio"
+              name="template"
+              aria-label={t.name}
+              value={t.id}
+              checked={s.values.template === t.id}
+              onchange={chooseTemplate}
+            />
+            {t.name}
+          </span>
+        </label>
       {/each}
-    </select>
+    </div>
     {@render from('template')}
   </fieldset>
 
@@ -267,7 +313,7 @@
     display: grid;
     gap: var(--space-3);
   }
-  label.inline {
+  .inline {
     display: inline-flex;
     gap: var(--space-2);
     align-items: center;
@@ -283,6 +329,45 @@
   .entry-header > label {
     flex: 1;
     min-width: 0;
+  }
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+    gap: var(--space-3);
+  }
+  .choice {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+  .choice:hover {
+    background: var(--subtle);
+  }
+  .choice:has(:checked) {
+    outline: 2px solid var(--primary);
+    outline-offset: -1px;
+  }
+  .choice input {
+    flex-shrink: 0;
+    margin: 0;
+    accent-color: var(--primary);
+  }
+  .frame {
+    display: grid;
+    height: 8rem;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+    background: var(--subtle);
+  }
+  .unavailable {
+    place-self: center;
+    color: var(--muted);
+    font-size: 0.875rem;
+    text-align: center;
   }
   .swatches {
     display: flex;

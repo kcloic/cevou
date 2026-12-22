@@ -212,6 +212,7 @@ const list = () => screen.queryByRole('list', { name: /^(Mes|Autres) versions$/ 
 const listed = () => (list() ? within(list()!).queryAllByRole('listitem') : [])
 const cards = () => [general(), ...listed()].filter((c) => c !== null)
 const card = (name: string) => cards().find((c) => within(c).queryByRole('heading', { name }))!
+const pdf = (name: string) => within(card(name)).getByRole('button', { name: `Télécharger le PDF de ${name}` })
 const namesIn = (items: HTMLElement[]) => items.map((c) => within(c).getByRole('heading').textContent)
 
 describe('R4 une carte par version', () => {
@@ -285,7 +286,7 @@ describe('la version générale à part', () => {
     expect(banner.compareDocumentPosition(list()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(await within(banner).findByRole('img', { name: 'Aperçu de la version Version générale' })).toBeInTheDocument()
     const actions = within(banner).getByRole('group', { name: 'Actions pour Version générale' })
-    expect([...actions.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Renommer…', 'Télécharger le PDF'])
+    expect([...actions.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Renommer…'])
     await userEvent.click(within(banner).getByRole('button', { name: 'Ouvrir Version générale' }))
     expect(location.hash).toBe('#/versions/default/offre')
     await versionsPage()
@@ -441,7 +442,7 @@ describe('R8 clavier', () => {
     await versionsPage()
     within(screen.getByRole('banner')).getByRole('link', { name: 'Mes versions' }).focus()
     const reached: string[] = []
-    while (reached.length < 11) {
+    while (reached.length < 14) {
       await userEvent.tab()
       const el = document.activeElement as HTMLElement
       if (!el.closest('.menu-item')) reached.push(el.getAttribute('aria-label') ?? el.textContent!.trim())
@@ -450,13 +451,16 @@ describe('R8 clavier', () => {
       'Fichier',
       "Ouvrir l'offre de Version générale",
       'Ouvrir Version générale',
+      'Télécharger le PDF de Version générale',
       'Actions pour Version générale',
       'Nouvelle version',
       'Créer pour une offre',
       'Ouvrir Backend',
+      'Télécharger le PDF de Backend',
       'Actions pour Backend',
       "Ouvrir l'offre de Globex",
       'Ouvrir Globex',
+      'Télécharger le PDF de Globex',
       'Actions pour Globex',
     ])
   })
@@ -473,11 +477,11 @@ describe('R7 renommer, supprimer, télécharger le PDF', () => {
     await userEvent.click(within(menuOf(name)).getByRole('button', { name: item }))
   }
 
-  it('menu « Actions pour Globex » : trois choix, au clavier comme « Fichier »', async () => {
+  it('menu « Actions pour Globex » : deux choix, au clavier comme « Fichier »', async () => {
     await open()
     await versionsPage()
     expect(summaryOf('Globex')).toHaveAccessibleName('Actions pour Globex')
-    expect(itemsOf('Globex')).toEqual(['Renommer…', 'Télécharger le PDF', 'Supprimer la version…'])
+    expect(itemsOf('Globex')).toEqual(['Renommer…', 'Supprimer la version…'])
     summaryOf('Globex').focus()
     await userEvent.keyboard('{Enter}')
     expect(menuOf('Globex').open).toBe(true)
@@ -587,6 +591,17 @@ describe('R7 renommer, supprimer, télécharger le PDF', () => {
     expect(lastOpened()).toBe('Version générale')
   })
 
+  it('« PDF » est visible entre « Ouvrir » et « Actions », sur le bandeau et chaque carte', async () => {
+    await open()
+    await versionsPage()
+    for (const name of ['Version générale', 'Backend', 'Globex']) {
+      expect(pdf(name)).toHaveTextContent(/^PDF$/)
+      expect(pdf(name)).toHaveAttribute('title', `Télécharger le PDF de ${name}`)
+      expect(pdf(name).previousElementSibling).toHaveTextContent('Ouvrir')
+      expect(pdf(name).nextElementSibling).toBe(menuOf(name))
+    }
+  })
+
   it('« Télécharger le PDF » : fichier de cette version, dans son modèle, sans changer la version affichée', async () => {
     const names: string[] = []
     URL.createObjectURL = vi.fn(() => 'blob:pdf')
@@ -598,9 +613,9 @@ describe('R7 renommer, supprimer, télécharger le PDF', () => {
     content['x-cv'].versions[2].template = 'creatif'
     await open(content)
     await versionsPage()
-    await act('Version générale', 'Télécharger le PDF')
+    await userEvent.click(pdf('Version générale'))
     expect(exported).toHaveBeenLastCalledWith('default', 'simple')
-    await act('Globex', 'Télécharger le PDF')
+    await userEvent.click(pdf('Globex'))
     expect(exported).toHaveBeenLastCalledWith('globex', 'creatif')
     expect(names).toEqual(['CV_default.pdf', 'CV_globex.pdf'])
     expect(lastOpened()).toBe('Version générale')
@@ -611,7 +626,7 @@ describe('R7 renommer, supprimer, télécharger le PDF', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Créer mon CV' }))
     await versionsPage()
     expect(await within(card('Version générale')).findByText('Aperçu indisponible')).toBeInTheDocument()
-    await act('Version générale', 'Télécharger le PDF')
+    await userEvent.click(pdf('Version générale'))
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Écrivez votre nom dans « Mes informations » pour télécharger le PDF.',
     )

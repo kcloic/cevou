@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { core, type VersionChoice } from '../lib/core'
+  import { core, type Photo, type TemplateChoice, type VersionChoice } from '../lib/core'
   import { excerpt } from '../lib/excerpt'
   import type { Tab } from '../lib/routes'
   import OfferPanel from './OfferPanel.svelte'
@@ -10,6 +10,8 @@
     json,
     version,
     versions,
+    templates,
+    photo,
     tab = $bindable(),
     everywhere = $bindable(),
     onversion,
@@ -18,6 +20,8 @@
     json: string
     version: string
     versions: VersionChoice[]
+    templates: TemplateChoice[]
+    photo: Photo | null
     tab: Tab
     everywhere: boolean
     onversion: (id: string) => void
@@ -170,7 +174,7 @@
       <h2 class="part-title">Ce que montre cette version</h2>
       <VersionPanel {json} {version} {onchange} />
     {:else}
-      <SettingsPanel {json} {version} bind:everywhere {onchange} />
+      <SettingsPanel {json} {version} {versions} {templates} {photo} bind:everywhere {onchange} />
     {/if}
   </div>
 </section>

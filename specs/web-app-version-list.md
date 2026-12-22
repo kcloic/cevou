@@ -132,6 +132,8 @@ Critères d'acceptation :
 
 ### R7 : renommer, supprimer, télécharger le PDF
 
+> Voir `web-app-template-gallery` (R4) : « Télécharger le PDF » est un bouton « PDF » de la carte, plus une entrée du menu.
+
 Quand l'utilisateur ouvre le menu d'une carte, alors il peut renommer la version, la supprimer, ou
 télécharger son PDF sans l'ouvrir.
 
@@ -156,7 +158,7 @@ Critères d'acceptation :
 - [x] Le test de vocabulaire (`Vocabulary.test.ts`) parcourt aussi la page et ses boîtes : ni
       « profil », ni « hérit », ni « valeur », ni « default ».
 - [x] Tout se fait au clavier : Tab atteint la version générale, « Nouvelle version », « Créer pour une offre »,
-      puis pour chaque carte « Ouvrir … », « Ouvrir l'offre de … » s'il existe, et « Actions pour … ».
+      puis pour chaque carte « Ouvrir … », « Ouvrir l'offre de … » s'il existe, « PDF » et « Actions pour … ».
 - [x] Une colonne de cartes à 390 px, trois colonnes à 1280 px, sans défilement horizontal ; captures
       dans le rapport.
 

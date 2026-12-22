@@ -520,6 +520,8 @@
             {json}
             {version}
             versions={info.versions}
+            templates={info.templates}
+            {photo}
             bind:tab
             bind:everywhere
             onversion={(id) => {

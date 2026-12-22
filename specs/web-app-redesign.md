@@ -90,8 +90,8 @@ Critères d'acceptation :
 - [x] La rubrique ouverte est signalée (`aria-current="page"`) ; par défaut « Identité ».
 - [x] L'étape 2 montre la page de l'offre (R11), puis « Ce que montre cette version » (l'ancien
       « Contenu ») ; l'étape 3 montre l'ancienne « Mise en page ».
-- [x] La liste « Version » est dans l'en-tête (téléphone compris) ; la liste « Modèle » est en tête
-      de l'étape 3, dans « Modèle ».
+- [x] La liste « Version » est dans l'en-tête (téléphone compris) ; le choix du modèle est en tête
+      de l'étape 3, dans « Modèle » (une galerie depuis `web-app-template-gallery`).
 - [x] Le bouton « Choisir la photo » et le rappel « Photo non choisie » sont dans la rubrique
       « Identité ».
 - [x] L'alerte « Le CV fait N pages » s'affiche au-dessus de l'aperçu.

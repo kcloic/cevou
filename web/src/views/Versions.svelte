@@ -1,6 +1,6 @@
 <script lang="ts">
   import { core, type Photo, type TemplateChoice, type VersionChoice } from '../lib/core'
-  import { svgSource } from '../lib/preview'
+  import { renderInTurn } from '../lib/preview'
   import { mainVersion } from '../lib/versions'
   import { tick } from 'svelte'
   import Dialog from '../components/Dialog.svelte'
@@ -106,25 +106,15 @@
   }
 
   $effect(() => {
-    const list = versions.map((v) => ({ id: v.id, template: v.template }))
+    const templateOf = new Map(versions.map((v) => [v.id, v.template]))
     const text = json
     const picture = photo
-    let stopped = false
     thumbnails = {}
-    ;(async () => {
-      for (const v of list) {
-        await new Promise((resolve) => setTimeout(resolve))
-        if (stopped) return
-        let src: string | null = null
-        try {
-          src = svgSource(core.preview(text, v.id, v.template, picture)[0])
-        } catch {
-          src = null
-        }
-        thumbnails = { ...thumbnails, [v.id]: src }
-      }
-    })()
-    return () => (stopped = true)
+    return renderInTurn(
+      [...templateOf.keys()],
+      (id) => core.preview(text, id, templateOf.get(id)!, picture)[0],
+      (id, src) => (thumbnails = { ...thumbnails, [id]: src }),
+    )
   })
 
   function site(link: string): string {
@@ -185,12 +175,15 @@
     {/if}
     <div class="actions">
       <button class="btn btn-primary btn-sm" data-open={v.id} aria-label="Ouvrir {v.name}" onclick={() => onopen(v.id)}>Ouvrir</button>
+      <button
+        class="btn btn-secondary btn-sm"
+        aria-label="Télécharger le PDF de {v.name}"
+        title="Télécharger le PDF de {v.name}"
+        onclick={() => ondownload(v.id, v.template)}>PDF</button
+      >
       <Menu label="Actions pour {v.name}" text="Actions">
         {#snippet children(choose)}
           <button class="menu-item" onclick={() => choose(() => startRename(v.id))}>Renommer…</button>
-          <button class="menu-item" onclick={() => choose(() => ondownload(v.id, v.template))}
-            >Télécharger le PDF</button
-          >
           {#if v.id !== 'default' && stored.length > 1}
             <button class="menu-item" onclick={() => choose(() => askRemove(v.id))}>Supprimer la version…</button>
           {/if}

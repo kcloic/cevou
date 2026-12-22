@@ -1,4 +1,4 @@
-import { render, screen, cleanup, within } from '@testing-library/svelte'
+import { fireEvent, render, screen, cleanup, waitFor, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -65,9 +65,10 @@ vi.mock('../lib/core', () => ({
         photo: null,
       }
     },
-    preview: (json: string) => {
-      previewed(json)
-      return ['<svg/>']
+    preview: (json: string, version: string, template: string) => {
+      previewed(json, version, template)
+      if (parse(json).basics.label === 'sans créatif' && template === 'creatif') throw 'Aperçu impossible'
+      return [`<svg data-v="${version}" data-t="${template}" data-accent="${versionOf(parse(json), version).settings?.accent}"/>`]
     },
     exportPdf: () => new Uint8Array(),
     fileName: () => 'CV.pdf',
@@ -77,6 +78,12 @@ vi.mock('../lib/core', () => ({
     canonicalLanguage: () => undefined,
     normalize: (json: string) => json,
     baseChoices: () => [],
+    summaryOf: () => null,
+    setVersionField: (json: string) => json,
+    jobsOf: () => JSON.stringify({ jobs: [], origin: 'none' }),
+    searchJobs: () => JSON.stringify({ found: [], total: 0 }),
+    coverageOf: () => JSON.stringify({ percentage: null, present: [], missing: [], toCheck: [], jobMissing: [] }),
+    offerMarks: () => '[]',
     contentOf: () => JSON.stringify({ own: false, shown: [] }),
     palette: () => [
       ['Bleu marine', '#1f3a5f'],
@@ -170,6 +177,122 @@ beforeEach(async () => {
 
 afterEach(() => cleanup())
 
+const model = (name: string) => within(block('Modèle')).getByRole('radio', { name })
+const chosenModels = () =>
+  within(block('Modèle')).getAllByRole('radio').filter((r) => (r as HTMLInputElement).checked).map((r) => r.getAttribute('aria-label'))
+
+describe('la galerie de modèles', () => {
+  it('un choix par modèle, dans l’ordre, un seul coché ; plus de liste', async () => {
+    expect(within(block('Modèle')).getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual(['Simple', 'Créatif'])
+    expect(within(block('Modèle')).queryByRole('combobox')).toBeNull()
+    expect(chosenModels()).toEqual(['Simple'])
+    await choose('airbus')
+    await userEvent.click(model('Créatif'))
+    expect(chosenModels()).toEqual(['Créatif'])
+    const expected = structuredClone(PROFILE) as Doc
+    versionIn(expected, 'airbus').settings.template = 'creatif'
+    expect(last()).toEqual(expected)
+  })
+
+  it('au clavier : Tab atteint le modèle coché, la flèche applique le suivant', async () => {
+    screen.getByLabelText('Pour toutes les versions').focus()
+    await userEvent.tab()
+    expect(model('Simple')).toHaveFocus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(model('Créatif')).toHaveFocus()
+    expect(versionIn(last(), 'default').settings.template).toBe('creatif')
+    expect(chosenModels()).toEqual(['Créatif'])
+  })
+
+  it('« Annuler ce choix » recoche le modèle repris', async () => {
+    await choose('backend')
+    await userEvent.click(model('Créatif'))
+    expect(block('Modèle')).toHaveTextContent('Choisi pour cette version')
+    await userEvent.click(within(block('Modèle')).getByRole('button', { name: 'Annuler ce choix' }))
+    expect(chosenModels()).toEqual(['Simple'])
+    expect(block('Modèle')).toHaveTextContent('Réglage du modèle')
+  })
+
+  it('cliquer sur le modèle coché n’écrit rien', async () => {
+    const { core } = await import('../lib/core')
+    const written = vi.spyOn(core, 'setSetting')
+    await userEvent.click(model('Simple'))
+    expect(written).not.toHaveBeenCalled()
+    written.mockRestore()
+  })
+
+  it('une erreur du cœur s’affiche et le modèle de la version reste coché', async () => {
+    const { core } = await import('../lib/core')
+    vi.spyOn(core, 'setSetting').mockImplementationOnce(() => {
+      throw 'modèle refusé'
+    })
+    await userEvent.click(model('Créatif'))
+    expect(within(screen.getByRole('tabpanel')).getByRole('alert')).toHaveTextContent('modèle refusé')
+    expect(chosenModels()).toEqual(['Simple'])
+  })
+
+  it('« Pour toutes les versions » : le modèle coché reste celui de la version si sa base a le sien', async () => {
+    await userEvent.click(model('Créatif'))
+    await choose('backend')
+    expect(chosenModels()).toEqual(['Créatif'])
+    await userEvent.click(screen.getByLabelText('Pour toutes les versions'))
+    await userEvent.click(model('Simple'))
+    expect(last()['x-cv'].settings).toEqual({ template: 'simple' })
+    expect(chosenModels()).toEqual(['Créatif'])
+  })
+})
+
+describe('les miniatures de la galerie', () => {
+  const frame = (name: string) => model(name).closest('label')!
+  const picture = (name: string) => decodeURIComponent(frame(name).querySelector('img')?.getAttribute('src') ?? '')
+  const drawn = () => previewed.mock.calls.filter((c) => c[2] === 'creatif').length
+
+  it('chaque modèle montre la version ouverte ; un réglage ou un changement de version les met à jour', async () => {
+    await waitFor(() => expect(picture('Créatif')).toContain('data-v="default" data-t="creatif" data-accent="#7a1f2b"'))
+    expect(picture('Simple')).toContain('data-v="default" data-t="simple"')
+    expect(frame('Simple').querySelector('img')).toHaveAttribute('alt', '')
+    await userEvent.click(within(block('Couleur')).getByRole('button', { name: 'Bleu marine' }))
+    await waitFor(() => expect(picture('Créatif')).toContain('data-accent="#1f3a5f"'))
+    await waitFor(() => expect(picture('Simple')).toContain('data-accent="#1f3a5f"'))
+    await choose('airbus')
+    await waitFor(() => expect(picture('Créatif')).toContain('data-v="airbus"'))
+  })
+
+  it('un modèle qui échoue le dit, reste sélectionnable et n’arrête pas les autres', async () => {
+    cleanup()
+    render(App)
+    await open({ ...PROFILE, basics: { name: 'A', label: 'sans créatif' } })
+    await waitFor(() => expect(frame('Créatif')).toHaveTextContent('Aperçu indisponible'))
+    expect(picture('Simple')).toContain('data-t="simple"')
+    await userEvent.click(model('Créatif'))
+    expect(chosenModels()).toEqual(['Créatif'])
+  })
+
+  it('cadres vides d’abord ; pendant une mise à jour, l’ancienne image reste', async () => {
+    await userEvent.click(screen.getByRole('tab', { name: 'Offre' }))
+    await fireEvent.click(screen.getByRole('tab', { name: 'Mise en page' }))
+    expect(picture('Créatif')).toBe('')
+    expect(frame('Créatif')).not.toHaveTextContent('Aperçu indisponible')
+    await waitFor(() => expect(picture('Créatif')).toContain('#7a1f2b'))
+    await fireEvent.click(within(block('Couleur')).getByRole('button', { name: 'Bleu marine' }))
+    expect(picture('Créatif')).toContain('#7a1f2b')
+    await waitFor(() => expect(picture('Créatif')).toContain('#1f3a5f'))
+  })
+
+  it('rien n’est calculé hors de « Mise en page », et la quitter arrête le calcul', async () => {
+    await waitFor(() => expect(picture('Créatif')).not.toBe(''))
+    await fireEvent.click(within(block('Couleur')).getByRole('button', { name: 'Bleu marine' }))
+    await fireEvent.click(screen.getByRole('tab', { name: 'Contenu' }))
+    const before = drawn()
+    await userEvent.type(screen.getByLabelText('Notes (non imprimées)'), 'ab')
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(drawn()).toBe(before)
+    await userEvent.click(screen.getByRole('tab', { name: 'Offre' }))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(drawn()).toBe(before)
+  })
+})
+
 describe('R1 origine des valeurs', () => {
   it('l’onglet vient après « Version » et dit d’où vient chaque valeur', async () => {
     expect(within(screen.getByRole('tablist', { name: 'Onglets de la version' })).getAllByRole('tab').map((t) => t.textContent?.trim())).toEqual(['Offre', 'Contenu', 'Mise en page'])
@@ -190,22 +313,22 @@ describe('R1 origine des valeurs', () => {
 describe('R2 version ou toutes les versions', () => {
   it('le menu Modèle du haut écrit dans la version affichée', async () => {
     await choose('backend')
-    await userEvent.selectOptions(screen.getByLabelText('Modèle'), 'creatif')
+    await userEvent.click(model('Créatif'))
     expect(versionIn(last(), 'backend').settings).toEqual({ template: 'creatif' })
-    expect((screen.getByLabelText('Modèle') as HTMLSelectElement).value).toBe('creatif')
+    expect(model('Créatif')).toBeChecked()
   })
 
   it('« Pour toutes les versions » écrit dans le profil et signale les autres valeurs', async () => {
     await choose('backend')
     await userEvent.click(screen.getByLabelText('Pour toutes les versions'))
-    await userEvent.selectOptions(screen.getByLabelText('Modèle'), 'creatif')
+    await userEvent.click(model('Créatif'))
     expect(last()['x-cv'].settings).toEqual({ template: 'creatif' })
     expect(versionIn(last(), 'backend').settings).toBeUndefined()
     expect(block('Modèle')).toHaveTextContent('Réglé autrement dans : Airbus Défense, sobre')
   })
 
   it('la photo reste propre à la version', async () => {
-    await userEvent.selectOptions(screen.getByLabelText('Modèle'), 'creatif')
+    await userEvent.click(model('Créatif'))
     await userEvent.click(screen.getByLabelText('Pour toutes les versions'))
     await userEvent.click(screen.getByLabelText('Afficher la photo'))
     expect(versionIn(last(), 'default').photo).toBe(false)
@@ -328,7 +451,7 @@ describe('R5 police, taille, marges, photo', () => {
 
   it('photo seulement pour un modèle qui en a une, et reprise', async () => {
     expect(screen.queryByLabelText('Afficher la photo')).toBeNull()
-    await userEvent.selectOptions(screen.getByLabelText('Modèle'), 'creatif')
+    await userEvent.click(model('Créatif'))
     await userEvent.click(screen.getByLabelText('Afficher la photo'))
     expect(versionIn(last(), 'default').photo).toBe(false)
     await userEvent.click(within(block('Photo')).getByRole('button', { name: 'Annuler ce choix' }))
