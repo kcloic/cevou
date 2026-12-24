@@ -452,7 +452,7 @@
   }
   .fields {
     display: grid;
-    gap: var(--space-3);
+    gap: var(--space-4);
   }
   .inline {
     display: flex;

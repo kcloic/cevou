@@ -697,6 +697,9 @@
     header {
       position: static;
     }
+    main > :global(.alert) {
+      margin: var(--space-4) var(--space-4) 0;
+    }
     .main-nav {
       flex: 1 1 100%;
     }

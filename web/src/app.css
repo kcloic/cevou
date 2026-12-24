@@ -556,6 +556,7 @@ mark[data-mark='missing'] {
 
 .part-title {
   margin-top: var(--space-6);
+  margin-bottom: var(--space-4);
   padding-top: var(--space-6);
   border-top: 1px solid var(--border);
 }
@@ -761,7 +762,6 @@ mark[data-mark='missing'] {
     white-space: normal;
     line-height: 1.2;
   }
-
 
   .workspace {
     padding-bottom: 4.5rem;

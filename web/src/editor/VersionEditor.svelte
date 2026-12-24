@@ -204,9 +204,14 @@
   }
   .summary {
     display: grid;
-    gap: var(--space-3);
+    gap: var(--space-4);
   }
   .version-head .steps {
     margin: 0;
+  }
+  @media (max-width: 900px) {
+    .version-head {
+      padding: var(--space-4) var(--space-4) 0;
+    }
   }
 </style>

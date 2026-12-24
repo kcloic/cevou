@@ -69,6 +69,7 @@
   }
   .help > button {
     justify-self: start;
+    margin-left: -0.625rem;
   }
   h1 {
     font-size: 1.875rem;
@@ -82,5 +83,10 @@
   p {
     font-size: 0.9375rem;
     line-height: 1.7;
+  }
+  @media (max-width: 900px) {
+    .help {
+      padding: var(--space-6) var(--space-4);
+    }
   }
 </style>

@@ -114,9 +114,7 @@
       <li>
         <div class="step-image">
           {#if showcase && i === 0}
-            <div class="crop">
-              <img class="sheet" src={showcase.thumbnail} alt="Vos informations en haut du CV d’exemple" />
-            </div>
+            <img class="sheet" src={showcase.thumbnail} alt="Vos informations en haut du CV d’exemple" />
           {:else if showcase && i === 1}
             <div class="gallery">
               {#each showcase.templates as t (t.name)}
@@ -205,7 +203,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
-    margin: 0;
+    margin: var(--space-2) 0 0;
     padding: 0;
     list-style: none;
   }
@@ -232,7 +230,7 @@
   }
   .how li {
     display: grid;
-    grid-template-rows: 20rem auto auto;
+    grid-template-rows: 13rem auto auto;
     gap: var(--space-2);
     align-content: start;
   }
@@ -241,14 +239,15 @@
   }
   .step-image {
     display: grid;
-    align-items: center;
-    min-height: 0;
+    grid-template-columns: minmax(0, 22rem);
+    justify-content: center;
+    align-items: start;
+    margin-bottom: var(--space-2);
     overflow: hidden;
-  }
-  .crop {
-    height: 20rem;
-    overflow: hidden;
+    padding: var(--space-4) var(--space-4) 0;
+    border: 1px solid var(--border);
     border-radius: var(--radius);
+    background: var(--subtle);
   }
   .gallery {
     display: grid;
@@ -272,7 +271,8 @@
     font-size: 0.75rem;
   }
   .excerpt {
-    margin: 0;
+    align-self: center;
+    margin: 0 0 var(--space-4);
     padding: var(--space-3) var(--space-4);
     border-radius: var(--radius);
     background: var(--surface);
@@ -299,7 +299,7 @@
       font-size: 1.875rem;
     }
     .hero-sheet {
-      max-width: 22rem;
+      display: none;
     }
     .how {
       grid-template-columns: minmax(0, 1fr);

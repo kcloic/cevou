@@ -391,6 +391,10 @@
   .score {
     font-weight: 500;
   }
+  .actions :global(.menu > summary) {
+    height: 2rem;
+    padding: 0 var(--space-3);
+  }
   .actions :global(.menu-content) {
     right: auto;
     left: 0;
@@ -400,5 +404,10 @@
     gap: var(--space-2);
     align-items: center;
     margin-top: var(--space-2);
+  }
+  @media (max-width: 900px) {
+    .versions {
+      padding: var(--space-6) var(--space-4);
+    }
   }
 </style>

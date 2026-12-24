@@ -429,7 +429,8 @@
   }
   .offer-text {
     max-height: 20rem;
-    overflow-y: auto;
+    overflow: hidden auto;
+    overflow-wrap: anywhere;
     white-space: pre-wrap;
     line-height: 1.8;
   }

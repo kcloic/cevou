@@ -60,7 +60,7 @@
   }
   legend {
     padding: 0;
-    margin-bottom: var(--space-1);
+    margin-bottom: var(--space-2);
   }
   .field-error {
     grid-column: 1 / -1;
