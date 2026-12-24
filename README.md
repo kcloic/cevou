@@ -1,5 +1,9 @@
 # cv-outil
 
+<img src="web/public/logo.svg" alt="" width="140">
+
+La page web s'appelle **Cévou** ; la commande et le dépôt gardent le nom `cv-outil`.
+
 Un CV adapté à chaque offre, sans coder et 100 % en local.
 
 On saisit **une fois** tout ce qui peut figurer sur le CV (formations, projets, expériences avec leurs puces).

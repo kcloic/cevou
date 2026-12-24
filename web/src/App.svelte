@@ -381,11 +381,8 @@
       view = 'home'
     }}
   >
-    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-      <rect x="3" y="1.5" width="18" height="21" rx="3.5" fill="var(--primary)" />
-      <path d="M7.5 8h9M7.5 12h9M7.5 16h5" stroke="var(--on-primary)" stroke-width="2" stroke-linecap="round" />
-    </svg>
-    <span>cv-outil</span>
+    <img src="/logo.svg" alt="" width="40" height="40" />
+    <span>Cévou</span>
   </a>
   {#if view === 'home'}
     <a

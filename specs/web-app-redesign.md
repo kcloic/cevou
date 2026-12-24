@@ -48,7 +48,7 @@ Quand aucun CV n'est affiché, alors la page explique l'outil, montre la feuille
 propose ses entrées, sans barre en haut (comme les outils sans serveur : Excalidraw, Squoosh).
 
 Critères d'acceptation :
-- [x] Sur l'accueil, l'en-tête ne montre que le logo et « cv-outil » (lien vers l'accueil), sans
+- [x] Sur l'accueil, l'en-tête ne montre que le logo et « Cévou » (lien vers l'accueil), sans
       aucun bouton ; il reste en tête de l'éditeur, à gauche du nom du CV.
 - [x] Un seul bouton principal « Créer mon CV » (nouveau CV) ; « Voir un exemple » est un lien.
 - [x] Sous le bouton, une zone de dépôt visible « Déposez votre fichier CV ici, ou choisissez-le »

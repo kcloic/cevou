@@ -279,13 +279,13 @@ describe('R2 rubriques et en-tête', () => {
 describe('R1 page d’accueil', () => {
   const home = () => screen.getByRole('main')
 
-  it('en-tête réduit au logo et à « cv-outil », sans aucun bouton', () => {
+  it('en-tête réduit au logo et à « Cévou », sans aucun bouton', () => {
     const banner = screen.getByRole('banner')
-    expect(within(banner).getByRole('link', { name: 'cv-outil' })).toHaveAttribute('href', '#/')
+    expect(within(banner).getByRole('link', { name: 'Cévou' })).toHaveAttribute('href', '#/')
     expect(within(banner).getByRole('link', { name: 'Comment ça marche ?' })).toHaveAttribute('href', '#/aide')
     expect(within(banner).queryAllByRole('button')).toEqual([])
     expect(within(banner).queryAllByRole('combobox')).toEqual([])
-    expect(within(home()).queryByText('cv-outil')).toBeNull()
+    expect(within(home()).queryByText('Cévou')).toBeNull()
     expect(screen.getByRole('heading', { level: 1, name: 'Un CV clair, adapté à chaque candidature' })).toBeInTheDocument()
   })
 

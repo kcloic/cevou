@@ -41,7 +41,7 @@
   <p>
     Vos informations sont gardées dans un fichier texte au format JSON, par exemple « mon-cv.json ». Il suit le
     standard <a href="https://jsonresume.org/schema" target="_blank" rel="noopener noreferrer">JSON Resume</a> : vous
-    pouvez donc ouvrir ici un CV au format JSON Resume venu d'un autre outil, et cv-outil y ajoute ses réglages
+    pouvez donc ouvrir ici un CV au format JSON Resume venu d'un autre outil, et Cévou y ajoute ses réglages
     (versions, mise en page) sans rien retirer. Gardez ce fichier : le PDF sert à postuler, mais le PDF ne peut pas
     être rouvert pour modifier votre CV.
   </p>

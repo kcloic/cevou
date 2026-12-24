@@ -336,7 +336,7 @@ describe('R1 en-tête à deux niveaux', () => {
     await open()
     await userEvent.click(within(banner()).getByRole('link', { name: 'Mes informations' }))
     const order = [...banner().querySelectorAll('a, h1, summary, button.btn')].map((e) => e.textContent?.trim())
-    expect(order.slice(0, 5)).toEqual(['cv-outil', 'Camille MARTIN', 'Mes informations', 'Mes versions', 'Fichier'])
+    expect(order.slice(0, 5)).toEqual(['Cévou', 'Camille MARTIN', 'Mes informations', 'Mes versions', 'Fichier'])
     expect(order[5]).toMatch(/^Télécharger le PDF/)
     expect(order).toHaveLength(6)
     expect(within(mainNav()).getByRole('link', { name: 'Mes informations' })).toHaveAttribute('href', '#/informations/identite')
