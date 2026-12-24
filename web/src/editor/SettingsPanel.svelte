@@ -168,7 +168,7 @@
         <button
           class="swatch"
           style:--swatch={hex}
-          aria-pressed={s.values.accent === hex}
+          aria-pressed={s.origins.accent !== 'template' && s.values.accent === hex}
           onclick={() => set('accent', hex)}
         >
           {name}

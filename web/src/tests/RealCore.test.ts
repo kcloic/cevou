@@ -241,6 +241,17 @@ describe('la page avec le vrai cœur', () => {
     ])
   })
 
+  it('une seule couleur marquée : celle du modèle, puis la pastille choisie', async () => {
+    await open({ ...NAMED, 'x-cv': { format: 1, settings: { template: 'simple' }, versions: [{ id: 'default' }] } })
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir Version générale' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Mise en page' }))
+    const block = () => screen.getByRole('group', { name: 'Couleur' })
+    const marked = () => within(block()).getAllByRole('button', { pressed: true }).map((b) => b.textContent?.trim())
+    expect(marked()).toEqual(['Couleur du modèle'])
+    await userEvent.click(within(block()).getByRole('button', { name: 'Bleu roi' }))
+    expect(marked()).toEqual(['Bleu roi'])
+  })
+
   it('un fichier JSON Resume venu d’ailleurs s’ouvre depuis l’accueil', async () => {
     await open({ basics: { name: 'Ada LOVELACE' }, work: [{ name: 'Analytical', position: 'Autrice', startDate: '2020-01' }] })
     expect(screen.getByRole('banner')).toHaveTextContent('Ada LOVELACE')

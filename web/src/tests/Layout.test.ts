@@ -334,6 +334,17 @@ describe('R1 page d’accueil', () => {
     expect(picker).toHaveBeenCalledOnce()
   })
 
+  it('sélection de fichier : annulée sans message, refusée avec un message', async () => {
+    for (const [name, alerts] of [['AbortError', 0], ['SecurityError', 1]] as const) {
+      cleanup()
+      Object.assign(window, { showOpenFilePicker: () => Promise.reject(new DOMException('refus', name)) })
+      render(App)
+      await userEvent.click(within(home()).getByRole('button', { name: 'Ouvrir mon CV' }))
+      expect(screen.queryAllByRole('alert')).toHaveLength(alerts)
+      expect(screen.getByRole('button', { name: 'Créer mon CV' })).toBeInTheDocument()
+    }
+  })
+
   it('ordre de lecture : titre, phrase, boutons, rassurances, fichier, conseil, aide', () => {
     const text = home().textContent!
     const at = [

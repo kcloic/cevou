@@ -293,11 +293,15 @@
   }
 
   async function openWithDirectAccess() {
-    const opened = await pickWithDirectAccess()
-    forget()
-    onDisk = opened.text
-    await load(opened.text)
-    if (opened.handle && info) follow(opened.handle)
+    try {
+      const opened = await pickWithDirectAccess()
+      forget()
+      onDisk = opened.text
+      await load(opened.text)
+      if (opened.handle && info) follow(opened.handle)
+    } catch (e) {
+      if ((e as DOMException).name !== 'AbortError') error = String(e)
+    }
   }
 
   function chooseVersion() {
