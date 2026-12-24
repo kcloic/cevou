@@ -40,7 +40,16 @@
 
   const EXCERPT = 'Stage développeur : Java, Docker et Kubernetes.'
 
-  const showcase = $derived.by<{ thumbnail: string; excerpt: Segment[]; templates: { name: string; src: string }[] } | null>(
+  type Found = { label: string }
+  type Showcase = {
+    hero: string
+    thumbnail: string
+    excerpt: Segment[]
+    score: { percentage: number; present: Found[]; missing: Found[] }
+    templates: { name: string; src: string }[]
+  }
+
+  const showcase = $derived.by<Showcase | null>(
     () => {
       try {
         const example = core.example()
@@ -48,8 +57,10 @@
         const first = info.versions[0]
         const page = (template: string) => svgSource(core.preview(example, first.id, template, null)[0])
         return {
+          hero: page('doux'),
           thumbnail: page(first.template),
           excerpt: JSON.parse(core.offerMarks(example, first.id, EXCERPT)),
+          score: JSON.parse(core.coverageOf(example, first.id, EXCERPT)),
           templates: info.templates.slice(0, 6).map((t) => ({ name: t.name, src: page(t.id) })),
         }
       } catch {
@@ -57,11 +68,13 @@
       }
     },
   )
+
+  const labels = (list: Found[]) => list.map((f) => f.label).join(', ')
 </script>
 
 <div class="home">
   <section class="intro" aria-labelledby="home-title">
-    <h1 id="home-title">Un CV clair, adapté à chaque candidature</h1>
+    <h1 id="home-title">Un CV clair, adapté à <mark>chaque candidature</mark></h1>
     <p class="lead">Remplissez vos informations une fois, puis préparez une version de votre CV pour chaque offre.</p>
     <div class="entries">
       {#if resume !== undefined}
@@ -72,29 +85,27 @@
       <button class="btn btn-primary btn-lg" onclick={oncreate}>Créer mon CV</button>
       <button class="btn btn-link" onclick={onexample}>Voir un exemple</button>
     </div>
-    <div class="dropzone">
-      <p>
-        Déposez votre fichier CV ici, ou
-        {#if direct}
-          <button class="btn-link" aria-label="Ouvrir mon CV" onclick={onopendirect}>choisissez-le</button>
-        {:else}
-          <label class="btn-link file-link"
-            >choisissez-le<input
-              type="file"
-              accept=".json,application/json"
-              aria-label="Ouvrir mon CV"
-              onchange={(e) => onopenfile(e.currentTarget)}
-            /></label
-          >
-        {/if}
-      </p>
-      <p class="format">Fichier .json créé par cv-outil, ou un CV au format JSON Resume.</p>
-    </div>
     <ul class="facts" aria-label="En bref">
       <li>Gratuit</li>
       <li>Sans compte</li>
       <li>Rien n'est envoyé sur Internet</li>
     </ul>
+    <p class="file">
+      Déjà un fichier CV (.json) ?
+      {#if direct}
+        <button class="btn-link" aria-label="Ouvrir mon CV" onclick={onopendirect}>Ouvrez-le</button>
+      {:else}
+        <label class="btn-link file-link"
+          >Ouvrez-le<input
+            type="file"
+            accept=".json,application/json"
+            aria-label="Ouvrir mon CV"
+            onchange={(e) => onopenfile(e.currentTarget)}
+          /></label
+        >
+      {/if}
+      ou déposez-le sur la page.
+    </p>
     <p class="hint">Votre CV est gardé dans un fichier sur votre ordinateur : gardez-le pour le rouvrir la prochaine fois.</p>
     <a
       href="#/aide"
@@ -106,7 +117,13 @@
   </section>
 
   {#if showcase}
-    <img class="sheet hero-sheet" src={showcase.thumbnail} alt="Exemple de CV" />
+    <div class="hero">
+      <img class="sheet" src={showcase.hero} alt="Exemple de CV" />
+      <figure class="excerpt" aria-label="Extrait d'une offre, surligné">
+        <figcaption>Extrait d'une offre</figcaption>
+        <p><Highlighted segments={showcase.excerpt} /></p>
+      </figure>
+    </div>
   {/if}
 
   <ol class="how" aria-label="Comment ça se passe">
@@ -122,9 +139,10 @@
               {/each}
             </div>
           {:else if showcase}
-            <figure class="excerpt" aria-label="Extrait d'une offre, surligné">
-              <figcaption>Extrait d'une offre</figcaption>
-              <p><Highlighted segments={showcase.excerpt} /></p>
+            <figure class="excerpt" aria-label="Exemple de score">
+              <p class="percentage">{showcase.score.percentage} % des compétences de l'offre</p>
+              <p><mark>Dans votre CV</mark> : {labels(showcase.score.present)}</p>
+              <p><mark data-mark="missing">Absent de votre CV</mark> : {labels(showcase.score.missing)}</p>
             </figure>
           {/if}
         </div>
@@ -157,7 +175,7 @@
   .intro h1 {
     max-width: 18ch;
     font-size: 2.5rem;
-    line-height: 1.1;
+    line-height: 1.25;
     letter-spacing: -0.035em;
   }
   .lead {
@@ -172,18 +190,8 @@
     gap: var(--space-4);
     margin-top: var(--space-2);
   }
-  .dropzone {
-    width: 100%;
-    max-width: 34rem;
-    padding: var(--space-6);
-    border: 1px dashed var(--input);
-    border-radius: var(--radius);
-    color: var(--muted);
-    text-align: center;
-  }
-  .format {
-    margin-top: var(--space-1);
-    font-size: 0.75rem;
+  .file {
+    margin-top: var(--space-2);
   }
   .file-link {
     display: inline;
@@ -203,7 +211,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
-    margin: var(--space-2) 0 0;
+    margin: 0;
     padding: 0;
     list-style: none;
   }
@@ -236,6 +244,16 @@
   }
   .how p {
     color: var(--muted);
+  }
+  .hero {
+    position: relative;
+  }
+  .hero .excerpt {
+    position: absolute;
+    bottom: var(--space-8);
+    left: calc(-1 * var(--space-8));
+    width: 18rem;
+    margin: 0;
   }
   .step-image {
     display: grid;
@@ -285,6 +303,10 @@
     color: var(--muted);
     font-size: 0.75rem;
   }
+  .excerpt .percentage {
+    color: var(--text);
+    font-weight: 700;
+  }
   .excerpt p {
     font-size: 0.9375rem;
     line-height: 1.7;
@@ -298,8 +320,24 @@
     .intro h1 {
       font-size: 1.875rem;
     }
-    .hero-sheet {
-      display: none;
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 22rem);
+      justify-content: center;
+      height: 16rem;
+      overflow: hidden;
+      padding: var(--space-4) var(--space-4) 0;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--subtle);
+    }
+    .hero .excerpt {
+      right: var(--space-8);
+      bottom: var(--space-4);
+      left: var(--space-8);
+      width: auto;
+      max-width: 18rem;
+      margin: 0 auto;
     }
     .how {
       grid-template-columns: minmax(0, 1fr);

@@ -227,6 +227,25 @@ describe('la page avec le vrai cœur', () => {
     expect(screen.getByText('Comme dans la version « Version générale »')).toBeInTheDocument()
   })
 
+  it('accueil : le vrai score de l’extrait d’offre sur l’exemple', () => {
+    render(App)
+    const score = screen.getByRole('figure', { name: 'Exemple de score' })
+    expect(score).toHaveTextContent("66 % des compétences de l'offre")
+    expect(score).toHaveTextContent('Dans votre CV : Docker, Java')
+    expect(score).toHaveTextContent('Absent de votre CV : Kubernetes')
+    const excerpt = screen.getByRole('figure', { name: "Extrait d'une offre, surligné" })
+    expect([...excerpt.querySelectorAll('mark')].map((m) => [m.firstChild!.textContent, m.dataset.mark])).toEqual([
+      ['Java', 'present'],
+      ['Docker', 'present'],
+      ['Kubernetes', 'missing'],
+    ])
+  })
+
+  it('un fichier JSON Resume venu d’ailleurs s’ouvre depuis l’accueil', async () => {
+    await open({ basics: { name: 'Ada LOVELACE' }, work: [{ name: 'Analytical', position: 'Autrice', startDate: '2020-01' }] })
+    expect(screen.getByRole('banner')).toHaveTextContent('Ada LOVELACE')
+  })
+
   it('sans nom écrit, « Contenu » s’ouvre et se modifie', async () => {
     render(App)
     await userEvent.click(screen.getByRole('button', { name: 'Créer mon CV' }))

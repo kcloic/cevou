@@ -7,6 +7,7 @@ type Doc = Record<string, any>
 
 const previewed = vi.fn()
 const marksAsked = vi.fn()
+const scoreAsked = vi.fn()
 
 function parse(json: string): Doc {
   return JSON.parse(json)
@@ -38,9 +39,9 @@ vi.mock('../lib/core', () => ({
       ],
       photo: parse(json).basics?.image ?? null,
     }),
-    preview: (json: string) => {
+    preview: (json: string, _version: string, template: string) => {
       previewed(json)
-      const page = '<svg data-mark="' + (parse(json).basics?.name ?? '') + '"/>'
+      const page = '<svg data-mark="' + (parse(json).basics?.name ?? '') + '" data-template="' + template + '"/>'
       return parse(json).basics?.label === 'long' ? [page, page] : [page]
     },
     exportPdf: () => new Uint8Array(),
@@ -73,7 +74,16 @@ vi.mock('../lib/core', () => ({
       }),
     jobsOf: () => JSON.stringify({ jobs: [], origin: 'none' }),
     searchJobs: () => JSON.stringify({ found: [], total: 0 }),
-    coverageOf: () => JSON.stringify({ percentage: null, present: [], missing: [], toCheck: [], jobMissing: [] }),
+    coverageOf: (json: string, version: string, offer: string) => {
+      scoreAsked(json, version, offer)
+      return JSON.stringify({
+        percentage: 50,
+        present: [{ group: 'Skills', label: 'Java' }],
+        missing: [{ group: 'Skills', label: 'Kubernetes' }],
+        toCheck: [],
+        jobMissing: [],
+      })
+    },
     offerMarks: (json: string, version: string, offer: string) => {
       marksAsked(json, version, offer)
       return JSON.stringify([
@@ -88,6 +98,7 @@ vi.mock('../lib/core', () => ({
 }))
 
 const { default: App } = await import('../App.svelte')
+const { core } = await import('../lib/core')
 
 const PROFILE = {
   basics: { name: 'Camille MARTIN' },
@@ -287,13 +298,16 @@ describe('R1 page d’accueil', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Un CV clair, adapté à chaque candidature' })).toBeInTheDocument()
   })
 
-  it('un seul bouton principal ; « Voir un exemple » en lien ; zone de dépôt ; rassurances', () => {
+  it('un seul bouton principal ; « Voir un exemple » en lien ; ligne du fichier ; rassurances', () => {
     expect([...home().querySelectorAll('.btn-primary')].map((b) => b.textContent?.trim())).toEqual(['Créer mon CV'])
     expect(screen.getByRole('button', { name: 'Voir un exemple' })).toHaveClass('btn-link')
-    const zone = within(home()).getByText(/Déposez votre fichier CV ici, ou/).closest('.dropzone')!
-    expect(zone).toHaveTextContent('Déposez votre fichier CV ici, ou choisissez-le')
-    expect(zone).toHaveTextContent('Fichier .json créé par cv-outil, ou un CV au format JSON Resume.')
-    expect(within(zone as HTMLElement).getByLabelText('Ouvrir mon CV')).toBeInTheDocument()
+    const line = within(home()).getByText(/Déjà un fichier CV/)
+    expect(line.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Déjà un fichier CV (.json) ? Ouvrez-le ou déposez-le sur la page.',
+    )
+    expect(within(line).getByLabelText('Ouvrir mon CV')).toHaveAttribute('type', 'file')
+    expect(home().querySelector('.dropzone')).toBeNull()
+    expect(home()).not.toHaveTextContent('Fichier .json créé par cv-outil')
     const facts = within(home()).getByRole('list', { name: 'En bref' })
     expect(within(facts).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       'Gratuit',
@@ -305,6 +319,42 @@ describe('R1 page d’accueil', () => {
     )
     const thumbnail = within(home()).getByRole('img', { name: 'Exemple de CV' })
     expect(decodeURIComponent(thumbnail.getAttribute('src')!)).toContain('data-mark="Exemple"')
+    expect(decodeURIComponent(thumbnail.getAttribute('src')!)).toContain('data-template="doux"')
+  })
+
+  it('accès direct au fichier : « Ouvrez-le » est un bouton, au clavier aussi', async () => {
+    cleanup()
+    const picker = vi.fn(() => new Promise(() => {}))
+    Object.assign(window, { showOpenFilePicker: picker })
+    render(App)
+    const button = within(home()).getByRole('button', { name: 'Ouvrir mon CV' })
+    expect(button).toHaveTextContent('Ouvrez-le')
+    button.focus()
+    await userEvent.keyboard('{Enter}')
+    expect(picker).toHaveBeenCalledOnce()
+  })
+
+  it('ordre de lecture : titre, phrase, boutons, rassurances, fichier, conseil, aide', () => {
+    const text = home().textContent!
+    const at = [
+      'Un CV clair',
+      'Remplissez vos informations',
+      'Créer mon CV',
+      'Voir un exemple',
+      'Gratuit',
+      'Déjà un fichier CV',
+      'Votre CV est gardé',
+      'Comment ça marche ?',
+    ].map((part) => text.indexOf(part))
+    expect(at).not.toContain(-1)
+    expect(at).toEqual([...at].sort((a, b) => a - b))
+  })
+
+  it('« chaque candidature » surligné, sans texte ajouté au titre', () => {
+    const title = screen.getByRole('heading', { level: 1 })
+    expect(title.querySelector('mark')).toHaveTextContent(/^chaque candidature$/)
+    expect(title.textContent).toBe('Un CV clair, adapté à chaque candidature')
+    expect(title.querySelector('.sr-only')).toBeNull()
   })
 
   it('trois étapes, chacune avec une phrase et une image', () => {
@@ -318,7 +368,32 @@ describe('R1 page d’accueil', () => {
     for (const step of steps) expect(step.querySelector('p')?.textContent).toBeTruthy()
     expect(within(steps[0]).getByRole('img', { name: 'Vos informations en haut du CV d’exemple' })).toBeInTheDocument()
     expect(within(steps[1]).getAllByRole('img').map((i) => i.getAttribute('alt'))).toEqual(['Modèle Simple', 'Modèle Créatif'])
-    expect(within(steps[2]).getByRole('figure', { name: "Extrait d'une offre, surligné" })).toBeInTheDocument()
+    const score = within(steps[2]).getByRole('figure', { name: 'Exemple de score' })
+    expect([...score.querySelectorAll('p')].map((p) => p.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
+      "50 % des compétences de l'offre",
+      'Dans votre CV : Java',
+      'Absent de votre CV : Kubernetes',
+    ])
+    expect(scoreAsked).toHaveBeenCalledWith(EXAMPLE, 'default', 'Stage développeur : Java, Docker et Kubernetes.')
+  })
+
+  it('l’extrait surligné est posé sur le CV d’exemple, une seule fois dans la page', () => {
+    const excerpt = screen.getByRole('figure', { name: "Extrait d'une offre, surligné" })
+    expect(excerpt.parentElement).toBe(screen.getByRole('img', { name: 'Exemple de CV' }).parentElement)
+  })
+
+  it('exemple impossible à rendre : pas d’image, toutes les entrées', () => {
+    cleanup()
+    const broken = vi.spyOn(core, 'preview').mockImplementation(() => {
+      throw new Error('rendu')
+    })
+    render(App)
+    expect(within(home()).queryAllByRole('img')).toEqual([])
+    expect(within(home()).queryAllByRole('figure')).toEqual([])
+    expect(screen.getByRole('button', { name: 'Créer mon CV' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Voir un exemple' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Ouvrir mon CV')).toBeInTheDocument()
+    broken.mockRestore()
   })
 
   it('trois entrées : créer, ouvrir, voir un exemple', async () => {
@@ -558,7 +633,7 @@ describe('R1 accueil centré sur la feuille', () => {
       'present',
       'missing',
     ])
-    expect(marksAsked).toHaveBeenCalledWith(EXAMPLE, 'default', expect.stringContaining('Java'))
+    expect(marksAsked).toHaveBeenCalledWith(EXAMPLE, 'default', 'Stage développeur : Java, Docker et Kubernetes.')
   })
 
   it('le lien d’aide pointe vers #/aide', () => {

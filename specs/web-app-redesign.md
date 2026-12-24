@@ -42,6 +42,7 @@ page de l'offre qui commence par l'annonce.
 ### R1 : page d'accueil centrée sur la feuille
 
 > Remplacé en partie par `web-app-flow` (R2) : ouvrir un fichier mène à « Mes versions », créer un CV à « Mes informations ».
+> Et par `web-app-home-hero` : la zone de dépôt devient une ligne de texte, les rassurances suivent les boutons, l'extrait surligné est posé sur la miniature et l'étape 3 montre le score.
 
 Quand aucun CV n'est affiché, alors la page explique l'outil, montre la feuille d'exemple et
 propose ses entrées, sans barre en haut (comme les outils sans serveur : Excalidraw, Squoosh).
