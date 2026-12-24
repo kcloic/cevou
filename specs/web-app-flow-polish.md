@@ -54,7 +54,7 @@ Quand un PDF est téléchargé, alors l'utilisateur sait de quelle version il s'
 est parti.
 
 Critères d'acceptation :
-- [x] Bouton de l'en-tête sur une ligne, « Télécharger le PDF » (deux lignes jugées trop chargées) ;
+- [x] Bouton de l'en-tête sur une ligne, « Télécharger le PDF » (deux lignes jugées trop chargées ; « PDF » à 900 px et moins) ;
       la version se lit dans le titre « Aperçu : Globex », l'info-bulle « Version : Globex » et le
       nom accessible « Télécharger le PDF de Globex ».
 - [x] Après un téléchargement (en-tête ou carte de « Mes versions ») : message

@@ -385,7 +385,7 @@
       <rect x="3" y="1.5" width="18" height="21" rx="3.5" fill="var(--primary)" />
       <path d="M7.5 8h9M7.5 12h9M7.5 16h5" stroke="var(--on-primary)" stroke-width="2" stroke-linecap="round" />
     </svg>
-    cv-outil
+    <span>cv-outil</span>
   </a>
   {#if info && ['info', 'versions', 'version'].includes(view)}
     <div class="document">
@@ -439,7 +439,7 @@
         class="btn btn-primary"
         aria-label="Télécharger le PDF de {versionName}"
         title="Version : {versionName}"
-        onclick={() => download()}>Télécharger le PDF</button
+        onclick={() => download()}><span class="verb">Télécharger le</span> PDF</button
       >
     {/if}
   {/if}
@@ -697,6 +697,9 @@
     font-weight: 700;
     pointer-events: none;
   }
+  header > .btn-primary {
+    gap: var(--space-1);
+  }
   @media (max-width: 900px) {
     header {
       position: static;
@@ -704,8 +707,32 @@
     main > :global(.alert) {
       margin: var(--space-4) var(--space-4) 0;
     }
+    header:has(.document) .brand {
+      padding-right: 0;
+    }
+    header:has(.document) .brand span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .document {
+      flex: 3 1 8rem;
+    }
+    .save-state {
+      flex-shrink: 1;
+      white-space: normal;
+    }
     .main-nav {
-      flex: 1 1 100%;
+      flex: 1 1 16rem;
+      order: 1;
+    }
+    header > .btn-primary {
+      order: 2;
+    }
+    .verb {
+      display: none;
     }
     .main-nav a {
       display: inline-flex;
