@@ -387,6 +387,16 @@
     </svg>
     <span>cv-outil</span>
   </a>
+  {#if view === 'home'}
+    <a
+      class="btn btn-secondary help"
+      href="#/aide"
+      onclick={(e) => {
+        e.preventDefault()
+        view = 'help'
+      }}>Comment ça marche ?</a
+    >
+  {/if}
   {#if info && ['info', 'versions', 'version'].includes(view)}
     <div class="document">
       <h1>{profileName || 'Nouveau CV'}</h1>
@@ -561,7 +571,6 @@
         onexample={() => guard(() => (forget(), load(core.example(), false, false)))}
         onopenfile={(input) => openFile(input, false)}
         onopendirect={() => guard(openWithDirectAccess)}
-        onhelp={() => (view = 'help')}
         resume={info ? profileName : undefined}
         onresume={() => (view = 'versions')}
       />
@@ -578,7 +587,7 @@
     align-items: center;
     gap: var(--space-2);
     min-height: 3.5rem;
-    padding: var(--space-2) var(--space-4);
+    padding: var(--space-1) var(--space-4);
     border-bottom: 1px solid var(--border);
     background: var(--surface);
   }
@@ -591,13 +600,19 @@
     font-weight: 700;
     text-decoration: none;
   }
+  .help {
+    margin-left: auto;
+    text-decoration: none;
+  }
   .main-nav {
     display: flex;
     gap: var(--space-1);
   }
   .main-nav a {
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-md);
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 var(--space-3);
     color: var(--muted);
     font-weight: 500;
     text-decoration: none;
@@ -606,7 +621,7 @@
     color: var(--text);
   }
   .main-nav a[aria-current='page'] {
-    background: var(--subtle);
+    box-shadow: inset 0 -3px var(--accent);
     color: var(--text);
   }
   .preview-title {
@@ -615,63 +630,29 @@
     color: var(--muted);
   }
   .document {
-    display: flex;
+    display: grid;
     flex: 1 1 12rem;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-1) var(--space-2);
+    justify-items: start;
     min-width: 0;
     padding-left: var(--space-3);
     border-left: 1px solid var(--border);
   }
   header h1 {
-    min-width: 0;
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .save-state {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: 0.375rem;
-    padding: 0.125rem 0.5rem;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: var(--subtle);
-    color: var(--text);
+    color: var(--muted);
     font-size: 0.75rem;
-    font-weight: 500;
     white-space: nowrap;
   }
-  .save-state[data-state='saved'] {
-    border-color: transparent;
-    background: var(--success-bg);
-  }
   .save-state[data-state='unsaved'] {
-    border-color: transparent;
-    background: var(--warning-bg);
+    color: var(--warning-text);
   }
   .save-state[data-state='failed'] {
-    border-color: transparent;
-    background: var(--danger-bg);
-  }
-  .save-state::before {
-    content: '';
-    flex: none;
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 999px;
-    background: var(--muted);
-  }
-  .save-state[data-state='saved']::before {
-    background: var(--success);
-  }
-  .save-state[data-state='unsaved']::before {
-    background: var(--pending);
-  }
-  .save-state[data-state='failed']::before {
-    background: var(--danger);
+    color: var(--danger);
   }
   .empty-preview {
     padding: var(--space-8) var(--space-4);
@@ -733,11 +714,6 @@
     }
     .verb {
       display: none;
-    }
-    .main-nav a {
-      display: inline-flex;
-      align-items: center;
-      min-height: 44px;
     }
   }
 </style>

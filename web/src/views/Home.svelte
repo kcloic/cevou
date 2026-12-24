@@ -1,6 +1,6 @@
 <script lang="ts">
   import { core } from '../lib/core'
-  import { svgSource } from '../lib/preview'
+  import { renderInTurn, svgSource } from '../lib/preview'
   import Highlighted, { type Segment } from '../components/Highlighted.svelte'
 
   let {
@@ -9,7 +9,6 @@
     onexample,
     onopenfile,
     onopendirect,
-    onhelp,
     resume,
     onresume,
   }: {
@@ -18,7 +17,6 @@
     onexample: () => void
     onopenfile: (input: HTMLInputElement) => void
     onopendirect: () => void
-    onhelp: () => void
     resume?: string
     onresume: () => void
   } = $props()
@@ -26,56 +24,83 @@
   const STEPS = [
     {
       title: 'Mes informations, une seule fois',
-      text: 'Identité, expériences, formations, projets, compétences : vous les saisissez une fois pour toutes.',
+      text: 'Votre parcours, écrit une fois pour toutes.',
     },
     {
       title: 'Mes versions : une par candidature',
-      text: 'Pour chaque offre, une version choisit ce qu’il faut montrer, dans quel ordre et avec quelle mise en page.',
+      text: 'Choisissez ce que chaque offre doit voir.',
     },
     {
       title: "L'offre, puis le PDF",
-      text: 'Ouvrez une version : dans « Offre », collez l’annonce et voyez ce que votre CV montre ou oublie ; ajustez « Contenu » et « Mise en page », puis téléchargez le PDF.',
+      text: 'Collez l’annonce, voyez ce qui manque, téléchargez.',
     },
   ]
 
   const EXCERPT = 'Stage développeur : Java, Docker et Kubernetes.'
 
-  type Found = { label: string }
-  type Showcase = {
-    hero: string
-    thumbnail: string
-    excerpt: Segment[]
-    score: { percentage: number; present: Found[]; missing: Found[] }
-    templates: { name: string; src: string }[]
-  }
-
-  const showcase = $derived.by<Showcase | null>(
-    () => {
-      try {
-        const example = core.example()
-        const info = core.profile(example)
-        const first = info.versions[0]
-        const page = (template: string) => svgSource(core.preview(example, first.id, template, null)[0])
-        return {
-          hero: page('doux'),
-          thumbnail: page(first.template),
-          excerpt: JSON.parse(core.offerMarks(example, first.id, EXCERPT)),
-          score: JSON.parse(core.coverageOf(example, first.id, EXCERPT)),
-          templates: info.templates.slice(0, 6).map((t) => ({ name: t.name, src: page(t.id) })),
-        }
-      } catch {
-        return null
+  const showcase = $derived.by<{ sheet: string; excerpt: Segment[] } | null>(() => {
+    try {
+      const example = core.example()
+      const { id } = core.profile(example).versions[0]
+      return {
+        sheet: svgSource(core.preview(example, id, 'doux', null)[0]),
+        excerpt: JSON.parse(core.offerMarks(example, id, EXCERPT)),
       }
-    },
-  )
+    } catch {
+      return null
+    }
+  })
 
-  const labels = (list: Found[]) => list.map((f) => f.label).join(', ')
+  let models = $state<{ name: string; src: string }[]>([])
+  let ready = $state(false)
+
+  $effect(() => {
+    if (!showcase) return
+    const example = core.example()
+    const { versions, templates } = core.profile(example)
+    return renderInTurn(
+      templates.map((t) => t.id),
+      (template) => core.preview(example, versions[0].id, template, null)[0],
+      (id, src) => {
+        if (src) models.push({ name: templates.find((t) => t.id === id)!.name, src })
+        if (id === templates.at(-1)!.id) ready = true
+      },
+    )
+  })
+
+  let strip = $state<HTMLElement>()
+  let touched = $state(false)
+
+  $effect(() => {
+    if (!strip || !ready || touched || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const el = strip
+    const from = el.scrollLeft
+    let frame = 0
+    const seen = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return
+        seen.disconnect()
+        const start = performance.now()
+        frame = requestAnimationFrame(function step(now) {
+          const part = Math.min(Math.max(now - start, 0) / 4500, 1)
+          el.scrollLeft = from + 600 * part * part * (3 - 2 * part)
+          if (part < 1) frame = requestAnimationFrame(step)
+        })
+      },
+      { threshold: 0.5 },
+    )
+    seen.observe(el)
+    return () => {
+      seen.disconnect()
+      cancelAnimationFrame(frame)
+    }
+  })
 </script>
 
 <div class="home">
   <section class="intro" aria-labelledby="home-title">
     <h1 id="home-title">Un CV clair, adapté à <mark>chaque candidature</mark></h1>
-    <p class="lead">Remplissez vos informations une fois, puis préparez une version de votre CV pour chaque offre.</p>
+    <p class="lead">Vos informations une seule fois, une version par offre.</p>
     <div class="entries">
       {#if resume !== undefined}
         <button class="btn btn-secondary btn-lg" onclick={onresume}>
@@ -91,7 +116,7 @@
       <li>Rien n'est envoyé sur Internet</li>
     </ul>
     <p class="file">
-      Déjà un fichier CV (.json) ?
+      Déjà un fichier CV ?
       {#if direct}
         <button class="btn-link" aria-label="Ouvrir mon CV" onclick={onopendirect}>Ouvrez-le</button>
       {:else}
@@ -104,21 +129,12 @@
           /></label
         >
       {/if}
-      ou déposez-le sur la page.
     </p>
-    <p class="hint">Votre CV est gardé dans un fichier sur votre ordinateur : gardez-le pour le rouvrir la prochaine fois.</p>
-    <a
-      href="#/aide"
-      onclick={(e) => {
-        e.preventDefault()
-        onhelp()
-      }}>Comment ça marche ?</a
-    >
   </section>
 
   {#if showcase}
     <div class="hero">
-      <img class="sheet" src={showcase.hero} alt="Exemple de CV" />
+      <img class="sheet" src={showcase.sheet} alt="Exemple de CV" />
       <figure class="excerpt" aria-label="Extrait d'une offre, surligné">
         <figcaption>Extrait d'une offre</figcaption>
         <p><Highlighted segments={showcase.excerpt} /></p>
@@ -126,26 +142,26 @@
     </div>
   {/if}
 
+  {#if models.length}
+    <section class="models" aria-labelledby="models-title">
+      <h2 id="models-title">Changez de modèle en un clic</h2>
+      <ul
+        class="strip"
+        aria-labelledby="models-title"
+        bind:this={strip}
+        onpointerenter={() => (touched = true)}
+        onfocusin={() => (touched = true)}
+      >
+        {#each models as m (m.name)}
+          <li><img class="sheet" src={m.src} alt="Modèle {m.name}" /><span aria-hidden="true">{m.name}</span></li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
+
   <ol class="how" aria-label="Comment ça se passe">
     {#each STEPS as step, i (step.title)}
       <li>
-        <div class="step-image">
-          {#if showcase && i === 0}
-            <img class="sheet" src={showcase.thumbnail} alt="Vos informations en haut du CV d’exemple" />
-          {:else if showcase && i === 1}
-            <div class="gallery">
-              {#each showcase.templates as t (t.name)}
-                <img class="sheet" src={t.src} alt="Modèle {t.name}" />
-              {/each}
-            </div>
-          {:else if showcase}
-            <figure class="excerpt" aria-label="Exemple de score">
-              <p class="percentage">{showcase.score.percentage} % des compétences de l'offre</p>
-              <p><mark>Dans votre CV</mark> : {labels(showcase.score.present)}</p>
-              <p><mark data-mark="missing">Absent de votre CV</mark> : {labels(showcase.score.missing)}</p>
-            </figure>
-          {/if}
-        </div>
         <div class="step-title">
           <span class="step-number" aria-hidden="true">{i + 1}</span>
           <h3>{step.title}</h3>
@@ -169,7 +185,7 @@
   }
   .intro {
     display: grid;
-    gap: var(--space-4);
+    gap: var(--space-6);
     justify-items: start;
   }
   .intro h1 {
@@ -177,6 +193,11 @@
     font-size: 2.5rem;
     line-height: 1.25;
     letter-spacing: -0.035em;
+  }
+  .intro mark {
+    padding: 0;
+    border-radius: 0;
+    background: linear-gradient(var(--tint), var(--tint)) 0 95% / 100% 0.14em no-repeat;
   }
   .lead {
     max-width: 34rem;
@@ -187,11 +208,10 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-4);
-    margin-top: var(--space-2);
+    gap: var(--space-4) var(--space-6);
   }
   .file {
-    margin-top: var(--space-2);
+    color: var(--muted);
   }
   .file-link {
     display: inline;
@@ -210,21 +230,54 @@
   .facts {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2);
+    gap: var(--space-1);
     margin: 0;
     padding: 0;
+    color: var(--muted);
     list-style: none;
   }
-  .facts li {
-    padding: 0.125rem var(--space-2);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    font-size: 0.75rem;
-    font-weight: 500;
+  .facts li:not(:last-child)::after {
+    content: '·';
+    margin-left: var(--space-1);
   }
-  .hint {
-    max-width: 34rem;
-    color: var(--muted);
+  .models {
+    grid-column: 1 / -1;
+    min-width: 0;
+    padding: var(--space-8) 0;
+    border-radius: var(--radius-xl);
+    background: var(--subtle);
+  }
+  .models h2 {
+    padding: 0 var(--space-6);
+  }
+  .strip {
+    display: flex;
+    gap: var(--space-6);
+    overflow-x: auto;
+    margin: 0;
+    padding: 3.5rem var(--space-6) var(--space-4);
+    list-style: none;
+    scrollbar-width: thin;
+    scrollbar-color: var(--muted) transparent;
+  }
+  .strip li {
+    display: grid;
+    flex: 0 0 11rem;
+    gap: var(--space-3);
+  }
+  .strip .sheet {
+    transform-origin: bottom;
+    transition: transform 0.15s;
+  }
+  .strip li:hover .sheet {
+    position: relative;
+    z-index: 1;
+    transform: scale(1.2);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .strip .sheet {
+      transition: none;
+    }
   }
   .how {
     grid-column: 1 / -1;
@@ -232,13 +285,11 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-8);
     margin: 0;
-    padding: var(--space-8) 0 0;
-    border-top: 1px solid var(--border);
+    padding: 0;
     list-style: none;
   }
   .how li {
     display: grid;
-    grid-template-rows: 13rem auto auto;
     gap: var(--space-2);
     align-content: start;
   }
@@ -247,30 +298,16 @@
   }
   .hero {
     position: relative;
+    padding: var(--space-8);
+    border-radius: var(--radius-xl);
+    background: var(--tint);
   }
   .hero .excerpt {
     position: absolute;
-    bottom: var(--space-8);
+    bottom: var(--space-6);
     left: calc(-1 * var(--space-8));
     width: 18rem;
     margin: 0;
-  }
-  .step-image {
-    display: grid;
-    grid-template-columns: minmax(0, 22rem);
-    justify-content: center;
-    align-items: start;
-    margin-bottom: var(--space-2);
-    overflow: hidden;
-    padding: var(--space-4) var(--space-4) 0;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--subtle);
-  }
-  .gallery {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-2);
   }
   .step-title {
     display: flex;
@@ -287,10 +324,9 @@
     background: var(--primary);
     color: var(--on-primary);
     font-size: 0.75rem;
+    font-weight: 700;
   }
   .excerpt {
-    align-self: center;
-    margin: 0 0 var(--space-4);
     padding: var(--space-3) var(--space-4);
     border-radius: var(--radius);
     background: var(--surface);
@@ -302,10 +338,6 @@
     margin-bottom: var(--space-1);
     color: var(--muted);
     font-size: 0.75rem;
-  }
-  .excerpt .percentage {
-    color: var(--text);
-    font-weight: 700;
   }
   .excerpt p {
     font-size: 0.9375rem;
@@ -327,9 +359,6 @@
       height: 16rem;
       overflow: hidden;
       padding: var(--space-4) var(--space-4) 0;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      background: var(--subtle);
     }
     .hero .excerpt {
       right: var(--space-8);

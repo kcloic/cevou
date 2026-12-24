@@ -12,10 +12,9 @@ gratuit, sans compte et que rien n'est envoyé.
 
 ## Hors périmètre
 
-- Témoignages, chiffres d'utilisation, logos, animations, dégradés.
-- Nouvelle couleur d'accent : seul le jaune du surligneur (`--mark-present`) est repris.
-- Nouveaux modèles, contenu de l'exemple, textes des trois étapes, page d'aide.
-- En-tête des autres écrans et couleurs de « Mise en page ».
+- Témoignages, chiffres d'utilisation, logos.
+- Nouveaux modèles, contenu de l'exemple, page d'aide.
+- Couleurs des modèles et de « Mise en page ».
 
 ## Exigences
 
@@ -40,7 +39,7 @@ Quand la page fait 900 px de large ou moins, alors la même image est montrée c
 
 Critères d'acceptation :
 - [x] À 390 et 768 px, on voit le haut du CV (nom et premières rubriques) sur environ 260 px de haut, dans un
-      cadre comme ceux des étapes, avec l'extrait entièrement lisible par-dessus.
+      cadre vert, avec l'extrait entièrement lisible par-dessus.
 - [x] À 390 px, « Créer mon CV » et les rassurances sont visibles sans défiler sur un écran de 844 px
       de haut.
 - [x] Aucun défilement horizontal à 390, 768 et 1280 px.
@@ -51,8 +50,7 @@ Quand l'accueil s'affiche, alors « Gratuit », « Sans compte » et « Rien n'e
 suivent directement les boutons.
 
 Critères d'acceptation :
-- [x] Ordre de lecture : titre, phrase, boutons, liste « En bref », ligne du fichier (R4), phrase
-      « Votre CV est gardé… », « Comment ça marche ? ».
+- [x] Ordre de lecture : titre, phrase, boutons, liste « En bref », ligne du fichier (R4).
 - [x] Les trois textes ne changent pas.
 - [x] Avec un CV déjà ouvert, « Reprendre « Camille MARTIN » » reste le premier bouton.
 
@@ -61,7 +59,7 @@ Critères d'acceptation :
 Quand on a déjà un fichier CV, alors une ligne de texte remplace la zone en pointillés.
 
 Critères d'acceptation :
-- [x] Texte : « Déjà un fichier CV (.json) ? Ouvrez-le ou déposez-le sur la page. » ; « Ouvrez-le » a
+- [x] Texte : « Déjà un fichier CV ? Ouvrez-le » ; « Ouvrez-le » a
       l'aspect d'un lien et le nom accessible « Ouvrir mon CV ».
 - [x] Il ouvre la sélection de fichier dans les deux cas actuels (accès direct au fichier ou champ
       fichier), à la souris et au clavier, avec un focus visible.
@@ -70,26 +68,34 @@ Critères d'acceptation :
 - [x] Un fichier JSON Resume s'ouvre comme avant ; la ligne « Fichier .json créé par cv-outil… »
       disparaît de l'accueil.
 
-### R5 : titre surligné
+### R5 : titre souligné
 
-Quand l'accueil s'affiche, alors « chaque candidature » est surligné en jaune dans le titre.
+Quand l'accueil s'affiche, alors « chaque candidature » est souligné d'un trait vert dans le titre.
 
 Critères d'acceptation :
 - [x] Le nom accessible du titre reste « Un CV clair, adapté à chaque candidature » : rien d'ajouté
       pour les lecteurs d'écran, ni « dans votre CV » ni autre mention.
-- [x] Le fond est `--mark-present`, le texte `--text` (contraste déjà testé dans `style.test.ts`).
-- [x] Si les mots passent sur deux lignes, chaque ligne garde un surlignage propre.
+- [x] Le texte est sur le fond de la page, sans couleur derrière ; le trait est `--tint`.
 
-### R6 : le score dans l'étape 3
+### R6 : une bande de modèles
 
-Quand on lit « L'offre, puis le PDF », alors l'image de l'étape montre le score du même extrait.
+Quand on descend sous le CV, alors « Changez de modèle en un clic » montre tous les modèles, avec
+leur nom, dans une bande à faire défiler.
 
 Critères d'acceptation :
-- [x] La figure « Exemple de score » affiche « 66 % des compétences de l'offre », « Dans votre CV :
-      Docker, Java » et « Absent de votre CV : Kubernetes ».
-- [x] Ces valeurs viennent du cœur (`coverageOf` sur la version générale de l'exemple et l'extrait de
-      R1), jamais d'un texte écrit dans la page ; vérifié avec le vrai cœur.
-- [x] La figure est centrée dans le même cadre que les images des étapes 1 et 2.
+- [x] Une image par modèle, rendue avec l'exemple, une à une après l'affichage de la page.
+- [x] La bande glisse seule une fois, moins de 5 secondes, quand elle arrive à l'écran ; elle s'arrête
+      dès qu'on la survole ou la touche, et ne bouge pas si les animations sont réduites. Pas de bouton
+      pause : il n'est exigé qu'au-delà de 5 secondes (WCAG 2.2.2).
+- [x] Au survol, le modèle grandit de 20 % sans être coupé en haut.
+
+### R7 : peu de texte, aide visible
+
+Quand l'accueil s'affiche, alors les textes sont courts et l'aide est en haut de la page.
+
+Critères d'acceptation :
+- [x] Chaque étape a un titre et une phrase, sans image.
+- [x] « Comment ça marche ? » est un lien de l'en-tête sur l'accueil ; ailleurs, dans « Fichier ».
 
 ## Contraintes techniques
 
@@ -99,9 +105,9 @@ Critères d'acceptation :
 - Espacements : variables `--space-*` existantes ; 24 px entre les groupes, 8 à 16 px à l'intérieur.
 - Mesuré hors navigateur : rendu d'un modèle 189 ms, premier score 70 ms. Mesurer l'affichage de
   l'accueil dans Chrome avant et après ; il doit rester sous 3 s (`web-app-redesign`, R1).
-- Tests : `Layout.test.ts` (à adapter : zone de dépôt, étape 3), `RealCore.test.ts` pour le score.
+- Tests : `Layout.test.ts` (textes, bande de modèles), `RealCore.test.ts` pour l'extrait.
   Position, coupe et largeurs : captures dans Chrome à 390, 768 et 1280 px.
-- Mettre à jour `web-app-redesign` (R1 : zone de dépôt, ordre des rassurances, image de l'étape 3).
+- Mettre à jour `web-app-redesign` (R1 et R6).
 
 ## Questions ouvertes
 

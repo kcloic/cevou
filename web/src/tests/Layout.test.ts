@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, cleanup, within } from '@testing-library/svelte'
+import { fireEvent, render, screen, cleanup, waitFor, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { tick } from 'svelte'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,7 +7,6 @@ type Doc = Record<string, any>
 
 const previewed = vi.fn()
 const marksAsked = vi.fn()
-const scoreAsked = vi.fn()
 
 function parse(json: string): Doc {
   return JSON.parse(json)
@@ -74,16 +73,7 @@ vi.mock('../lib/core', () => ({
       }),
     jobsOf: () => JSON.stringify({ jobs: [], origin: 'none' }),
     searchJobs: () => JSON.stringify({ found: [], total: 0 }),
-    coverageOf: (json: string, version: string, offer: string) => {
-      scoreAsked(json, version, offer)
-      return JSON.stringify({
-        percentage: 50,
-        present: [{ group: 'Skills', label: 'Java' }],
-        missing: [{ group: 'Skills', label: 'Kubernetes' }],
-        toCheck: [],
-        jobMissing: [],
-      })
-    },
+    coverageOf: () => JSON.stringify({ percentage: null, present: [], missing: [], toCheck: [], jobMissing: [] }),
     offerMarks: (json: string, version: string, offer: string) => {
       marksAsked(json, version, offer)
       return JSON.stringify([
@@ -292,6 +282,7 @@ describe('R1 page d’accueil', () => {
   it('en-tête réduit au logo et à « cv-outil », sans aucun bouton', () => {
     const banner = screen.getByRole('banner')
     expect(within(banner).getByRole('link', { name: 'cv-outil' })).toHaveAttribute('href', '#/')
+    expect(within(banner).getByRole('link', { name: 'Comment ça marche ?' })).toHaveAttribute('href', '#/aide')
     expect(within(banner).queryAllByRole('button')).toEqual([])
     expect(within(banner).queryAllByRole('combobox')).toEqual([])
     expect(within(home()).queryByText('cv-outil')).toBeNull()
@@ -302,9 +293,7 @@ describe('R1 page d’accueil', () => {
     expect([...home().querySelectorAll('.btn-primary')].map((b) => b.textContent?.trim())).toEqual(['Créer mon CV'])
     expect(screen.getByRole('button', { name: 'Voir un exemple' })).toHaveClass('btn-link')
     const line = within(home()).getByText(/Déjà un fichier CV/)
-    expect(line.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-      'Déjà un fichier CV (.json) ? Ouvrez-le ou déposez-le sur la page.',
-    )
+    expect(line.textContent?.replace(/\s+/g, ' ').trim()).toBe('Déjà un fichier CV ? Ouvrez-le')
     expect(within(line).getByLabelText('Ouvrir mon CV')).toHaveAttribute('type', 'file')
     expect(home().querySelector('.dropzone')).toBeNull()
     expect(home()).not.toHaveTextContent('Fichier .json créé par cv-outil')
@@ -314,9 +303,7 @@ describe('R1 page d’accueil', () => {
       'Sans compte',
       'Rien n\'est envoyé sur Internet',
     ])
-    expect(home()).toHaveTextContent(
-      'Votre CV est gardé dans un fichier sur votre ordinateur : gardez-le pour le rouvrir la prochaine fois.',
-    )
+    expect(home()).not.toHaveTextContent('Votre CV est gardé dans un fichier')
     const thumbnail = within(home()).getByRole('img', { name: 'Exemple de CV' })
     expect(decodeURIComponent(thumbnail.getAttribute('src')!)).toContain('data-mark="Exemple"')
     expect(decodeURIComponent(thumbnail.getAttribute('src')!)).toContain('data-template="doux"')
@@ -345,17 +332,15 @@ describe('R1 page d’accueil', () => {
     }
   })
 
-  it('ordre de lecture : titre, phrase, boutons, rassurances, fichier, conseil, aide', () => {
+  it('ordre de lecture : titre, phrase, boutons, rassurances, fichier', () => {
     const text = home().textContent!
     const at = [
       'Un CV clair',
-      'Remplissez vos informations',
+      'Vos informations une seule fois',
       'Créer mon CV',
       'Voir un exemple',
       'Gratuit',
       'Déjà un fichier CV',
-      'Votre CV est gardé',
-      'Comment ça marche ?',
     ].map((part) => text.indexOf(part))
     expect(at).not.toContain(-1)
     expect(at).toEqual([...at].sort((a, b) => a - b))
@@ -368,24 +353,23 @@ describe('R1 page d’accueil', () => {
     expect(title.querySelector('.sr-only')).toBeNull()
   })
 
-  it('trois étapes, chacune avec une phrase et une image', () => {
+  it('trois étapes, chacune avec une phrase, sans image', () => {
     const steps = within(screen.getByRole('list', { name: 'Comment ça se passe' })).getAllByRole('listitem')
     expect(steps.map((li) => li.querySelector('h3')?.textContent)).toEqual([
       'Mes informations, une seule fois',
       'Mes versions : une par candidature',
       "L'offre, puis le PDF",
     ])
-    expect(steps[2].textContent).toMatch(/« Offre ».*« Contenu ».*« Mise en page »/)
     for (const step of steps) expect(step.querySelector('p')?.textContent).toBeTruthy()
-    expect(within(steps[0]).getByRole('img', { name: 'Vos informations en haut du CV d’exemple' })).toBeInTheDocument()
-    expect(within(steps[1]).getAllByRole('img').map((i) => i.getAttribute('alt'))).toEqual(['Modèle Simple', 'Modèle Créatif'])
-    const score = within(steps[2]).getByRole('figure', { name: 'Exemple de score' })
-    expect([...score.querySelectorAll('p')].map((p) => p.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
-      "50 % des compétences de l'offre",
-      'Dans votre CV : Java',
-      'Absent de votre CV : Kubernetes',
-    ])
-    expect(scoreAsked).toHaveBeenCalledWith(EXAMPLE, 'default', 'Stage développeur : Java, Docker et Kubernetes.')
+    expect(steps.flatMap((step) => [...step.querySelectorAll('img, figure')])).toEqual([])
+  })
+
+  it('tous les modèles défilent dans une bande, avec leur nom', async () => {
+    const strip = await screen.findByRole('list', { name: 'Changez de modèle en un clic' })
+    await waitFor(() =>
+      expect(within(strip).getAllByRole('img').map((i) => i.getAttribute('alt'))).toEqual(['Modèle Simple', 'Modèle Créatif']),
+    )
+    expect(within(strip).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Simple', 'Créatif'])
   })
 
   it('l’extrait surligné est posé sur le CV d’exemple, une seule fois dans la page', () => {

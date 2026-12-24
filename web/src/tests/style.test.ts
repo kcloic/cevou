@@ -31,17 +31,16 @@ function contrast(a: string, b: string): number {
 }
 
 describe('R6 apparence', () => {
-  it('thème « neutral » de shadcn-svelte, plus le surligneur', () => {
+  it('olive, rouge pêche et gris de Sanzo Wada (303), vert d’eau pour les compétences présentes', () => {
     expect(token('--bg')).toBe('#ffffff')
-    expect(token('--text')).toBe('#0a0a0a')
-    expect(token('--primary')).toBe('#171717')
-    expect(token('--on-primary')).toBe('#fafafa')
-    expect(token('--subtle')).toBe('#f5f5f5')
-    expect(token('--muted')).toBe('#737373')
-    expect(token('--border')).toBe('#e5e5e5')
-    expect(token('--sidebar')).toBe('#fafafa')
-    expect(token('--mark-present')).toBe('#fde74c')
-    expect(token('--mark-missing')).toBe('#ffb3a1')
+    expect(token('--text')).toBe('#253122')
+    expect(token('--primary')).toBe('#253122')
+    expect(token('--on-primary')).toBe('#ffffff')
+    expect(token('--subtle')).toBe('#f0f2f3')
+    expect(token('--accent')).toBe('#f15a30')
+    expect(token('--tint')).toBe('#84cdc7')
+    expect(token('--mark-present')).toBe('#dff3f1')
+    expect(token('--mark-missing')).toBe('#f9b5a2')
     expect(css).toMatch(/--radius:\s*0\.625rem/)
   })
 
@@ -52,6 +51,7 @@ describe('R6 apparence', () => {
       ['--text', '--subtle'],
       ['--muted', '--bg'],
       ['--muted', '--sidebar'],
+      ['--muted', '--subtle'],
       ['--primary', '--subtle'],
       ['--primary', '--subtle-hover'],
       ['--on-primary', '--primary'],
@@ -66,7 +66,8 @@ describe('R6 apparence', () => {
       ['--text', '--mark-present'],
       ['--text', '--mark-missing'],
       ['--tab-inactive', '--subtle'],
-      ['--text', '--success-bg'],
+      ['--warning-text', '--surface'],
+      ['--danger', '--surface'],
       ['--text', '--warning-bg'],
       ['--text', '--danger-bg'],
       ['--muted', '--surface'],
@@ -78,6 +79,16 @@ describe('R6 apparence', () => {
 
   it('contour de focus contrasté (3:1) sur tous les fonds', () => {
     for (const bg of ['--bg', '--sidebar', '--subtle']) expect(contrast(token('--focus'), token(bg))).toBeGreaterThanOrEqual(3)
+  })
+
+  it('onglet actif de l’en-tête souligné avec un contraste de 3:1', () => {
+    expect(contrast(token('--accent'), token('--surface'))).toBeGreaterThanOrEqual(3)
+  })
+
+  it('bord des champs contrasté (3:1) et compétences présentes et absentes soulignées différemment, pas seulement colorées', () => {
+    expect(contrast(token('--input'), token('--bg'))).toBeGreaterThanOrEqual(3)
+    expect(css).toMatch(/mark\[data-mark='present'\]\s*\{[^}]*border-bottom:\s*2px solid/)
+    expect(css).toMatch(/mark\[data-mark='missing'\]\s*\{[^}]*border-bottom:\s*2px dotted/)
   })
 
   it('chaque variable utilisée par un composant existe', () => {

@@ -227,12 +227,8 @@ describe('la page avec le vrai cœur', () => {
     expect(screen.getByText('Comme dans la version « Version générale »')).toBeInTheDocument()
   })
 
-  it('accueil : le vrai score de l’extrait d’offre sur l’exemple', () => {
+  it('accueil : l’extrait d’offre surligné avec le vrai cœur', () => {
     render(App)
-    const score = screen.getByRole('figure', { name: 'Exemple de score' })
-    expect(score).toHaveTextContent("66 % des compétences de l'offre")
-    expect(score).toHaveTextContent('Dans votre CV : Docker, Java')
-    expect(score).toHaveTextContent('Absent de votre CV : Kubernetes')
     const excerpt = screen.getByRole('figure', { name: "Extrait d'une offre, surligné" })
     expect([...excerpt.querySelectorAll('mark')].map((m) => [m.firstChild!.textContent, m.dataset.mark])).toEqual([
       ['Java', 'present'],

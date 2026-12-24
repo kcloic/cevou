@@ -42,7 +42,7 @@ page de l'offre qui commence par l'annonce.
 ### R1 : page d'accueil centrée sur la feuille
 
 > Remplacé en partie par `web-app-flow` (R2) : ouvrir un fichier mène à « Mes versions », créer un CV à « Mes informations ».
-> Et par `web-app-home-hero` : la zone de dépôt devient une ligne de texte, les rassurances suivent les boutons, l'extrait surligné est posé sur la miniature et l'étape 3 montre le score.
+> Et par `web-app-home-hero` : la zone de dépôt devient une ligne de texte, les rassurances suivent les boutons, l'extrait surligné est posé sur la miniature, les étapes n'ont plus d'image, une bande montre les modèles, la phrase « Votre CV est gardé… » disparaît et « Comment ça marche ? » passe dans l'en-tête.
 
 Quand aucun CV n'est affiché, alors la page explique l'outil, montre la feuille d'exemple et
 propose ses entrées, sans barre en haut (comme les outils sans serveur : Excalidraw, Squoosh).
@@ -142,6 +142,12 @@ Critères d'acceptation :
 - [x] Vérifié dans un navigateur à 390 px et à 1280 px de large (captures dans le rapport).
 
 ### R6 : apparence shadcn, l'annonce surlignée comme signature
+
+> Couleurs remplacées le 2026-12-24 ; les formes de shadcn-svelte restent. Olive `#253122` (texte, boutons),
+> pêche `#f15a30` (onglet actif) et gris viennent de la combinaison 303 de Sanzo Wada, avec des teintes
+> calculées ; le vert d'eau (`--tint` `#84cdc7`, décor seulement) est ajouté. Compétence présente : fond
+> `#dff3f1` et trait plein ; absente : fond `#f9b5a2` et pointillés, pour ne pas dépendre de la couleur.
+> Bord des champs et onglet actif à 3:1 au moins. État d'enregistrement : texte seul, sans pastille.
 
 Quand la page s'affiche, alors elle a l'apparence de shadcn-svelte (thème « neutral ») : interface
 neutre, bordures fines, petit arrondi ; la feuille du CV est l'objet le plus clair de l'écran, et le
