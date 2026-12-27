@@ -445,8 +445,9 @@ describe('R7 aide', () => {
     expect(help()).toHaveTextContent('Licence Ouverte 2.0')
     expect(within(help()).getByRole('link', { name: 'voir le code' })).toHaveAttribute(
       'href',
-      'https://github.com/kcloic/cv-outil',
+      'https://github.com/kcloic/cevou',
     )
+    expect(within(help()).getByRole('link', { name: 'sa licence' })).toHaveAttribute('href', 'licences.txt')
   })
 
   it('huit rubriques dans l’ordre, sans jargon', async () => {

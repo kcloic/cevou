@@ -61,8 +61,8 @@
   <h3>Code et sources</h3>
   <p>
     Cévou est un logiciel libre, sous licence MIT :
-    <a href="https://github.com/kcloic/cv-outil" target="_blank" rel="noopener noreferrer">voir le code</a>. Les métiers
-    et mots-clés viennent de
+    <a href="https://github.com/kcloic/cevou" target="_blank" rel="noopener noreferrer">voir le code</a>. Il utilise
+    d'autres logiciels libres et des polices, chacun sous <a href="licences.txt" target="_blank">sa licence</a>. Les métiers et mots-clés viennent de
     <a href="https://www.data.gouv.fr/datasets/mots-cles-de-cv-par-metier" target="_blank" rel="noopener noreferrer"
       >JobAlign</a
     >, d'après le ROME 4.0 de France Travail (Licence Ouverte 2.0, mise à jour du 24 septembre 2026), et d'ESCO v1.2.1,

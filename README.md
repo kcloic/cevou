@@ -1,8 +1,8 @@
-# cv-outil
+# Cévou
 
 <img src="web/public/logo.svg" alt="" width="140">
 
-La page web s'appelle **Cévou** ; la commande et le dépôt gardent le nom `cv-outil`.
+La commande et le dossier du code gardent le nom `cv-outil`.
 
 Un CV adapté à chaque offre, sans coder et 100 % en local.
 
@@ -182,6 +182,8 @@ si tout est vert. À régler une fois sur GitHub : Settings → Pages → Source
 ## Licence
 
 Code sous licence [MIT](LICENSE). Les polices (`assets/fonts/`) et le référentiel (`skills/`) gardent la leur.
+Les licences des bibliothèques incluses dans la page sont dans `web/public/licences.txt`, généré par
+`python3 web/licenses.py` (à relancer après un changement de dépendance, la CI le vérifie).
 This service uses the ESCO classification of the European Commission (extrait modifié).
 
 ## Feuille de route
