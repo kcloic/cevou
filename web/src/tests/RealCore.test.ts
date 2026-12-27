@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App.svelte'
 import { core } from '../lib/core'
+import { LEVELS } from '../lib/fields'
 import { joinPhone } from '../lib/phone'
 import { initSync } from '../wasm/cv_wasm'
 
@@ -350,4 +351,24 @@ it('le zéro initial reste dans les numéros ivoiriens et italiens', () => {
   expect(joinPhone('CI', '07 08 09 10 11')).toBe('+225 07 08 09 10 11')
   expect(joinPhone('IT', '06 1234 5678')).toBe('+39 06 1234 5678')
   expect(joinPhone('BE', '0470 12 34 56')).toBe('+32 470 12 34 56')
+})
+
+describe('import d’un PDF', () => {
+  it('le vrai cœur remplit un profil valide, avec les niveaux de langue de la page', async () => {
+    const { readFileSync } = await vi.importActual<{ readFileSync: (path: string) => Uint8Array<ArrayBuffer> }>('node:fs')
+    const { profile, leftovers } = core.importPdf(readFileSync('../core/src/import/fixtures/one-column.pdf'))
+    const read = JSON.parse(profile)
+    expect(read.basics.name).toBe('Nadia Lefèvre')
+    expect(read.work).toHaveLength(2)
+    expect(core.profile(profile).versions).toHaveLength(1)
+    expect(core.summaryOf(profile, 'default')).not.toBeNull()
+    expect(leftovers).toContain('Sur demande')
+    for (const { fluency } of read.languages) expect(LEVELS).toContain(fluency)
+  })
+
+  it('les niveaux du cœur et de la page sont les mêmes', async () => {
+    const { readFileSync } = await vi.importActual<{ readFileSync: (path: string, encoding: string) => string }>('node:fs')
+    const list = readFileSync('../core/src/import/entries.rs', 'utf8').match(/LEVELS: \[&str; 8\] = \[([^\]]*)\]/)![1]
+    expect([...list.matchAll(/"([^"]+)"/g)].map((m) => m[1])).toEqual(LEVELS)
+  })
 })

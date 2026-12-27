@@ -4,10 +4,12 @@
   import { core, type Photo, type ProfileInfo } from './lib/core'
   import { svgSource } from './lib/preview'
   import { hashOf, screenOf, type Tab, type View } from './lib/routes'
-  import { hasDirectAccess, pickNewFile, pickWithDirectAccess, readFile, watch, writeFile } from './lib/files'
+  import { CV_FILES, hasDirectAccess, isPdf, pickNewFile, pickWithDirectAccess, readFile, watch, writeFile } from './lib/files'
+  import { importPdf } from './lib/import'
   import { loadPhoto, photoFromFile, savePhoto } from './lib/photos'
   import Editor from './editor/Editor.svelte'
   import Dialog from './components/Dialog.svelte'
+  import ImportNotice from './components/ImportNotice.svelte'
   import Menu from './components/Menu.svelte'
   import Home from './views/Home.svelte'
   import Help from './views/Help.svelte'
@@ -38,6 +40,8 @@
   let tab = $state<Tab>('offer')
   let saveFailed = $state(false)
   let stored = $state(false)
+  let leftovers = $state<string[] | null>(null)
+  let importing = $state(false)
 
   const profileName = $derived<string>(json ? (JSON.parse(json).basics?.name ?? '').trim() : '')
   const saveState = $derived(
@@ -142,7 +146,10 @@
     dirty = false
     stored = fromFile
     refresh()
-    if (!reload) view = 'versions'
+    if (!reload) {
+      leftovers = null
+      view = 'versions'
+    }
     else if (view === 'version' && !kept) view = 'versions'
     return true
   }
@@ -248,10 +255,11 @@
     stored = true
   }
 
-  function startNew() {
+  function startNew(text = core.emptyProfile()) {
     forget()
     stored = false
-    json = core.emptyProfile()
+    leftovers = null
+    json = text
     info = {
       versions: [{ id: 'default', name: 'Version générale', template: 'simple' }],
       templates: core.profile(core.example()).templates,
@@ -284,21 +292,49 @@
     }
   }
 
-  async function openFile(input: HTMLInputElement, reload: boolean) {
+  async function startFrom(pdf: Promise<ArrayBuffer> | ArrayBuffer) {
+    importing = true
+    error = ''
+    try {
+      const before = json
+      const imported = await importPdf(await pdf)
+      const show = () => {
+        startNew(imported.profile)
+        leftovers = imported.leftovers
+      }
+      if (json === before) show()
+      else guard(show)
+    } catch (e) {
+      error = String(e)
+    } finally {
+      importing = false
+    }
+  }
+
+  function openContent(file: File, reload = false) {
+    file
+      .text()
+      .then((text) => {
+        const pdf = isPdf(file.name, text)
+        guard(() => (pdf ? startFrom(file.arrayBuffer()) : (forget(), load(text, reload))))
+      })
+      .catch((e) => (error = String(e)))
+  }
+
+  function openFile(input: HTMLInputElement, reload: boolean) {
     const file = input.files?.[0]
     input.value = ''
-    if (!file) return
-    const text = await file.text()
-    guard(() => (forget(), load(text, reload)))
+    if (file) openContent(file, reload)
   }
 
   async function openWithDirectAccess() {
     try {
       const opened = await pickWithDirectAccess()
+      if ('pdf' in opened) return await startFrom(opened.pdf)
       forget()
       onDisk = opened.text
       await load(opened.text)
-      if (opened.handle && info) follow(opened.handle)
+      if (info) follow(opened.handle)
     } catch (e) {
       if ((e as DOMException).name !== 'AbortError') error = String(e)
     }
@@ -364,7 +400,7 @@
     e.preventDefault()
     dragging = false
     const file = e.dataTransfer?.files[0]
-    if (file) file.text().then((text) => guard(() => (forget(), load(text))))
+    if (file) openContent(file)
   }}
 />
 
@@ -424,7 +460,7 @@
         {:else}
           <label class="menu-item">
             Ouvrir mon CV
-            <input type="file" accept=".json,application/json" onchange={(e) => fromMenu(() => openFile(e.currentTarget, false))} />
+            <input type="file" accept={CV_FILES} onchange={(e) => fromMenu(() => openFile(e.currentTarget, false))} />
           </label>
           <label class="menu-item">
             Recharger mon CV
@@ -436,7 +472,7 @@
         {:else if !handle}
           <button class="menu-item" onclick={() => fromMenu(saveAs)}>Enregistrer mon CV</button>
         {/if}
-        <button class="menu-item" onclick={() => fromMenu(() => guard(startNew))}>Nouveau CV</button>
+        <button class="menu-item" onclick={() => fromMenu(() => guard(() => startNew()))}>Nouveau CV</button>
         <button class="menu-item" onclick={() => fromMenu(() => guard(() => (forget(), load(core.example(), false, false))))}>Voir un exemple</button>
         <button class="menu-item" onclick={() => fromMenu(() => (view = 'help'))}>Comment ça marche ?</button>
       {/snippet}
@@ -473,6 +509,12 @@
       </Dialog>
     {/if}
 
+    {#if importing}
+      <p class="alert" role="status">Lecture du PDF…</p>
+    {/if}
+    {#if leftovers}
+      <ImportNotice {leftovers} onclose={() => (leftovers = null)} />
+    {/if}
     {#if error}
       <p class="alert alert-error" role="alert">{error}</p>
     {/if}
@@ -564,7 +606,7 @@
     {:else}
       <Home
         {direct}
-        oncreate={() => guard(startNew)}
+        oncreate={() => guard(() => startNew())}
         onexample={() => guard(() => (forget(), load(core.example(), false, false)))}
         onopenfile={(input) => openFile(input, false)}
         onopendirect={() => guard(openWithDirectAccess)}
@@ -660,6 +702,9 @@
   }
   main > :global(.alert) {
     margin: var(--space-4) var(--space-6) 0;
+  }
+  main > :global(.notice) {
+    margin-bottom: var(--space-4);
   }
   .drop-overlay {
     position: fixed;

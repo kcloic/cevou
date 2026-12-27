@@ -55,6 +55,10 @@ pub enum Error {
     Typst(String),
     Inaccessible(String),
     MissingGlyph(String),
+    PdfWithoutText,
+    ProtectedPdf,
+    UnreadablePdf,
+    PdfTooBig,
 }
 
 impl fmt::Display for Error {
@@ -141,6 +145,16 @@ impl fmt::Display for Error {
                 crate::render::PHOTO_FORMATS.join(", ")
             ),
             Error::Typst(m) => write!(f, "erreur de mise en page : {m}"),
+            Error::PdfWithoutText => write!(
+                f,
+                "Ce PDF ne contient que des images, sans texte à lire. Créez votre CV, ou exportez un PDF depuis Word ou LibreOffice."
+            ),
+            Error::ProtectedPdf => write!(
+                f,
+                "Ce PDF est protégé par un mot de passe. Enregistrez-en une copie sans mot de passe."
+            ),
+            Error::UnreadablePdf => write!(f, "Ce PDF n'a pas pu être lu."),
+            Error::PdfTooBig => write!(f, "Ce fichier est trop gros pour un CV."),
             Error::MissingGlyph(text) => write!(
                 f,
                 "caractère impossible à imprimer : « {text} » (emoji ou alphabet absent des polices). Retirez-le du CV pour créer le PDF."

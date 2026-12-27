@@ -1,25 +1,20 @@
-use cv_core::profile::comparable;
+use cv_core::profile;
 use wasm_bindgen::prelude::*;
-
-const LANGUAGES: &str = include_str!("languages.txt");
 
 #[wasm_bindgen(js_name = languageNames)]
 pub fn language_names() -> Vec<String> {
-    LANGUAGES.lines().map(String::from).collect()
+    profile::language_names().map(String::from).collect()
 }
 
 #[wasm_bindgen(js_name = canonicalLanguage)]
 pub fn canonical_language(name: &str) -> Option<String> {
-    let key = comparable(name);
-    LANGUAGES
-        .lines()
-        .find(|known| comparable(known) == key)
-        .map(String::from)
+    profile::canonical_language(name).map(String::from)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cv_core::profile::comparable;
 
     #[test]
     fn language_list_is_clean() {

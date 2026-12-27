@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { CV_FILES } from '../lib/files'
   import { core } from '../lib/core'
   import { renderInTurn, svgSource } from '../lib/preview'
   import Highlighted, { type Segment } from '../components/Highlighted.svelte'
@@ -116,14 +117,14 @@
       <li>Rien n'est envoyé sur Internet</li>
     </ul>
     <p class="file">
-      Déjà un fichier CV ?
+      Déjà un CV ?
       {#if direct}
-        <button class="btn-link" aria-label="Ouvrir mon CV" onclick={onopendirect}>Ouvrez-le</button>
+        <button class="btn-link" aria-label="Ouvrir mon CV" onclick={onopendirect}>Importez-le</button>
       {:else}
         <label class="btn-link file-link"
-          >Ouvrez-le<input
+          >Importez-le<input
             type="file"
-            accept=".json,application/json"
+            accept={CV_FILES}
             aria-label="Ouvrir mon CV"
             onchange={(e) => onopenfile(e.currentTarget)}
           /></label

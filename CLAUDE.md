@@ -4,7 +4,7 @@ Workspace Rust : `core/` (bibliothèque cv-core) + `cli/` (binaire cv-outil) + `
 exposé au navigateur). `web/` : page Svelte 5 + TypeScript (Vite) qui appelle cv-wasm, sans serveur.
 
 `core/src/` : `profile/` (model JSON Resume, dates, cv, resolve, validate, schema), `render/` (API + sandbox
-Typst), `ats/` (catalog, coverage, suggest), `error.rs` (enum `Error`, messages en français).
+Typst), `ats/` (catalog, coverage, suggest), `import/` (CV en PDF → profil), `error.rs` (enum `Error`, messages en français).
 
 ## Commandes (depuis la racine)
 
@@ -22,7 +22,7 @@ Page web (`web/`, Node ≥ 22 et pnpm ; une fois : `rustup target add wasm32-unk
 `cargo install wasm-bindgen-cli --version 0.2.130 --locked`, même version que dans `Cargo.lock`, `Dockerfile` et `.github/workflows/pages.yml`) :
 - Installer : `pnpm --dir web install`
 - Générer le WASM (après toute modif de `core/`, `wasm/` ou `templates/`) : `pnpm --dir web wasm`
-  (profil cargo `wasm` : ~34 Mo bruts, ~11,9 Mo compressés)
+  (profil cargo `wasm` : ~35 Mo bruts, ~12,3 Mo compressés)
 - Développement : `pnpm --dir web dev` ; tests : `pnpm --dir web test` ; types : `pnpm --dir web check`
 - Build : `pnpm --dir web build` (→ `web/dist`) ; conteneur : `podman build -t cv-outil .` puis
   `podman run --rm -p 8080:8080 cv-outil`
@@ -62,6 +62,10 @@ Ne rien faire de ce que la spec met hors périmètre.
   `web/src/wasm/` est généré (ignoré par git).
 - Typst garde ses calculs en cache : `render::fit` appelle `comemo::evict`, sinon la mémoire de la page
   grossit à chaque frappe.
+- `import/` : `pdf-extract` ne donne ni gras ni police, et peut paniquer sur un PDF inhabituel ; la page l'appelle
+  donc dans un Web Worker jeté après usage (`web/src/lib/import.ts`). Il lit mal les largeurs `first last width` :
+  `expand_width_ranges` les réécrit avant. Les CV de test (`import/fixtures/*.html`) s'exportent avec LibreOffice :
+  `soffice --headless --convert-to pdf:writer_web_pdf_Export <fichier>.html`.
 - Changer un type de `profile/model.rs` change le schéma : régénérer
   `cargo run -q -p cv-outil -- schema > schema/profile.schema.json` (sinon un test échoue).
 

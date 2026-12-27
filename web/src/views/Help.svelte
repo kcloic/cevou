@@ -13,6 +13,11 @@
     Votre CV est gardé dans un fichier sur votre ordinateur, que vous rouvrez la fois suivante avec « Ouvrir mon CV ».
   </p>
 
+  <p>
+    Vous avez déjà un CV en PDF ? « Importez-le » depuis l'accueil : Cévou remplit ce qu'il reconnaît et vous montre le
+    reste. Relisez chaque rubrique, car des erreurs sont possibles. Le PDF n'est envoyé nulle part.
+  </p>
+
   <h3>Les versions</h3>
   <p>
     Une version, c'est votre CV préparé pour une candidature. Elle choisit quelles expériences et quels projets

@@ -1,4 +1,7 @@
-type OpenedFile = { text: string; handle: FileSystemFileHandle | null }
+export const CV_FILES = '.pdf,application/pdf,.json,application/json'
+const WRONG_FILE = 'Choisissez un PDF ou un fichier CV (.json). Depuis Word : Fichier, Enregistrer sous, PDF.'
+
+type OpenedFile = { text: string; handle: FileSystemFileHandle } | { pdf: ArrayBuffer }
 
 type PickerWindow = Window & {
   showOpenFilePicker?: (options: object) => Promise<FileSystemFileHandle[]>
@@ -9,14 +12,27 @@ type Writable = FileSystemFileHandle & { requestPermission?: (options: object) =
 
 const JSON_FILES = [{ description: 'Profil JSON', accept: { 'application/json': ['.json'] } }]
 
+const ALL_FILES = [
+  { description: 'CV (PDF ou JSON)', accept: { 'application/pdf': ['.pdf'], 'application/json': ['.json'] } },
+]
+
+export function isPdf(name: string | undefined, text: string): boolean {
+  if (text.startsWith('%PDF-')) return true
+  if (name && !name.toLowerCase().endsWith('.json') && !text.trimStart().startsWith('{')) throw WRONG_FILE
+  return false
+}
+
 export function hasDirectAccess(): boolean {
   return typeof (window as PickerWindow).showOpenFilePicker === 'function'
 }
 
 export async function pickWithDirectAccess(): Promise<OpenedFile> {
-  const [handle] = await (window as PickerWindow).showOpenFilePicker!({ types: JSON_FILES })
+  const [handle] = await (window as PickerWindow).showOpenFilePicker!({ types: ALL_FILES })
+  const file = await handle.getFile()
+  const text = await file.text()
+  if (isPdf(file.name, text)) return { pdf: await file.arrayBuffer() }
   await (handle as Writable).requestPermission?.({ mode: 'readwrite' })
-  return { text: await (await handle.getFile()).text(), handle }
+  return { text, handle }
 }
 
 export async function pickNewFile(): Promise<FileSystemFileHandle> {

@@ -292,8 +292,8 @@ describe('R1 page d’accueil', () => {
   it('un seul bouton principal ; « Voir un exemple » en lien ; ligne du fichier ; rassurances', () => {
     expect([...home().querySelectorAll('.btn-primary')].map((b) => b.textContent?.trim())).toEqual(['Créer mon CV'])
     expect(screen.getByRole('button', { name: 'Voir un exemple' })).toHaveClass('btn-link')
-    const line = within(home()).getByText(/Déjà un fichier CV/)
-    expect(line.textContent?.replace(/\s+/g, ' ').trim()).toBe('Déjà un fichier CV ? Ouvrez-le')
+    const line = within(home()).getByText(/Déjà un CV/)
+    expect(line.textContent?.replace(/\s+/g, ' ').trim()).toBe('Déjà un CV ? Importez-le')
     expect(within(line).getByLabelText('Ouvrir mon CV')).toHaveAttribute('type', 'file')
     expect(home().querySelector('.dropzone')).toBeNull()
     expect(home()).not.toHaveTextContent('Fichier .json créé par cv-outil')
@@ -309,13 +309,13 @@ describe('R1 page d’accueil', () => {
     expect(decodeURIComponent(thumbnail.getAttribute('src')!)).toContain('data-template="doux"')
   })
 
-  it('accès direct au fichier : « Ouvrez-le » est un bouton, au clavier aussi', async () => {
+  it('accès direct au fichier : « Importez-le » est un bouton, au clavier aussi', async () => {
     cleanup()
     const picker = vi.fn(() => new Promise(() => {}))
     Object.assign(window, { showOpenFilePicker: picker })
     render(App)
     const button = within(home()).getByRole('button', { name: 'Ouvrir mon CV' })
-    expect(button).toHaveTextContent('Ouvrez-le')
+    expect(button).toHaveTextContent('Importez-le')
     button.focus()
     await userEvent.keyboard('{Enter}')
     expect(picker).toHaveBeenCalledOnce()
@@ -340,7 +340,7 @@ describe('R1 page d’accueil', () => {
       'Créer mon CV',
       'Voir un exemple',
       'Gratuit',
-      'Déjà un fichier CV',
+      'Déjà un CV',
     ].map((part) => text.indexOf(part))
     expect(at).not.toContain(-1)
     expect(at).toEqual([...at].sort((a, b) => a - b))

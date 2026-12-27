@@ -5,6 +5,7 @@ use wasm_bindgen::prelude::*;
 
 pub mod ats;
 pub mod edit;
+pub mod import;
 pub mod languages;
 pub mod settings;
 pub mod versions;

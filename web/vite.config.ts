@@ -4,6 +4,7 @@ import { svelteTesting } from '@testing-library/svelte/vite'
 
 export default defineConfig({
   base: './',
+  worker: { format: 'es' },
   plugins: [svelte(), svelteTesting()],
   server: {
     fs: { allow: [searchForWorkspaceRoot(process.cwd()), '../assets/fonts'] },

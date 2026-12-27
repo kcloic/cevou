@@ -10,6 +10,7 @@ export async function ready(): Promise<void> {
 }
 
 export const core = {
+  importPdf: (bytes: Uint8Array): { profile: string; leftovers: string[] } => JSON.parse(wasm.importPdf(bytes)),
   example: (): string => wasm.example(),
   profile: (json: string): ProfileInfo => wasm.profile(json),
   preview: (json: string, version: string, template: string, photo: Photo | null): string[] =>

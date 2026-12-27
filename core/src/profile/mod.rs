@@ -1,5 +1,6 @@
 mod cv;
 mod dates;
+mod languages;
 mod model;
 mod resolve;
 mod schema;
@@ -10,6 +11,7 @@ pub use cv::{
     SkillGroup,
 };
 pub use dates::Period;
+pub use languages::{canonical_language, language_names};
 pub use model::*;
 pub use resolve::split_name;
 pub use schema::schema;

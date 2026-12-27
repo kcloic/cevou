@@ -26,7 +26,7 @@ La page fait tout sur votre ordinateur : le profil et la photo ne sont envoyés 
   et `cargo install wasm-bindgen-cli --version 0.2.130 --locked`) :
   `pnpm --dir web install && pnpm --dir web wasm && pnpm --dir web dev`.
 
-« Créer mon CV », « Voir un exemple » ou ouvrir un fichier existant. « Mes informations » se remplit une
+« Créer mon CV », « Voir un exemple » ou « Importez-le » : un fichier CV déjà fait ici, ou un CV en PDF (à relire ensuite). « Mes informations » se remplit une
 fois ; « Mes versions » contient une version par offre, avec ses onglets « Offre » (annonce et score),
 « Contenu » et « Mise en page ». L'aperçu suit à droite, puis « Télécharger le PDF ».
 Dans Chrome et Edge, le profil s'enregistre tout seul dans le fichier ouvert (une seconde après la
