@@ -1,5 +1,5 @@
 import { splitDate } from './dates'
-export type Kind = 'text' | 'long' | 'email' | 'tel' | 'url' | 'date' | 'keywords' | 'plain' | 'level' | 'language'
+type Kind = 'text' | 'long' | 'email' | 'tel' | 'url' | 'date' | 'keywords' | 'plain' | 'level' | 'language'
 export type Field = { key: string; label: string; kind: Kind; example?: string }
 export type Section = {
   key: string

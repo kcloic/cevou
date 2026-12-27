@@ -355,11 +355,6 @@ legend {
   color: var(--warning-text);
 }
 
-.alert-info {
-  background: var(--info-bg);
-  color: var(--info-text);
-}
-
 .badge {
   display: inline-flex;
   align-items: center;

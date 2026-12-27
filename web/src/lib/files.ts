@@ -1,4 +1,4 @@
-export type OpenedFile = { text: string; handle: FileSystemFileHandle | null }
+type OpenedFile = { text: string; handle: FileSystemFileHandle | null }
 
 type PickerWindow = Window & {
   showOpenFilePicker?: (options: object) => Promise<FileSystemFileHandle[]>

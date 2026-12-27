@@ -1,6 +1,6 @@
 # Spec : application web, étape 2 (formulaires et enregistrement du profil)
 
-> Statut : brouillon
+> Statut : implémentée
 > Créée le : 2026-12-20
 
 ## Objectif

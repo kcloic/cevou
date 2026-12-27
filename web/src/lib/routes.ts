@@ -1,6 +1,6 @@
 export type View = 'home' | 'help' | 'info' | 'versions' | 'version'
 export type Tab = 'offer' | 'content' | 'settings'
-export type Screen = { view: View; section?: string; version?: string; tab?: Tab }
+type Screen = { view: View; section?: string; version?: string; tab?: Tab }
 
 const PROFILE: Record<string, string> = {
   identite: 'basics',
