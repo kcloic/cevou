@@ -381,7 +381,7 @@
       view = 'home'
     }}
   >
-    <img src="/logo.svg" alt="" width="40" height="40" />
+    <img src="logo.svg" alt="" width="40" height="40" />
     <span>Cévou</span>
   </a>
   {#if view === 'home'}

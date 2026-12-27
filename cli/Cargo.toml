@@ -2,6 +2,7 @@
 name = "cv-outil"
 version = "0.1.0"
 edition = "2024"
+license = "MIT"
 
 [dependencies]
 cv-core = { version = "0.1.0", path = "../core" }

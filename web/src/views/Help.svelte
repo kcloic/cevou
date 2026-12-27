@@ -57,6 +57,18 @@
     Tout se passe dans votre navigateur : rien n'est envoyé sur Internet, et il n'y a pas de compte à créer. Votre
     fichier CV vous appartient : vous pouvez le copier, le garder ou le supprimer quand vous voulez.
   </p>
+
+  <h3>Code et sources</h3>
+  <p>
+    Cévou est un logiciel libre, sous licence MIT :
+    <a href="https://github.com/kcloic/cv-outil" target="_blank" rel="noopener noreferrer">voir le code</a>. Les métiers
+    et mots-clés viennent de
+    <a href="https://www.data.gouv.fr/datasets/mots-cles-de-cv-par-metier" target="_blank" rel="noopener noreferrer"
+      >JobAlign</a
+    >, d'après le ROME 4.0 de France Travail (Licence Ouverte 2.0, mise à jour du 24 septembre 2026), et d'ESCO v1.2.1,
+    dont nous n'avons repris qu'une partie, modifiée.
+    <span lang="en">This service uses the ESCO classification of the European Commission.</span>
+  </p>
 </section>
 
 <style>

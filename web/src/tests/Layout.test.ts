@@ -439,7 +439,17 @@ describe('R7 aide', () => {
     expect(within(help()).getByRole('link', { name: 'JSON Resume' })).toHaveAttribute('href', 'https://jsonresume.org/schema')
   })
 
-  it('sept rubriques dans l’ordre, sans jargon', async () => {
+  it('cite les sources des données et mène au code', async () => {
+    await userEvent.click(screen.getByRole('link', { name: 'Comment ça marche ?' }))
+    expect(help()).toHaveTextContent('This service uses the ESCO classification of the European Commission.')
+    expect(help()).toHaveTextContent('Licence Ouverte 2.0')
+    expect(within(help()).getByRole('link', { name: 'voir le code' })).toHaveAttribute(
+      'href',
+      'https://github.com/kcloic/cv-outil',
+    )
+  })
+
+  it('huit rubriques dans l’ordre, sans jargon', async () => {
     await userEvent.click(screen.getByRole('link', { name: 'Comment ça marche ?' }))
     const titles = within(help()).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
     expect(titles).toEqual([
@@ -450,6 +460,7 @@ describe('R7 aide', () => {
       'Votre fichier CV',
       'La photo',
       'Vos données',
+      'Code et sources',
     ])
     expect(help().textContent).not.toMatch(/WASM|ATS/)
     const explained = within(help()).getByRole('heading', { name: 'Votre fichier CV' }).nextElementSibling

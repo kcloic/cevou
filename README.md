@@ -174,6 +174,16 @@ les URL des liens `[texte](url)` comptent dans le texte analysé.
 Au chargement, un profil est entièrement validé : identifiants uniques et sans caractère spécial,
 chaque version se génère sans erreur.
 
+## Publication
+
+À chaque envoi sur `main`, `.github/workflows/pages.yml` lance les tests, puis publie la page sur GitHub Pages
+si tout est vert. À régler une fois sur GitHub : Settings → Pages → Source : « GitHub Actions ».
+
+## Licence
+
+Code sous licence [MIT](LICENSE). Les polices (`assets/fonts/`) et le référentiel (`skills/`) gardent la leur.
+This service uses the ESCO classification of the European Commission (extrait modifié).
+
 ## Feuille de route
 
 Décisions prises :
