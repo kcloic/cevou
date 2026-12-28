@@ -1,4 +1,4 @@
-export type Imported = { profile: string; leftovers: string[] }
+type Imported = { profile: string; leftovers: string[] }
 
 type Reply = { ready?: true; result?: Imported; error?: string }
 

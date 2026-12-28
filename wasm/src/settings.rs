@@ -3,7 +3,7 @@ use cv_core::render;
 use serde_json::{Map, Value, json};
 use wasm_bindgen::prelude::*;
 
-use crate::edit::{chain, parse, pretty, versions};
+use crate::edit::{chain, chain_ids, parse, pretty, versions};
 use crate::versions::{completed, explicit, find_mut};
 
 const KEYS: [&str; 8] = [
@@ -158,18 +158,19 @@ pub fn set_setting(
         in_version.extend(&path);
         let mut in_profile = vec!["x-cv", "settings"];
         in_profile.extend(&path);
+        if everywhere {
+            for id in chain_ids(&p, version) {
+                remove_path(find_mut(&mut p, &id)?, &in_version);
+            }
+        }
+        let (root, path) = if everywhere {
+            (&mut p, in_profile)
+        } else {
+            (find_mut(&mut p, version)?, in_version)
+        };
         match value {
-            Some(value) if everywhere => {
-                set_path(&mut p, &in_profile, value);
-                remove_path(find_mut(&mut p, version)?, &in_version);
-            }
-            Some(value) => set_path(find_mut(&mut p, version)?, &in_version, value),
-            None => {
-                if everywhere {
-                    remove_path(&mut p, &in_profile);
-                }
-                remove_path(find_mut(&mut p, version)?, &in_version);
-            }
+            Some(value) => set_path(root, &path, value),
+            None => remove_path(root, &path),
         }
     }
     let core = completed(&p)?;
@@ -262,13 +263,25 @@ mod tests {
         let v = value(&all);
         assert_eq!(v["x-cv"]["settings"]["template"], "moderne");
         assert!(version(&v, "backend").get("settings").is_none());
-        let kept =
-            with(|p| p["x-cv"]["versions"][0]["settings"] = json!({ "template": "elegant" }));
-        let kept = set(&kept, "backend", "template", Some(json!("moderne")), true);
-        let s = value(&settings_of(&kept, "backend").unwrap());
-        assert_eq!(s["elsewhere"]["template"], json!(["default"]));
+        let kept = set(&one, "default", "template", Some(json!("moderne")), true);
+        let s = value(&settings_of(&kept, "default").unwrap());
+        assert_eq!(s["elsewhere"]["template"], json!(["backend"]));
         let back = set(&one, "backend", "template", None, false);
         assert!(version(&value(&back), "backend").get("settings").is_none());
+    }
+
+    #[test]
+    fn everywhere_wins_over_the_base_version() {
+        let base = set(EXAMPLE, "default", "accent", Some(json!("#7a1f2b")), false);
+        let all = set(&base, "backend", "accent", Some(json!("#1f3a5f")), true);
+        for id in ["default", "backend"] {
+            let s = value(&settings_of(&all, id).unwrap());
+            assert_eq!(s["values"]["accent"], "#1f3a5f", "{id}");
+            assert_eq!(s["origins"]["accent"], "profile", "{id}");
+        }
+        let none = set(&base, "backend", "accent", None, true);
+        let s = value(&settings_of(&none, "backend").unwrap());
+        assert_eq!(s["origins"]["accent"], "template");
     }
 
     #[test]

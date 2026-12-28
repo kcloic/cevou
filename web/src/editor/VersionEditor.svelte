@@ -91,7 +91,7 @@
   }
 
   function setSummary(text: string) {
-    const unlinked = summaryIndex < 0 && explicit.length > 0
+    const unlinked = explicit.length > 0 && !chosen
     const d = JSON.parse(unlinked ? core.newSummary(json, version) : json)
     if (unlinked) d['x-cv'].summaries.at(-1).text = text
     else if (summaryIndex >= 0) d['x-cv'].summaries[summaryIndex].text = text

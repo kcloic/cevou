@@ -63,7 +63,8 @@ Critères d'acceptation :
 
 ### R3 : résumé de la version affichée
 
-Quand l'utilisateur modifie le résumé, alors il modifie celui que montre la version affichée.
+Quand l'utilisateur modifie le résumé, alors il modifie celui de la version affichée ; un résumé repris
+d'une autre version reste intact et la version affichée reçoit le sien.
 
 Critères d'acceptation :
 - [x] Exemple, version `backend` (résumé `backend` dans `x-cv.summaries`) : le champ montre ce texte et

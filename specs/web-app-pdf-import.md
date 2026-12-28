@@ -37,7 +37,7 @@ Critères d'acceptation :
 - [x] Un PDF est reconnu à son contenu (`%PDF-`), pas à son nom : un PDF nommé `cv.json` est importé.
 - [x] Un fichier JSON s'ouvre exactement comme avant (les tests existants passent sans changement de sens).
 - [x] Si le CV ouvert a des modifications non enregistrées, l'avertissement habituel s'affiche avant.
-- [x] Le PDF n'est jamais modifié : après l'import, l'état est « pas encore enregistré », et
+- [x] Le PDF n'est jamais modifié : après l'import, l'état est « modifications non enregistrées », et
       l'enregistrement crée un nouveau fichier `mon-cv.json`.
 
 ### R2 : lire le texte dans le bon ordre

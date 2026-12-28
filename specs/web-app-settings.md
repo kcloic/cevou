@@ -40,7 +40,7 @@ Critères d'acceptation :
 > Le menu « Modèle » est une galerie dans « Mise en page » depuis `web-app-template-gallery` ; l'écriture est la même.
 
 Quand la case « Pour toutes les versions » est cochée, alors chaque changement de réglage (y compris le
-menu « Modèle » du haut) s'écrit dans `x-cv.settings` et retire la même clé de la version affichée ;
+menu « Modèle » du haut) s'écrit dans `x-cv.settings` et retire la même clé de la version affichée et des versions dont elle part ;
 sinon il s'écrit dans `settings` de la version affichée.
 
 Critères d'acceptation :

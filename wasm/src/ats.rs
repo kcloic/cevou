@@ -5,7 +5,7 @@ use cv_core::ats::{self, Found, NO_MATCHING_PROJECT, SkillCatalog, is_known_job,
 use serde_json::{Value, json};
 use wasm_bindgen::prelude::*;
 
-use crate::edit::{chain, parse, pretty};
+use crate::edit::{chain, chain_ids, parse, pretty};
 use crate::versions::{completed, explicit, find_mut, free_id};
 
 static CATALOG: LazyLock<SkillCatalog> = LazyLock::new(SkillCatalog::default);
@@ -92,7 +92,9 @@ pub fn set_jobs(
     match codes {
         Some(codes) if everywhere => {
             p["x-cv"]["jobs"] = json!(codes);
-            remove_jobs(find_mut(&mut p, version)?);
+            for id in chain_ids(&p, version) {
+                remove_jobs(find_mut(&mut p, &id)?);
+            }
         }
         Some(codes) => find_mut(&mut p, version)?["jobs"] = json!(codes),
         None => remove_jobs(find_mut(&mut p, version)?),
@@ -258,6 +260,9 @@ mod tests {
         let p = value(&set_jobs(&p.to_string(), "backend", codes(&["M1810"]), true).unwrap());
         assert_eq!(p["x-cv"]["jobs"], serde_json::json!(["M1810"]));
         assert!(version(&p, "backend").get("jobs").is_none());
+        let base = set_jobs(EXAMPLE, "default", codes(&["A1101"]), false).unwrap();
+        let all = set_jobs(&base, "backend", codes(&["M1810"]), true).unwrap();
+        assert_eq!(jobs(&all, "backend")["jobs"][0]["code"], "M1810");
     }
 
     #[test]

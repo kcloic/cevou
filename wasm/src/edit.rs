@@ -38,6 +38,13 @@ pub(crate) fn chain<'a>(p: &'a Value, version: &str) -> Vec<&'a Value> {
     out
 }
 
+pub(crate) fn chain_ids(p: &Value, version: &str) -> Vec<String> {
+    chain(p, version)
+        .into_iter()
+        .filter_map(|v| v["id"].as_str().map(String::from))
+        .collect()
+}
+
 fn owner(p: &Value, version: &str, key: &str) -> Option<String> {
     chain(p, version)
         .into_iter()

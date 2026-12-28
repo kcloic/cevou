@@ -177,7 +177,8 @@ chaque version se génère sans erreur.
 ## Publication
 
 À chaque envoi sur `main`, `.github/workflows/pages.yml` lance les tests, puis publie la page sur GitHub Pages
-si tout est vert. À régler une fois sur GitHub : Settings → Pages → Source : « GitHub Actions ».
+si tout est vert. `security.yml` cherche les failles connues des bibliothèques à chaque envoi et chaque lundi.
+À régler une fois sur GitHub : Settings → Pages → Source : « GitHub Actions ».
 
 ## Licence
 

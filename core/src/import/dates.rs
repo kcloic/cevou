@@ -160,6 +160,18 @@ fn period(tokens: &[Token]) -> Option<(Period, usize)> {
     };
     let since = is(0, SINCE);
     let from = usize::from(since || is(0, FROM));
+    if let Some((start, end)) = tokens.get(from).and_then(|t| t.key.split_once('/'))
+        && year(start).is_some()
+        && year(end).is_some()
+    {
+        return Some((
+            Period {
+                start: start.into(),
+                end: end.into(),
+            },
+            from + 1,
+        ));
+    }
     let (mut start, used) = date(&tokens[from..])?;
     let next = from + used;
     if !since && is(next, TO) {
@@ -214,7 +226,7 @@ pub fn find(text: &str) -> Option<(Range<usize>, Period)> {
     let impossible = |t: &Token| {
         t.key.contains('/')
             && t.key.chars().all(|c| c.is_ascii_digit() || c == '/')
-            && date(std::slice::from_ref(t)).is_none()
+            && period(std::slice::from_ref(t)).is_none()
     };
     if tokens.iter().any(impossible) {
         return None;

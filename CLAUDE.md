@@ -66,6 +66,9 @@ Ne rien faire de ce que la spec met hors périmètre.
   donc dans un Web Worker jeté après usage (`web/src/lib/import.ts`). Il lit mal les largeurs `first last width` :
   `expand_width_ranges` les réécrit avant. Les CV de test (`import/fixtures/*.html`) s'exportent avec LibreOffice :
   `soffice --headless --convert-to pdf:writer_web_pdf_Export <fichier>.html`.
+- `security.yml` ignore RUSTSEC-2026-0194 et 0195 (`quick-xml`, amené par Typst pour lire les styles de
+  bibliographie, jamais utilisés ici) : retirer ces deux exceptions quand Typst passe à `quick-xml` ≥ 0.41.
+  Les actions GitHub sont figées par empreinte ; Dependabot propose leurs mises à jour.
 - Changer un type de `profile/model.rs` change le schéma : régénérer
   `cargo run -q -p cv-outil -- schema > schema/profile.schema.json` (sinon un test échoue).
 

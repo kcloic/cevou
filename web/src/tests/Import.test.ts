@@ -20,6 +20,7 @@ const reply = (leftovers: string[] = [], profile = NADIA) =>
 const chooser = () => screen.getByLabelText<HTMLInputElement>('Ouvrir mon CV')
 const choose = (file: File, input = chooser()) => fireEvent.change(input, { target: { files: [file] } })
 const notice = () => screen.findByRole('region', { name: 'CV importé' })
+const discard = async () => userEvent.click(await screen.findByRole('button', { name: 'Continuer' }))
 const imported = async (file = pdf()) => {
   await choose(file)
   return notice()
@@ -47,11 +48,14 @@ describe('R1 choisir un PDF', () => {
     expect(chooser().accept).toContain('.json')
   })
 
-  it('choisir un PDF ouvre « Mes informations » rempli, pas encore enregistré', async () => {
+  it('choisir un PDF ouvre « Mes informations » rempli, non enregistré', async () => {
     render(App)
     await imported()
     expect(screen.getByRole('heading', { level: 1, name: 'Nadia Lefèvre' })).toBeInTheDocument()
-    expect(screen.getByText('Pas encore enregistré')).toBeInTheDocument()
+    expect(screen.getByText(/^Modifications non/)).toBeInTheDocument()
+    const leaving = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(leaving)
+    expect(leaving.defaultPrevented).toBe(true)
     expect(screen.getByRole('list', { name: 'Mes informations' })).toBeInTheDocument()
     expect(await screen.findByAltText('Aperçu, page 1')).toBeInTheDocument()
   })
@@ -103,6 +107,7 @@ describe('R1 choisir un PDF', () => {
     let finish = (_: { profile: string; leftovers: string[] }) => {}
     vi.mocked(importPdf).mockReturnValue(new Promise((resolve) => (finish = resolve)))
     await fireEvent.drop(window, { dataTransfer: { files: [pdf()] } })
+    await discard()
     await screen.findByText('Lecture du PDF…')
     await fireEvent.input(screen.getByLabelText('Titre'), { target: { value: 'Comptable' } })
     finish({ profile: OTHER, leftovers: [] })
@@ -180,6 +185,7 @@ describe('R6 relire', () => {
     render(App)
     await imported()
     await fireEvent.drop(window, { dataTransfer: { files: [new File([OTHER], 'cv.json')] } })
+    await discard()
     await screen.findByRole('heading', { name: 'Mes versions' })
     expect(screen.queryByRole('region', { name: 'CV importé' })).toBeNull()
   })
@@ -191,6 +197,7 @@ describe('R7 quand ça ne marche pas', () => {
     await imported()
     vi.mocked(importPdf).mockRejectedValue("Ce PDF n'a pas pu être lu.")
     await fireEvent.drop(window, { dataTransfer: { files: [pdf()] } })
+    await discard()
     expect(await screen.findByRole('alert')).toHaveTextContent("Ce PDF n'a pas pu être lu.")
     expect(screen.getByRole('heading', { level: 1, name: 'Nadia Lefèvre' })).toBeInTheDocument()
   })

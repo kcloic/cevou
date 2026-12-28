@@ -193,6 +193,7 @@
     saveFailed = text === null
     if (text === null || !handle) return
     const previous = onDisk
+    const saved = json
     try {
       if (!overwrite && (await readFile(handle)) !== onDisk) {
         conflict = true
@@ -200,7 +201,7 @@
       }
       onDisk = text
       await writeFile(handle, text)
-      dirty = false
+      dirty = json !== saved
       stored = true
       conflict = false
     } catch (e) {
@@ -300,6 +301,7 @@
       const imported = await importPdf(await pdf)
       const show = () => {
         startNew(imported.profile)
+        dirty = true
         leftovers = imported.leftovers
       }
       if (json === before) show()

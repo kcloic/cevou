@@ -72,6 +72,67 @@ describe('la page avec le vrai cœur', () => {
     expect(file.saved()['x-cv'].versions[0].summary).toBe('default')
   })
 
+  it('modifier le résumé repris de la version générale ne change que la version ouverte', async () => {
+    const file = await open({
+      ...NAMED,
+      'x-cv': {
+        format: 1,
+        summaries: [{ id: 'default', text: 'Texte général' }],
+        versions: [{ id: 'default', summary: 'default' }, { id: 'acme', name: 'Acme', base: 'default' }],
+      },
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir Acme' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Contenu' }))
+    expect(screen.getByLabelText('Texte du résumé')).toHaveValue('Texte général')
+    await type('Texte du résumé', 'Pour Acme')
+    await type('Texte du résumé', 'Pour Acme !')
+    await waitFor(
+      () =>
+        expect(file.saved()['x-cv'].summaries).toEqual([
+          { id: 'default', text: 'Texte général' },
+          { id: 'acme', text: 'Pour Acme !' },
+        ]),
+      SAVED,
+    )
+  })
+
+  it('« Couleur du modèle » est désactivé quand la couleur vient d’une autre version', async () => {
+    await open({
+      ...NAMED,
+      'x-cv': {
+        format: 1,
+        versions: [
+          { id: 'default', settings: { accent: '#7a1f2b' } },
+          { id: 'acme', name: 'Acme', base: 'default' },
+        ],
+      },
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir Acme' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Mise en page' }))
+    const template = screen.getByRole('button', { name: 'Couleur du modèle' })
+    expect(template).toBeDisabled()
+    await userEvent.click(screen.getByLabelText('Pour toutes les versions'))
+    expect(template).toBeEnabled()
+  })
+
+  it('une lettre tapée pendant l’enregistrement n’est pas annoncée comme enregistrée', async () => {
+    const file = await open(NAMED)
+    let finish: (() => void) | undefined
+    const [handle] = await (window as unknown as { showOpenFilePicker: () => Promise<any[]> }).showOpenFilePicker()
+    handle.createWritable = async () => ({
+      write: (text: string) => new Promise<void>((done) => (finish = () => (file.change(text), done()))),
+      close: async () => {},
+    })
+    await information(/^Identité/)
+    await type('Titre', 'A')
+    await waitFor(() => expect(finish).toBeDefined(), SAVED)
+    await type('Titre', 'AB')
+    finish!()
+    await new Promise((done) => setTimeout(done, 50))
+    expect(file.saved().basics.label).toBe('A')
+    expect(screen.queryByText('Tout est enregistré')).toBeNull()
+  })
+
   it('la version sans offre précise s’appelle « Version générale », sans l’écrire dans le fichier', async () => {
     const file = await open(NAMED)
     expect(screen.getByRole('heading', { name: 'Version générale' })).toBeInTheDocument()

@@ -161,7 +161,11 @@
   <fieldset>
     <legend>Couleur</legend>
     <div class="swatches">
-      <button aria-pressed={s.origins.accent === 'template'} onclick={() => set('accent', null)}>
+      <button
+        aria-pressed={s.origins.accent === 'template'}
+        disabled={!everywhere && !['own', 'template'].includes(s.origins.accent)}
+        onclick={() => set('accent', null)}
+      >
         Couleur du modèle
       </button>
       {#each palette as [name, hex] (hex)}
