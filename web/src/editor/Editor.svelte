@@ -60,7 +60,9 @@
     if (parts[0] !== first.trim() || parts[1] !== last.trim()) [first, last] = parts
   })
 
-  function setName() {
+  function setName(givenName: string, familyName: string) {
+    first = givenName
+    last = familyName
     update((d) => {
       d.basics ??= {}
       d.basics.name = [first.trim(), last.trim()].filter(Boolean).join(' ')
@@ -299,13 +301,14 @@
       {@render photoChoice()}
       <label>
         Prénom
-        <input bind:value={first} oninput={setName} spellcheck="false" autocomplete="given-name" placeholder="Ex. : Camille" />
+        <input value={first} oninput={(e) => setName(e.currentTarget.value, last)} spellcheck="false" autocomplete="given-name" placeholder="Ex. : Camille" />
       </label>
       <label>
-        Nom
+        Nom (obligatoire)
         <input
-          bind:value={last}
-          oninput={setName}
+          value={last}
+          aria-required="true"
+          oninput={(e) => setName(first, e.currentTarget.value)}
           onblur={() => (nameLeft = true)}
           spellcheck="false"
           autocomplete="family-name"

@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
+import { flushSync } from 'svelte'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App.svelte'
 import { core } from '../lib/core'
@@ -283,7 +284,7 @@ describe('la page avec le vrai cœur', () => {
     })
     await userEvent.click(screen.getByRole('link', { name: 'Mes informations' }))
     await type('Prénom', '')
-    await type('Nom', '')
+    await type('Nom (obligatoire)', '')
     await userEvent.click(screen.getByRole('link', { name: 'Mes versions' }))
     await userEvent.click(screen.getByRole('button', { name: 'Ouvrir Acme' }))
     expect(screen.getByText('Comme dans la version « Version générale »')).toBeInTheDocument()
@@ -431,5 +432,48 @@ describe('import d’un PDF', () => {
     const { readFileSync } = await vi.importActual<{ readFileSync: (path: string, encoding: string) => string }>('node:fs')
     const list = readFileSync('../core/src/import/entries.rs', 'utf8').match(/LEVELS: \[&str; 8\] = \[([^\]]*)\]/)![1]
     expect([...list.matchAll(/"([^"]+)"/g)].map((m) => m[1])).toEqual(LEVELS)
+  })
+})
+
+describe('numéro collé avec son indicatif', () => {
+  it.each([
+    ['+33 6 12 34 56 78', 'FR', '06 12 34 56 78'],
+    ['+33612345678', 'FR', '0612345678'],
+    ['+33 (0)6 12 34 56 78', 'FR', '06 12 34 56 78'],
+    ['+32 470 12 34 56', 'BE', '470 12 34 56'],
+    ['+352 621 123 456', 'LU', '621 123 456'],
+    ['+81 90 1234 5678', 'other', '+81 90 1234 5678'],
+  ])('%s', async (pasted, country, number) => {
+    render(App)
+    await userEvent.click(screen.getByRole('button', { name: 'Créer mon CV' }))
+    await type('Numéro', pasted)
+    await fireEvent.blur(screen.getByLabelText('Numéro'))
+    expect(screen.getByLabelText('Pays')).toHaveValue(country)
+    expect(screen.getByLabelText('Numéro')).toHaveValue(number)
+    expect(screen.getByLabelText('Numéro')).not.toHaveAttribute('aria-invalid', 'true')
+  })
+})
+
+describe('vraie frappe : la page se met à jour avant la fin de l’événement', () => {
+  const press = async (field: string | HTMLInputElement, value: string) => {
+    const input = typeof field === 'string' ? screen.getByLabelText<HTMLInputElement>(field) : field
+    input.addEventListener('input', () => flushSync(), { once: true })
+    await fireEvent.input(input, { target: { value } })
+    expect(input).toHaveValue(value)
+  }
+
+  it('prénom, nom, téléphone et compétences gardent ce qui est tapé', async () => {
+    render(App)
+    await userEvent.click(screen.getByRole('button', { name: 'Créer mon CV' }))
+    await press('Prénom', 'Léa')
+    await press('Nom (obligatoire)', 'Martin')
+    await press('Numéro', '06')
+    await information(/^Compétences/)
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter une entrée' }))
+    await press('Compétences (séparées par des virgules)', 'Java,')
+    await information(/^Expériences/)
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter une entrée' }))
+    const year = within(screen.getByRole('group', { name: 'Début' })).getByLabelText<HTMLInputElement>('Année')
+    await press(year, '2024')
   })
 })

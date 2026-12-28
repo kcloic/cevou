@@ -30,7 +30,7 @@ it('sans accès direct : le bouton suit les modifications et le PDF rappelle d�
   render(App)
   await userEvent.click(screen.getByRole('button', { name: 'Créer mon CV' }))
   expect(inHeader()).toBeNull()
-  await type('Nom', 'Martin')
+  await type('Nom (obligatoire)', 'Martin')
   expect(inHeader()).toBeInTheDocument()
   await downloadPdf()
   const message = reminder()!.closest<HTMLElement>('[role=status]')!
@@ -53,7 +53,7 @@ it('accès direct : un clic crée le fichier, puis le bouton ne revient plus', a
   vi.stubGlobal('showSaveFilePicker', async () => target)
   render(App)
   await userEvent.click(screen.getByRole('button', { name: 'Créer mon CV' }))
-  await type('Nom', 'Martin')
+  await type('Nom (obligatoire)', 'Martin')
   await userEvent.click(inHeader()!)
   await waitFor(() => expect(JSON.parse(saved).basics.name).toBe('Martin'))
   await type('Titre', 'Comptable')

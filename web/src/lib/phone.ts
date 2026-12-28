@@ -28,10 +28,10 @@ const digits = (number: string) => number.replace(/[\s.()-]/g, '')
 export function splitPhone(phone: string | undefined): { country: string; number: string } {
   const text = (phone ?? '').trim()
   if (!text.startsWith('+')) return { country: 'FR', number: text }
-  const country = COUNTRIES.filter((c) => c.dial && text.startsWith(c.dial + ' ')).sort((a, b) => b.dial.length - a.dial.length)[0]
+  const country = COUNTRIES.find((c) => c.dial && text.startsWith(c.dial))
   if (!country) return { country: 'other', number: text }
-  const number = text.slice(country.dial.length).trim()
-  return { country: country.code, number: country.code === 'FR' ? '0' + number : number }
+  const number = text.slice(country.dial.length).trim().replace(/^\(0\)\s*/, '')
+  return { country: country.code, number: country.code === 'FR' ? number.replace(/^0?/, '0') : number }
 }
 
 export function joinPhone(country: string, number: string): string {

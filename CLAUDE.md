@@ -60,6 +60,9 @@ Ne rien faire de ce que la spec met hors périmètre.
   Les tests Vitest remplacent `src/lib/core.ts` par un faux module, sauf `RealCore.test.ts`, qui charge le
   vrai WASM : tout nouvel appel au cœur s'y teste. `pnpm test` reconstruit donc d'abord le WASM.
   `web/src/wasm/` est généré (ignoré par git).
+- Champ de saisie dont un `$effect` recopie la valeur extérieure : `value={x}` et tout faire dans `oninput`, jamais
+  `bind:value` + `oninput`. Avec une vraie frappe, Svelte passe l'effet entre les deux et efface la saisie ; les tests
+  ne le voient qu'avec `flushSync` (voir « vraie frappe » dans `RealCore.test.ts`).
 - Typst garde ses calculs en cache : `render::fit` appelle `comemo::evict`, sinon la mémoire de la page
   grossit à chaque frappe.
 - `import/` : `pdf-extract` ne donne ni gras ni police, et peut paniquer sur un PDF inhabituel ; la page l'appelle

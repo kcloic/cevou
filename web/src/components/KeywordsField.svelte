@@ -18,5 +18,13 @@
 
 <label>
   {label}
-  <input placeholder={example && `Ex. : ${example}`} bind:value={text} oninput={() => onchange(splitKeywords(text))} spellcheck="false" />
+  <input
+    placeholder={example && `Ex. : ${example}`}
+    value={text}
+    oninput={(e) => {
+      text = e.currentTarget.value
+      onchange(splitKeywords(text))
+    }}
+    spellcheck="false"
+  />
 </label>

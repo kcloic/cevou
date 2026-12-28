@@ -38,9 +38,17 @@
       type="tel"
       autocomplete={country === 'other' ? 'tel' : 'tel-national'}
       placeholder="Ex. : {example}"
-      bind:value={number}
-      oninput={() => onchange(joinPhone(country, number))}
-      onblur={() => (left = true)}
+      value={number}
+      oninput={(e) => {
+        number = e.currentTarget.value
+        onchange(joinPhone(country, number))
+      }}
+      onblur={() => {
+        left = true
+        if (!number.trim().startsWith('+')) return
+        ;({ country, number } = splitPhone(number))
+        onchange(joinPhone(country, number))
+      }}
       aria-invalid={problem ? 'true' : undefined}
       aria-describedby={problem ? 'phone-problem' : undefined}
     />
