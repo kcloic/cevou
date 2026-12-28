@@ -192,7 +192,7 @@ describe('R1 formulaires', () => {
     expect(screen.getByLabelText('E-mail')).toHaveAttribute('spellcheck', 'false')
     await section('Expériences')
     await openEntry(0)
-    expect(screen.getAllByLabelText('Puce 1')[0]).toHaveAttribute('spellcheck', 'true')
+    expect(screen.getAllByLabelText('Ligne 1')[0]).toHaveAttribute('spellcheck', 'true')
     expect(dateField('Début', 'Année')).toHaveAttribute('spellcheck', 'false')
   })
 })
@@ -407,11 +407,11 @@ describe('R4 ajouter et réordonner', () => {
     await section('Expériences')
     await openEntry(0)
     const first = within(screen.getByRole('group', { name: 'Entrée 1' }))
-    await userEvent.click(first.getByRole('button', { name: 'Supprimer la puce 2' }))
+    await userEvent.click(first.getByRole('button', { name: 'Supprimer la ligne 2' }))
     expect(last().work[0].highlights).toEqual(['A', 'C'])
-    await userEvent.click(first.getByRole('button', { name: 'Monter la puce 2' }))
+    await userEvent.click(first.getByRole('button', { name: 'Monter la ligne 2' }))
     expect(last().work[0].highlights).toEqual(['C', 'A'])
-    await userEvent.click(first.getByRole('button', { name: 'Ajouter une puce' }))
+    await userEvent.click(first.getByRole('button', { name: 'Ajouter une ligne' }))
     expect(last().work[0].highlights).toEqual(['C', 'A', ''])
   })
 })
@@ -733,9 +733,27 @@ describe('R9 entrées repliées', () => {
     expect(up.querySelector('svg')).not.toBeNull()
     expect(screen.getByRole('button', { name: "Descendre l'entrée 2" })).toBeDisabled()
     await openEntry(0)
-    const bullet = screen.getByRole('button', { name: 'Supprimer la puce 1' })
+    const bullet = screen.getByRole('button', { name: 'Supprimer la ligne 1' })
     expect(bullet.textContent?.trim()).toBe('')
-    expect(screen.getByRole('button', { name: 'Monter la puce 1' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Monter la ligne 1' })).toBeDisabled()
+  })
+})
+
+describe('ce que vous avez fait', () => {
+  it('un titre, un conseil et un exemple propre à la rubrique disent quoi écrire', async () => {
+    render(App)
+    await open()
+    for (const [name, example] of [
+      ['Expériences', 'Ex. : Accueil et conseil de 50 clients par jour'],
+      ['Projets', 'Ex. : Création du site avec React, utilisé par 200 étudiants'],
+    ]) {
+      await section(name)
+      await openEntry(0)
+      const lines = within(screen.getByRole('group', { name: 'Ce que vous avez fait' }))
+      expect(lines.getByText(/^Une action par ligne, 2 à 4 lignes\./)).toBeVisible()
+      if (!lines.queryByLabelText('Ligne 1')) await userEvent.click(lines.getByRole('button', { name: 'Ajouter une ligne' }))
+      expect(lines.getByLabelText('Ligne 1')).toHaveAttribute('placeholder', example)
+    }
   })
 })
 

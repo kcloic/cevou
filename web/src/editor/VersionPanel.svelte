@@ -131,7 +131,7 @@
                     <label class="inline">
                       <input
                         type="checkbox"
-                        aria-label="Puce {b + 1} de {name}"
+                        aria-label="Ligne {b + 1} de {name}"
                         checked={!s.bullets || s.bullets.includes(b + 1)}
                         onchange={() => apply(() => core.toggleBullet(json, version, section.key, s.id, b + 1))}
                       />

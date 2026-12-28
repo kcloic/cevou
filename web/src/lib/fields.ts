@@ -8,7 +8,7 @@ export type Section = {
   fields: Field[]
   list?: boolean
   dates?: boolean
-  bullets?: boolean
+  bullets?: string
 }
 
 const text = (key: string, label: string, example: string): Field => ({ key, label, kind: 'text', example })
@@ -54,7 +54,7 @@ export const SECTIONS: Section[] = [
     path: ['work'],
     list: true,
     dates: true,
-    bullets: true,
+    bullets: 'Accueil et conseil de 50 clients par jour',
     fields: [title('position', 'Poste', 'Stagiaire développeur web'), text('name', 'Entreprise', 'Entreprise Exemple'), text('location', 'Lieu', 'Lyon')],
   },
   {
@@ -71,7 +71,7 @@ export const SECTIONS: Section[] = [
     path: ['projects'],
     list: true,
     dates: true,
-    bullets: true,
+    bullets: 'Création du site avec React, utilisé par 200 étudiants',
     fields: [
       title('name', 'Nom', 'Application de gestion de stock'),
       { key: 'description', label: 'Description', kind: 'long', example: 'projet en équipe de 4, en Java et SQL', capital: true },
@@ -110,7 +110,7 @@ export const SECTIONS: Section[] = [
     path: ['volunteer'],
     list: true,
     dates: true,
-    bullets: true,
+    bullets: 'Encadrement de 12 enfants chaque samedi',
     fields: [title('position', 'Rôle', 'Animatrice'), text('organization', 'Organisation', 'Club de football de Lyon')],
   },
   {

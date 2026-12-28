@@ -258,7 +258,7 @@ describe('R6 contenu de la version', () => {
     expect(within(projects).queryByLabelText(/^Afficher/)).toBeNull()
     await userEvent.click(within(projects).getByLabelText('Météo'))
     expect(listed).toHaveBeenLastCalledWith(expect.any(String), 'default', 'projects', 'meteo')
-    await userEvent.click(within(projects).getByLabelText('Puce 2 de Météo'))
+    await userEvent.click(within(projects).getByLabelText('Ligne 2 de Météo'))
     expect(listed).toHaveBeenLastCalledWith(expect.any(String), 'default', 'projects', 'meteo', 2)
     await userEvent.click(within(screen.getByRole('group', { name: 'Expériences' })).getByLabelText('Stagiaire'))
     expect(listed).toHaveBeenLastCalledWith(expect.any(String), 'default', 'work', 'stage')

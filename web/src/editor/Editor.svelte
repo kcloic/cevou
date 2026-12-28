@@ -401,13 +401,40 @@
               {/if}
               {#if current.bullets}
                 {@const highlights: string[] = item.highlights ?? []}
-                <ol class="bullets">
-                  {#each highlights as text, b (b)}
-                    <li>
-                      <label>
-                        Puce {b + 1}
+                <div class="done" role="group" aria-labelledby="done-{index}">
+                  <p class="done-title" id="done-{index}">Ce que vous avez fait</p>
+                  <p class="note">
+                    Une action par ligne, 2 à 4 lignes. Commencez par l'action, ajoutez un chiffre si vous en avez un.
+                  </p>
+                  <ol class="bullets">
+                    {#each highlights as text, b (b)}
+                      <li>
+                        <div class="line-head">
+                          <label for="line-{index}-{b}">Ligne {b + 1}</label>
+                          <div class="icon-row">
+                            <IconButton
+                              name="up"
+                              label="Monter la ligne {b + 1}"
+                              disabled={b === 0}
+                              onclick={() => bullets(index, swapped(highlights.length, b, b - 1))}
+                            />
+                            <IconButton
+                              name="down"
+                              label="Descendre la ligne {b + 1}"
+                              disabled={b === highlights.length - 1}
+                              onclick={() => bullets(index, swapped(highlights.length, b, b + 1))}
+                            />
+                            <IconButton
+                              name="trash"
+                              label="Supprimer la ligne {b + 1}"
+                              onclick={() => bullets(index, without(highlights.length, b))}
+                            />
+                          </div>
+                        </div>
                         <textarea
+                          id="line-{index}-{b}"
                           rows="2"
+                          placeholder="Ex. : {current.bullets}"
                           value={text}
                           oninput={(e) => setBullet(index, b, e.currentTarget.value)}
                           onfocus={(e) => startTyping(e.currentTarget.value)}
@@ -415,30 +442,11 @@
                           spellcheck="true"
                           lang="fr"
                         ></textarea>
-                      </label>
-                      <div class="icon-row">
-                        <IconButton
-                          name="up"
-                          label="Monter la puce {b + 1}"
-                          disabled={b === 0}
-                          onclick={() => bullets(index, swapped(highlights.length, b, b - 1))}
-                        />
-                        <IconButton
-                          name="down"
-                          label="Descendre la puce {b + 1}"
-                          disabled={b === highlights.length - 1}
-                          onclick={() => bullets(index, swapped(highlights.length, b, b + 1))}
-                        />
-                        <IconButton
-                          name="trash"
-                          label="Supprimer la puce {b + 1}"
-                          onclick={() => bullets(index, without(highlights.length, b))}
-                        />
-                      </div>
-                    </li>
-                  {/each}
-                </ol>
-                <button onclick={() => update((d) => (target(d, index).highlights ??= []).push(''))}>Ajouter une puce</button>
+                      </li>
+                    {/each}
+                  </ol>
+                  <button onclick={() => update((d) => (target(d, index).highlights ??= []).push(''))}>Ajouter une ligne</button>
+                </div>
               {/if}
               {#if missing(item).length > 0}
                 <p class="note">Absente des versions : {namesOf(missing(item))}</p>
@@ -505,7 +513,21 @@
     display: grid;
     gap: var(--space-2);
     margin: 0;
-    padding-left: 1.2rem;
+    padding: 0;
+    list-style: none;
+  }
+  .done {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .done-title {
+    margin: 0;
+    font-weight: 600;
+  }
+  .line-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
   }
   .note {
     color: var(--muted);
