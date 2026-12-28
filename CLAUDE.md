@@ -19,7 +19,7 @@ Typst), `ats/` (catalog, coverage, suggest), `import/` (CV en PDF → profil), `
 - Essayer : `cargo run -q -p cv-outil -- pdf example/profile.json -o /tmp/pdf`
 
 Page web (`web/`, Node ≥ 22 et pnpm ; une fois : `rustup target add wasm32-unknown-unknown` et
-`cargo install wasm-bindgen-cli --version 0.2.130 --locked`, même version que dans `Cargo.lock`, `Dockerfile` et `.github/workflows/pages.yml`) :
+`cargo install wasm-bindgen-cli --version 0.2.130 --locked`, même version que dans `Cargo.lock` et `Dockerfile` ; la CI la lit dans `Cargo.lock`) :
 - Installer : `pnpm --dir web install`
 - Générer le WASM (après toute modif de `core/`, `wasm/` ou `templates/`) : `pnpm --dir web wasm`
   (profil cargo `wasm` : ~35 Mo bruts, ~12,3 Mo compressés)
