@@ -31,7 +31,7 @@ fois ; « Mes versions » contient une version par offre, avec ses onglets « Of
 « Contenu » et « Mise en page ». L'aperçu suit à droite, puis « Télécharger le PDF ».
 Dans Chrome et Edge, le profil s'enregistre tout seul dans le fichier ouvert (une seconde après la
 dernière frappe, seulement s'il est valide ; un nouveau CV passe d'abord par « Enregistrer mon
-CV »). Dans Firefox et Safari, « Télécharger mon fichier CV » donne le `mon-cv.json` à garder. Le fichier
+CV », affiché en haut de la page). Dans Firefox et Safari, le même bouton télécharge le `mon-cv.json` à garder. Le fichier
 peut aussi se modifier dans un éditeur à côté : la page le relit (« Recharger mon CV » dans Firefox et
 Safari) et demande lequel garder si les deux ont changé. La photo (`basics.image`) est
 choisie une fois dans la rubrique « Identité » et gardée dans le navigateur ; rien d'autre n'y est stocké.

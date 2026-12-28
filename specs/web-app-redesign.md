@@ -111,7 +111,8 @@ Critères d'acceptation :
       en attente) ; « Modifications non enregistrées » (accès direct sans fichier choisi) ;
       « Modifications non téléchargées » (sans accès direct).
 - [x] Menu « Fichier » : Ouvrir mon CV, Recharger mon CV (sans accès direct), Enregistrer mon CV ou
-      Télécharger mon fichier CV (selon l'accès), Nouveau CV, Voir un exemple, Comment ça
+      Télécharger mon fichier CV (selon l'accès ; « Enregistrer mon CV » passe en bouton dans l'en-tête tant qu'un CV
+      nommé et modifié n'a pas de fichier), Nouveau CV, Voir un exemple, Comment ça
       marche ?. Chaque entrée fait ce que fait le bouton actuel.
 - [x] Le menu s'ouvre au clic et au clavier (Entrée, Espace), se ferme par Échap et après un choix.
 - [x] Comme le Dropdown Menu de shadcn : à l'ouverture au clavier, le focus va sur le premier choix ;

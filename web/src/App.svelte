@@ -26,8 +26,7 @@
   let photo = $state<Photo | null>(null)
   let pages = $state<string[]>([])
   let error = $state('')
-  let downloaded = $state('')
-  let downloadedTimer: ReturnType<typeof setTimeout> | undefined
+  let downloaded = $state<{ file: string } | null>(null)
   let dirty = $state(false)
   let handle = $state<FileSystemFileHandle | null>(null)
   let conflict = $state(false)
@@ -59,6 +58,14 @@
   const saveTone = $derived(
     !dirty ? (stored ? 'saved' : 'unsaved') : handle && !saveFailed ? 'saving' : saveFailed && named ? 'failed' : 'unsaved',
   )
+
+  const mustSave = $derived(named && dirty && !handle)
+
+  $effect(() => {
+    if (!downloaded || mustSave) return
+    const timer = setTimeout(() => (downloaded = null), 5000)
+    return () => clearTimeout(timer)
+  })
 
   let onDisk = ''
   let saveTimer: ReturnType<typeof setTimeout> | undefined
@@ -368,7 +375,7 @@
   const versionName = $derived(info?.versions.find((v) => v.id === version)?.name ?? '')
 
   function download(id = version, chosen = template) {
-    downloaded = ''
+    downloaded = null
     if (!named) {
       error = 'Écrivez votre nom dans « Mes informations » pour télécharger le PDF.'
       return
@@ -381,9 +388,7 @@
       link.download = core.fileName(json, id)
       link.click()
       URL.revokeObjectURL(url)
-      downloaded = link.download
-      clearTimeout(downloadedTimer)
-      downloadedTimer = setTimeout(() => (downloaded = ''), 5000)
+      downloaded = { file: link.download }
     } catch (e) {
       error = String(e)
     }
@@ -409,6 +414,10 @@
 {#if dragging}
   <div class="drop-overlay">Déposez votre fichier CV ici</div>
 {/if}
+
+{#snippet saveButton()}
+  <button class="btn btn-outline save" onclick={direct ? saveAs : downloadProfile}>Enregistrer mon CV</button>
+{/snippet}
 
 <header>
   <a
@@ -437,6 +446,9 @@
       <h1>{profileName || 'Nouveau CV'}</h1>
       <span class="save-state" data-state={saveTone}>{saveState}</span>
     </div>
+    {#if mustSave}
+      {@render saveButton()}
+    {/if}
     <nav class="main-nav" aria-label="Navigation principale">
       <a
         href={hashOf({ view: 'info', section })}
@@ -471,7 +483,7 @@
         {/if}
         {#if !direct}
           <button class="menu-item" onclick={() => fromMenu(downloadProfile)}>Télécharger mon fichier CV</button>
-        {:else if !handle}
+        {:else if !handle && !mustSave}
           <button class="menu-item" onclick={() => fromMenu(saveAs)}>Enregistrer mon CV</button>
         {/if}
         <button class="menu-item" onclick={() => fromMenu(() => guard(() => startNew()))}>Nouveau CV</button>
@@ -521,7 +533,13 @@
       <p class="alert alert-error" role="alert">{error}</p>
     {/if}
     {#if downloaded}
-      <p class="alert" role="status">PDF « {downloaded} » téléchargé.</p>
+      <p class="alert" role="status">
+        PDF « {downloaded.file} » téléchargé.
+        {#if mustSave}
+          <span>Enregistrez aussi votre CV pour pouvoir le modifier plus tard.</span>
+          {@render saveButton()}
+        {/if}
+      </p>
     {/if}
 
     {#if view === 'help'}
@@ -753,7 +771,8 @@
       flex: 1 1 16rem;
       order: 1;
     }
-    header > .btn-primary {
+    header > .btn-primary,
+    header > .save {
       order: 2;
     }
     .verb {

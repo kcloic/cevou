@@ -36,9 +36,10 @@
 
   <h3>Enregistrer votre travail</h3>
   <p>
-    Avec Chrome ou Edge, vos modifications sont écrites toutes seules dans votre fichier CV, une seconde après
-    votre dernière saisie. Avec les autres navigateurs, utilisez « Télécharger mon fichier CV » dans le menu « Fichier » avant
-    de fermer la page, et gardez ce fichier. L'état affiché en haut de la page vous dit s'il reste quelque chose à
+    Quand votre CV n'est pas encore enregistré, le bouton « Enregistrer mon CV » s'affiche en haut de la page. Avec
+    Chrome ou Edge, un seul clic suffit : vos modifications sont ensuite écrites toutes seules dans votre fichier CV,
+    une seconde après votre dernière saisie. Avec les autres navigateurs, le bouton télécharge ce fichier : cliquez avant
+    de fermer la page, et gardez le dernier fichier. L'état affiché en haut de la page vous dit s'il reste quelque chose à
     enregistrer.
   </p>
 
