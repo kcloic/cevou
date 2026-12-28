@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { joinDate, splitDate } from './dates'
 import { excerpt } from './excerpt'
-import { LEVELS, SECTIONS, checksSpelling, entrySummary, fieldProblem, splitKeywords } from './fields'
+import { capitalized, LEVELS, SECTIONS, checksSpelling, entrySummary, fieldProblem, splitKeywords } from './fields'
 import { COUNTRIES, joinPhone, phoneProblem, splitPhone } from './phone'
 
 describe('dates', () => {
@@ -161,4 +161,18 @@ describe('début d’un texte', () => {
     expect(excerpt(`${'a'.repeat(40)} (C#) bcdefghijklm`)).toBe(`${'a'.repeat(40)} (C#)…`)
     expect(excerpt('a'.repeat(51))).toBe(`${'a'.repeat(50)}…`)
   })
+})
+
+it.each([
+  ['vendeuse polyvalente', 'Vendeuse polyvalente'],
+  ['écriture de tests', 'Écriture de tests'],
+  ["l'accueil des clients", "L'accueil des clients"],
+  ['projet.', 'Projet.'],
+  ['iOS et Android', 'iOS et Android'],
+  ['node.js en production', 'node.js en production'],
+  ['github.com/moi', 'github.com/moi'],
+  ['3 mois de stage', '3 mois de stage'],
+  ['', ''],
+])('majuscule au début : « %s » → « %s »', (typed, expected) => {
+  expect(capitalized(typed)).toBe(expected)
 })

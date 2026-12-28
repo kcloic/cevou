@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
   import { core, type VersionChoice } from '../lib/core'
-  import { LEVELS, SECTIONS, checksSpelling, entrySummary, fieldProblem, type Field, type Section } from '../lib/fields'
+  import { LEVELS, SECTIONS, capitalized, checksSpelling, entrySummary, fieldProblem, type Field, type Section } from '../lib/fields'
   import { SvelteSet } from 'svelte/reactivity'
   import PhoneField from '../components/PhoneField.svelte'
   import DateField from '../components/DateField.svelte'
@@ -107,6 +107,12 @@
     if (known && known !== typed) setField(index, key, known)
   }
 
+  let startedEmpty = false
+  const startTyping = (typed: string) => void (startedEmpty = !typed.trim())
+  function capitalize(typed: string, save: (text: string) => void) {
+    const text = capitalized(typed)
+    if (startedEmpty && text !== typed) save(text)
+  }
 
   $effect(() => {
     void open
@@ -144,6 +150,10 @@
     openEntry = null
     if (current.path.length === 1) onchange(core.removeEntry(json, current.key, index))
     else update((d) => read(d, current.path).splice(index, 1))
+  }
+
+  function setBullet(index: number, b: number, text: string) {
+    update((d) => (target(d, index).highlights[b] = text))
   }
 
   function bullets(index: number, order: number[]) {
@@ -215,6 +225,8 @@
           {placeholder}
           value={read(item, field.key.split('.')) ?? ''}
           oninput={(e) => setField(index, field.key, e.currentTarget.value)}
+          onfocus={(e) => startTyping(e.currentTarget.value)}
+          onblur={(e) => field.capital && capitalize(e.currentTarget.value, (v) => setField(index, field.key, v))}
           spellcheck="true"
           lang="fr"
         ></textarea>
@@ -224,7 +236,11 @@
           {placeholder}
           value={read(item, field.key.split('.')) ?? ''}
           oninput={(e) => setField(index, field.key, e.currentTarget.value)}
-          onblur={() => left.add(id)}
+          onfocus={(e) => startTyping(e.currentTarget.value)}
+          onblur={(e) => {
+            left.add(id)
+            if (field.capital) capitalize(e.currentTarget.value, (v) => setField(index, field.key, v))
+          }}
           aria-invalid={problem ? 'true' : undefined}
           aria-describedby={problem ? `${id}-problem` : undefined}
           spellcheck={checksSpelling(field.kind) ? 'true' : 'false'}
@@ -385,7 +401,9 @@
                         <textarea
                           rows="2"
                           value={text}
-                          oninput={(e) => update((d) => (target(d, index).highlights[b] = e.currentTarget.value))}
+                          oninput={(e) => setBullet(index, b, e.currentTarget.value)}
+                          onfocus={(e) => startTyping(e.currentTarget.value)}
+                          onblur={(e) => capitalize(e.currentTarget.value, (v) => setBullet(index, b, v))}
                           spellcheck="true"
                           lang="fr"
                         ></textarea>

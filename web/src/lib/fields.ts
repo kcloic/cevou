@@ -1,6 +1,6 @@
 import { splitDate } from './dates'
 type Kind = 'text' | 'long' | 'email' | 'tel' | 'url' | 'date' | 'keywords' | 'plain' | 'level' | 'language'
-export type Field = { key: string; label: string; kind: Kind; example?: string }
+export type Field = { key: string; label: string; kind: Kind; example?: string; capital?: boolean }
 export type Section = {
   key: string
   label: string
@@ -12,6 +12,7 @@ export type Section = {
 }
 
 const text = (key: string, label: string, example: string): Field => ({ key, label, kind: 'text', example })
+const title = (key: string, label: string, example: string): Field => ({ ...text(key, label, example), capital: true })
 
 export const LEVELS = [
   'Langue maternelle',
@@ -54,7 +55,7 @@ export const SECTIONS: Section[] = [
     list: true,
     dates: true,
     bullets: true,
-    fields: [text('position', 'Poste', 'Stagiaire développeur web'), text('name', 'Entreprise', 'Entreprise Exemple'), text('location', 'Lieu', 'Lyon')],
+    fields: [title('position', 'Poste', 'Stagiaire développeur web'), text('name', 'Entreprise', 'Entreprise Exemple'), text('location', 'Lieu', 'Lyon')],
   },
   {
     key: 'education',
@@ -62,7 +63,7 @@ export const SECTIONS: Section[] = [
     path: ['education'],
     list: true,
     dates: true,
-    fields: [text('studyType', 'Diplôme', 'BTS SIO'), text('area', 'Domaine', 'Informatique'), text('institution', 'Établissement', 'Lycée Ampère, Lyon')],
+    fields: [title('studyType', 'Diplôme', 'BTS SIO'), title('area', 'Domaine', 'Informatique'), text('institution', 'Établissement', 'Lycée Ampère, Lyon')],
   },
   {
     key: 'projects',
@@ -72,8 +73,8 @@ export const SECTIONS: Section[] = [
     dates: true,
     bullets: true,
     fields: [
-      text('name', 'Nom', 'Application de gestion de stock'),
-      { key: 'description', label: 'Description', kind: 'long', example: 'projet en équipe de 4, en Java et SQL' },
+      title('name', 'Nom', 'Application de gestion de stock'),
+      { key: 'description', label: 'Description', kind: 'long', example: 'projet en équipe de 4, en Java et SQL', capital: true },
     ],
   },
   {
@@ -110,7 +111,7 @@ export const SECTIONS: Section[] = [
     list: true,
     dates: true,
     bullets: true,
-    fields: [text('position', 'Rôle', 'Animatrice'), text('organization', 'Organisation', 'Club de football de Lyon')],
+    fields: [title('position', 'Rôle', 'Animatrice'), text('organization', 'Organisation', 'Club de football de Lyon')],
   },
   {
     key: 'awards',
@@ -159,6 +160,12 @@ export function fieldProblem(kind: Kind, value: string): string {
 
 export function checksSpelling(kind: Kind | 'bullets'): boolean {
   return kind === 'text' || kind === 'long' || kind === 'bullets'
+}
+
+export function capitalized(text: string): string {
+  const [word] = text.trimStart().split(/\s/)
+  const written = /[\p{Lu}\d]|\.\S/u.test(word)
+  return written ? text : text.replace(/\S/, (letter) => letter.toUpperCase())
 }
 
 export function splitKeywords(value: string): string[] {
