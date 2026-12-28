@@ -6,6 +6,7 @@
   import PhoneField from '../components/PhoneField.svelte'
   import DateField from '../components/DateField.svelte'
   import KeywordsField from '../components/KeywordsField.svelte'
+  import SoftSkills from '../components/SoftSkills.svelte'
   import Dialog from '../components/Dialog.svelte'
   import Icon from '../components/Icon.svelte'
   import IconButton from '../components/IconButton.svelte'
@@ -34,6 +35,7 @@
   const COMMON_SECTIONS = SECTIONS.filter((s) => !RARE.includes(s.key) && s.key !== 'summary')
   const RARE_SECTIONS = SECTIONS.filter((s) => RARE.includes(s.key))
   let openEntry = $state<number | null>(null)
+  let choosing = $state(false)
   let pending = $state<{ index: number; versions: string[] } | null>(null)
   const languages = core.languageNames()
   let typingLanguage = $state<number | null>(null)
@@ -117,6 +119,7 @@
   $effect(() => {
     void open
     openEntry = null
+    choosing = false
   })
 
   function move(index: number, by: number) {
@@ -132,6 +135,11 @@
     openEntry = items.length
     if (current.path.length === 1) onchange(core.addEntry(json, version, current.key))
     else update((d) => (read(d, current.path.slice(0, -1))[current.path.at(-1)!] ??= []).push({}))
+  }
+
+  function changeSoftSkills(next: string) {
+    if ((JSON.parse(next).skills ?? []).length < items.length) openEntry = null
+    onchange(next)
   }
 
   function blank(item: Item): boolean {
@@ -454,7 +462,15 @@
         </li>
       {/each}
     </ul>
-    <button onclick={add}>Ajouter une entrée</button>
+    <div class="add-row">
+      <button onclick={add}>Ajouter une entrée</button>
+      {#if current.key === 'skills'}
+        <button aria-expanded={choosing} onclick={() => (choosing = !choosing)}>Ajouter des qualités</button>
+      {/if}
+    </div>
+    {#if current.key === 'skills' && choosing}
+      <SoftSkills {json} onchange={changeSoftSkills} />
+    {/if}
   {/if}
   {#if named}
     <button class="btn btn-secondary next" onclick={onversions}>Voir mes versions</button>
@@ -479,6 +495,11 @@
     display: flex;
     gap: var(--space-2);
     align-items: center;
+  }
+  .add-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
   }
   .bullets {
     display: grid;

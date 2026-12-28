@@ -3,6 +3,7 @@ import init, * as wasm from '../wasm/cv_wasm'
 export type VersionChoice = { id: string; name: string; template: string }
 export type TemplateChoice = { id: string; name: string }
 export type ProfileInfo = { versions: VersionChoice[]; templates: TemplateChoice[]; photo: string | null }
+export type SoftSkills = { found: { label: string; chosen: boolean }[]; total: number; typed: string[]; own: boolean }
 export type Photo = { bytes: Uint8Array; extension: string }
 
 export async function ready(): Promise<void> {
@@ -47,6 +48,9 @@ export const core = {
   coverageOf: (json: string, version: string, offer: string): string => wasm.coverageOf(json, version, offer),
   offerMarks: (json: string, version: string, offer: string): string => wasm.offerMarks(json, version, offer),
   addSkill: (json: string, group: number, label: string): string => wasm.addSkill(json, group, label),
+  softSkills: (json: string, query: string): SoftSkills => JSON.parse(wasm.softSkills(json, query)),
+  addSoftSkills: (json: string, labels: string[]): string => wasm.addSoftSkills(json, labels),
+  removeSoftSkill: (json: string, label: string): string => wasm.removeSoftSkill(json, label),
   setVersionField: (json: string, version: string, key: string, value: string | null): string =>
     wasm.setVersionField(json, version, key, value ?? undefined),
   newSummary: (json: string, version: string): string => wasm.newSummary(json, version),

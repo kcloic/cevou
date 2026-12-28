@@ -499,3 +499,117 @@ describe('majuscule au début d’un champ', () => {
     expect(position).toHaveValue('vendeuse')
   })
 })
+
+describe('ajouter des qualités', () => {
+  const COMMON = [
+    'Travail en équipe', 'Autonomie', 'Rigueur', "Sens de l'organisation", "Capacité d'adaptation", "Esprit d'initiative",
+    'Écoute active', 'Sens du service', 'Résolution de problèmes', 'Gestion du stress', 'Ponctualité', 'Créativité',
+  ]
+  const DIVERS = { ...NAMED, skills: [{ name: 'Divers', keywords: ['Permis B', 'autonomie'] }] }
+  const toggle = () => screen.getByRole('button', { name: 'Ajouter des qualités' })
+  const search = () => screen.getByLabelText<HTMLInputElement>('Chercher ou écrire une qualité')
+  const shown = () => within(screen.getByRole('group', { name: 'Qualités proposées' })).queryAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent!.replace('✓', '').trim())
+  const quality = (name: string) => within(screen.getByRole('group', { name: 'Qualités proposées' })).getByRole('button', { name })
+  const openPanel = async (content: object = DIVERS) => {
+    const file = await open(content)
+    await information(/^Compétences/)
+    await userEvent.click(toggle())
+    return file
+  }
+
+  it('R2 : le bouton est dans Compétences seulement, ouvre et referme le panneau sans changer le CV', async () => {
+    const file = await open(DIVERS)
+    const before = file.text()
+    await information(/^Expériences/)
+    expect(screen.queryByRole('button', { name: 'Ajouter des qualités' })).toBeNull()
+    await information(/^Compétences/)
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(toggle())
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true')
+    expect(shown()).toEqual(COMMON)
+    expect(screen.getByText('3 à 5 suffisent, à illustrer dans vos expériences.')).toBeVisible()
+    expect(screen.getByText('Tout est enregistré')).toBeInTheDocument()
+    await userEvent.click(toggle())
+    expect(screen.getByText('Tout est enregistré')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Chercher ou écrire une qualité')).toBeNull()
+    await userEvent.click(toggle())
+    await information(/^Expériences/)
+    await information(/^Compétences/)
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false')
+    expect(file.text()).toBe(before)
+  })
+
+  it('R3 et R4 : un clic ajoute, un second retire, le panneau reste ouvert', async () => {
+    const file = await openPanel()
+    expect(quality('Autonomie')).toHaveAttribute('aria-pressed', 'true')
+    expect(quality('Rigueur')).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(quality('Rigueur'))
+    expect(quality('Rigueur')).toHaveAttribute('aria-pressed', 'true')
+    await waitFor(() => expect(file.saved().skills[1]).toEqual({ name: 'Savoir-être', keywords: ['Rigueur'] }), SAVED)
+    await userEvent.click(quality('Rigueur'))
+    await userEvent.click(quality('Autonomie'))
+    expect(quality('Autonomie')).toHaveAttribute('aria-pressed', 'false')
+    await waitFor(() => expect(file.saved().skills).toEqual([{ name: 'Divers', keywords: ['Permis B'] }]), SAVED)
+  })
+
+  it('R3 : un CV pas encore enregistré le signale après un ajout', async () => {
+    render(App)
+    await userEvent.click(screen.getByRole('button', { name: 'Créer mon CV' }))
+    expect(screen.getByText('Pas encore enregistré')).toBeInTheDocument()
+    await information(/^Compétences/)
+    await userEvent.click(toggle())
+    await userEvent.click(quality('Rigueur'))
+    expect(screen.queryByText('Pas encore enregistré')).toBeNull()
+    expect(screen.getByText(/^Modifications non/)).toBeInTheDocument()
+  })
+
+  it('R5 : la recherche remplace les qualités courantes, le champ vidé les rend', async () => {
+    await openPanel()
+    await userEvent.type(search(), 'stress')
+    expect(shown()).toHaveLength(18)
+    await userEvent.clear(search())
+    await userEvent.type(search(), 'e')
+    expect(shown()).toHaveLength(20)
+    const hidden = core.softSkills(JSON.stringify(DIVERS), 'e').total - 20
+    expect(screen.getByText(`… et ${hidden} autres : précisez la recherche`)).toBeVisible()
+    await userEvent.clear(search())
+    expect(shown()).toEqual(COMMON)
+  })
+
+  it('R6 : sa propre qualité, au bouton ou avec Entrée, champ vidé ensuite', async () => {
+    const file = await openPanel()
+    await userEvent.type(search(), "sens de l'humour")
+    await userEvent.click(screen.getByRole('button', { name: "Ajouter « Sens de l'humour »" }))
+    expect(search()).toHaveValue('')
+    await userEvent.type(search(), 'franchise{Enter}')
+    expect(search()).toHaveValue('')
+    await userEvent.type(search(), 'Curiosité, autonomie, humour{Enter}')
+    await waitFor(
+      () => expect(file.saved().skills[1].keywords).toEqual(["Sens de l'humour", 'Franchise', 'Curiosité', 'Humour']),
+      SAVED,
+    )
+  })
+
+  it('R6 : plusieurs qualités de la liste d’un coup ont aussi leur bouton', async () => {
+    await openPanel(NAMED)
+    await userEvent.type(search(), 'rigueur, autonomie')
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter « Rigueur, Autonomie »' }))
+    expect(quality('Rigueur')).toHaveAttribute('aria-pressed', 'true')
+    expect(quality('Autonomie')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('R6 : une qualité connue n’a pas de bouton, Entrée l’ajoute et ne la retire jamais', async () => {
+    const file = await openPanel()
+    const own = () => screen.queryByRole('button', { name: /^Ajouter «/ })
+    await userEvent.type(search(), 'rigueur')
+    expect(own()).toBeNull()
+    await userEvent.type(search(), '{Enter}')
+    await userEvent.type(search(), 'rigueur{Enter}')
+    await userEvent.clear(search())
+    expect(quality('Rigueur')).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.type(search(), ' , ,')
+    expect(own()).toBeNull()
+    await userEvent.type(search(), '{Enter}')
+    await waitFor(() => expect(file.saved().skills[1].keywords).toEqual(['Rigueur']), SAVED)
+  })
+})

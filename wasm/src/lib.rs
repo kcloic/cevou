@@ -8,6 +8,7 @@ pub mod edit;
 pub mod import;
 pub mod languages;
 pub mod settings;
+pub mod soft_skills;
 pub mod versions;
 
 #[derive(Debug, PartialEq, Serialize)]

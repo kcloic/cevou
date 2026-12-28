@@ -170,6 +170,71 @@ pub fn search_jobs(query: &str) -> (Vec<JobMatch>, usize) {
     (found, total)
 }
 
+const COMMON_SOFT_SKILLS: [&str; 12] = [
+    "Travail en équipe",
+    "Autonomie",
+    "Rigueur",
+    "Sens de l'organisation",
+    "Capacité d'adaptation",
+    "Esprit d'initiative",
+    "Écoute active",
+    "Sens du service",
+    "Résolution de problèmes",
+    "Gestion du stress",
+    "Ponctualité",
+    "Créativité",
+];
+
+const NOT_SOFT_SKILLS: [&str; 17] = [
+    "DCG",
+    "DEC",
+    "DSCG",
+    "Ordre des Experts-Comptables",
+    "Agency management",
+    "Brand storytelling",
+    "Budget management",
+    "Creative direction",
+    "Crisis communication",
+    "Cross-functional collaboration",
+    "Engagement C-level",
+    "Executive presentation",
+    "Project management",
+    "Stakeholder management",
+    "Strategic thinking",
+    "Team leadership",
+    "Vendor management",
+];
+
+pub const MAX_SOFT_SKILLS_SHOWN: usize = 20;
+
+fn soft_skills() -> impl Iterator<Item = &'static str> {
+    tsv_rows(JOBALIGN_KEYWORDS)
+        .filter(|r| r.get(1) == Some(&"Savoir-être") && !NOT_SOFT_SKILLS.contains(&r[0]))
+        .map(|r| r[0])
+}
+
+pub fn search_soft_skills(query: &str) -> (Vec<&'static str>, usize) {
+    let query = normalize(query);
+    if query.is_empty() {
+        return (COMMON_SOFT_SKILLS.to_vec(), COMMON_SOFT_SKILLS.len());
+    }
+    let mut found: Vec<&str> = soft_skills()
+        .filter(|s| normalize(s).contains(&query))
+        .collect();
+    found.sort_by_key(|s| !normalize(s).starts_with(&query));
+    let total = found.len();
+    found.truncate(MAX_SOFT_SKILLS_SHOWN);
+    (found, total)
+}
+
+pub fn soft_skill_named(name: &str) -> Option<&'static str> {
+    soft_skills().find(|s| same_term(s, name))
+}
+
+pub fn same_term(a: &str, b: &str) -> bool {
+    normalize(a) == normalize(b)
+}
+
 fn data_lines(file: &str) -> impl Iterator<Item = &str> {
     file.lines()
         .map(str::trim)
@@ -692,5 +757,72 @@ mod tests {
         assert_eq!(w("docker compose et docker", "Docker"), 2);
         assert_eq!(w("Rust rust", "Rust"), 2);
         assert_eq!(w("rust rust rust rust rust", "Rust"), MAX_WEIGHT);
+    }
+
+    fn labelled_soft_skills() -> Vec<&'static str> {
+        tsv_rows(JOBALIGN_KEYWORDS)
+            .filter(|r| r.get(1) == Some(&"Savoir-être"))
+            .map(|r| r[0])
+            .collect()
+    }
+
+    #[test]
+    fn soft_skills_leave_out_the_intruders() {
+        assert_eq!(labelled_soft_skills().len(), 164);
+        let kept: Vec<&str> = soft_skills().collect();
+        assert_eq!(kept.len(), 147);
+        assert!(NOT_SOFT_SKILLS.iter().all(|s| !kept.contains(s)));
+    }
+
+    #[test]
+    fn soft_skill_lists_match_the_catalog() {
+        let all = labelled_soft_skills();
+        for s in COMMON_SOFT_SKILLS.iter().chain(&NOT_SOFT_SKILLS) {
+            assert!(all.contains(s), "{s}");
+        }
+    }
+
+    #[test]
+    fn common_soft_skills_come_first() {
+        for query in ["", "   "] {
+            assert_eq!(search_soft_skills(query), (COMMON_SOFT_SKILLS.to_vec(), 12));
+        }
+    }
+
+    #[test]
+    fn soft_skill_search_ignores_accents() {
+        let (found, total) = search_soft_skills("stress");
+        assert_eq!((found.len(), total), (18, 18));
+        assert!(found.contains(&"Gestion du stress") && found.contains(&"Résistance au stress"));
+        assert_eq!(search_soft_skills("equipe").1, 8);
+        assert_eq!(search_soft_skills("equipe"), search_soft_skills("Équipe"));
+    }
+
+    #[test]
+    fn soft_skill_search_puts_prefixes_first() {
+        assert_eq!(
+            search_soft_skills("equipe").0,
+            [
+                "Équipe pluridisciplinaire",
+                "Communication avec l'équipe sur site",
+                "Communication en équipe",
+                "Esprit d'équipe",
+                "Leadership d'équipe",
+                "Travail en équipe",
+                "Travail en équipe pluridisciplinaire",
+                "Travail en équipe sous pression",
+            ]
+        );
+        let (found, total) = search_soft_skills("e");
+        assert_eq!(found.len(), MAX_SOFT_SKILLS_SHOWN);
+        assert!(total > 100);
+        assert_eq!(found[0], "Empathie");
+    }
+
+    #[test]
+    fn soft_skill_search_skips_the_intruders() {
+        for query in ["DCG", "vendor"] {
+            assert_eq!(search_soft_skills(query), (vec![], 0), "{query}");
+        }
     }
 }
