@@ -8,5 +8,9 @@ self.onmessage = ({ data }: MessageEvent<ArrayBuffer>) => {
   }
 }
 
-await ready()
-self.postMessage({ ready: true })
+try {
+  await ready()
+  self.postMessage({ ready: true })
+} catch {
+  self.postMessage({})
+}

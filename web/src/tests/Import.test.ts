@@ -240,8 +240,18 @@ describe('lecture à part, dans un worker', () => {
     await expect(failed).rejects.toBe('Trop gros')
   })
 
+  it('lecteur introuvable après une mise à jour du site : dit de recharger la page', async () => {
+    const missing = (await real())(new ArrayBuffer(3))
+    FakeWorker.last.onerror!({ preventDefault: () => {} })
+    await expect(missing).rejects.toMatch(/n'a pas pu démarrer.*rechargez la page/)
+    const engineMissing = (await real())(new ArrayBuffer(3))
+    FakeWorker.last.onmessage!({ data: {} })
+    await expect(engineMissing).rejects.toMatch(/rechargez la page/)
+  })
+
   it('arrêt brutal ou plus de 10 secondes : PDF illisible', async () => {
     const crashed = (await real())(new ArrayBuffer(3))
+    FakeWorker.last.onmessage!({ data: { ready: true } })
     FakeWorker.last.onerror!({ preventDefault: () => {} })
     await expect(crashed).rejects.toBe(UNREADABLE)
     vi.useFakeTimers()

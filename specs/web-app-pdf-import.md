@@ -131,6 +131,8 @@ Critères d'acceptation :
 - [x] Aucun texte (scan) : « Ce PDF ne contient que des images, sans texte à lire. Créez votre CV, ou exportez
       un PDF depuis Word ou LibreOffice. »
 - [x] Mot de passe : « Ce PDF est protégé par un mot de passe. Enregistrez-en une copie sans mot de passe. »
+- [x] Lecteur introuvable (site mis à jour depuis l'ouverture de la page) : « Le lecteur de PDF n'a pas pu démarrer.
+      Enregistrez votre CV, rechargez la page, puis réessayez. »
 - [x] PDF abîmé, ou qui fait échouer le lecteur : « Ce PDF n'a pas pu être lu. »
 - [x] Texte présent mais aucune rubrique reconnue : le CV est créé avec les coordonnées trouvées et tout le reste
       dans le texte non classé.
