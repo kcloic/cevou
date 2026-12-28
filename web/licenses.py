@@ -47,6 +47,6 @@ for path in (ROOT / "assets/fonts").glob("LICENSE-*"):
     users[normalized(path)].append(font)
 
 parts = ["Bibliothèques et polices incluses dans Cévou, avec leurs licences.", "\n".join(sorted(listing))]
-for text, names in sorted(users.items(), key=lambda item: sorted(item[1])):
+for text, names in sorted(users.items(), key=lambda item: (sorted(item[1]), item[0])):
     parts.append("=" * 80 + "\n" + ", ".join(sorted(set(names))) + "\n" + "=" * 80 + "\n\n" + text)
 (ROOT / "web/public/licences.txt").write_text("\n\n".join(parts) + "\n", encoding="utf-8")
