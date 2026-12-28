@@ -1784,6 +1784,58 @@ mod tests {
     }
 
     #[test]
+    fn skills_without_category_leave_no_gap() {
+        for t in TEMPLATES {
+            let gap = |category: &str| {
+                let mut cv = example().cv(DEFAULT_VERSION).unwrap();
+                cv.settings.sections = Some(vec!["skills".into()]);
+                cv.skills.truncate(1);
+                cv.skills[0].category = category.into();
+                let (runs, _) = layout(&compile(&cv, None, t.name).unwrap());
+                let title = runs
+                    .iter()
+                    .find(|r| squash(&r.text) == "compétences")
+                    .unwrap();
+                let first = runs.iter().find(|r| r.text.contains("Java")).unwrap();
+                assert!(runs.iter().all(|r| r.text.trim() != ":"), "{}", t.name);
+                (first.y - title.y, first.x - title.x)
+            };
+            let (down, right) = gap("");
+            assert!(down < 32.0, "{}: {down:.0} pt under the title", t.name);
+            assert!(down <= gap("Langages").0 + 0.5, "{}", t.name);
+            if t.name != "elegant" {
+                assert!(right < 10.0, "{}: {right:.0} pt to the right", t.name);
+            }
+        }
+    }
+
+    #[test]
+    fn creatif_keeps_a_long_email_in_the_sidebar() {
+        let right_edge = (6.2 - 0.6) / 2.54 * 72.0;
+        let sidebar = |email: &str| -> Vec<Run> {
+            let mut cv = example().cv(DEFAULT_VERSION).unwrap();
+            cv.identity.email = email.into();
+            let (runs, _) = layout(&compile(&cv, None, "creatif").unwrap());
+            runs.into_iter().filter(|r| r.x < right_edge).collect()
+        };
+        for email in [
+            "camille.martin.dupont@exemple.fr",
+            "alexandrine.vandenberghe.lefebvre@etudiant.universite.exemple.fr",
+        ] {
+            for r in sidebar(email) {
+                assert!(
+                    r.x + r.w <= right_edge + 0.5,
+                    "{email}: {} sticks out",
+                    r.text
+                );
+                assert!(r.size >= 6.5, "{email}: {} is too small", r.text);
+            }
+        }
+        let whole = "camille.martin.dupont@exemple.fr";
+        assert!(sidebar(whole).iter().any(|r| r.text == whole));
+    }
+
+    #[test]
     fn elegant_is_centered() {
         let cv = example().cv(DEFAULT_VERSION).unwrap();
         let doc = compile(&cv, None, "elegant").unwrap();
