@@ -110,7 +110,7 @@ Une version :
 | `encadre` | Chaque rubrique dans un cadre fin de couleur | oui | Commerce, gestion |
 | `monogramme` | Initiales dans un rond, colonne étroite à gauche | non | Envoi direct, profils créatifs |
 
-Chaque modèle affiche ses rubriques par défaut ; tout se règle dans `x-cv.settings` (tout le profil)
+Chaque modèle affiche toutes les rubriques remplies, dans son propre ordre ; tout se règle dans `x-cv.settings` (tout le profil)
 ou dans `settings` d'une version (hérité par `base`), une valeur absente reprenant le niveau du dessous
 (modèle < profil < version) :
 
@@ -132,7 +132,8 @@ l'ordre, parmi `education`, `projects`, `experience`, `skills`, `languages`, `ce
 
 Un modèle est un dossier `templates/<id>/` : `main.typ` (mise en page, lit `/cv.json`, la version déjà
 appliquée) et `settings.json` (nom, description, photo, réglages par défaut). Les briques communes
-(en-tête, rubrique, entrée, frise…) sont dans `templates/lib/`. Pour ajouter un modèle : créer le dossier,
+(en-tête, rubrique, entrée, frise…) sont dans `templates/lib/`. Ses `sections` citent toutes les rubriques
+(un test le vérifie). Pour ajouter un modèle : créer le dossier,
 l'ajouter à `TEMPLATES` et ses fichiers à `FILES` dans `core/src/render/mod.rs`.
 
 ## Analyse ATS

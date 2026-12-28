@@ -25,4 +25,5 @@
   settings.sections,
   heading: section.with(centered: true),
   item: entry.with(centered: true),
+  rows-width: auto,
 )

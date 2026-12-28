@@ -487,6 +487,12 @@ mod r5_entries {
     }
 
     #[test]
+    fn a_lone_slash_does_not_hide_the_date() {
+        let (range, period) = dates::find("Vendeur / Caissier, 2023").unwrap();
+        assert_eq!((range.start, period.end.as_str()), (20, "2023"));
+    }
+
+    #[test]
     fn every_template_round_trips() {
         let expected = serde_json::to_value(example()).unwrap();
         for t in render::TEMPLATES {

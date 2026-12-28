@@ -7,7 +7,7 @@
     "font": "Inter",
     "size": 10,
     "margins": { "x": 1.8, "y": 1.2 },
-    "sections": ["experience", "education", "projects", "skills", "languages", "certificates"],
+    "sections": ["experience", "education", "projects", "skills", "languages", "certificates", "volunteer", "awards", "publications", "interests"],
     "titles": {}
   }
 }

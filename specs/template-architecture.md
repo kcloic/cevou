@@ -53,7 +53,9 @@ Professionnel…), puisque l'utilisateur les écrit
 dans son profil (exception assumée à « noms de fichiers en anglais », notée dans CLAUDE.md).
 `settings.json` contient le nom et la description affichés à l'utilisateur, si le modèle a un
 emplacement pour la photo, et ses réglages par défaut complets, dont ses propres rubriques affichées :
-chaque modèle choisit ce qu'il montre.
+chaque modèle choisit l'ordre des rubriques.
+
+> Depuis le 2026-12-28, chaque modèle affiche aussi, à la suite, les autres rubriques remplies ; ce tableau garde l'ordre d'origine.
 
 | Identifiant | Nom | Mise en page | Photo | Rubriques par défaut (ordre) |
 |---|---|---|---|---|
@@ -72,8 +74,7 @@ Critères d'acceptation :
       `settings.json`.
 - [x] Chaque `settings.json` de modèle est complet et valide (mêmes règles que R4) et a un nom et une
       description non vides, vérifié par test.
-- [x] Les rubriques par défaut diffèrent selon le modèle : sans réglage, `elegant` n'affiche pas
-      « Centres d'intérêt » même si le profil en a, `creatif` les affiche.
+- [x] Sans réglage, toute rubrique remplie s'affiche dans chaque modèle ; seul l'ordre diffère.
 - [x] Chaque version de l'exemple tient sur 1 page dans chacun des 6 modèles (test existant étendu).
 - [x] Un modèle sans photo n'affiche pas la photo même si le profil en a une ; un modèle avec photo,
       sur un profil sans photo, n'a pas d'emplacement vide.

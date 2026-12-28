@@ -225,6 +225,7 @@ pub fn find(text: &str) -> Option<(Range<usize>, Period)> {
     let tokens = tokens(text);
     let impossible = |t: &Token| {
         t.key.contains('/')
+            && t.key != "/"
             && t.key.chars().all(|c| c.is_ascii_digit() || c == '/')
             && period(std::slice::from_ref(t)).is_none()
     };

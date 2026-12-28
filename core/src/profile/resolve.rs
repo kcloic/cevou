@@ -508,7 +508,7 @@ mod tests {
     #[test]
     fn hidden_sections_do_not_count_in_text() {
         let mut extra = crate::profile::extra_sections();
-        extra["x-cv"] = serde_json::json!({ "settings": { "template": "chronologique" } });
+        extra["x-cv"] = serde_json::json!({ "settings": { "sections": ["experience"] } });
         let shown = crate::profile::example_with(crate::profile::extra_sections()).unwrap();
         let hidden = crate::profile::example_with(extra).unwrap();
         assert!(

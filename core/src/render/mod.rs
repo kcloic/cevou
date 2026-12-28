@@ -635,14 +635,17 @@ mod tests {
     }
 
     #[test]
-    fn default_sections_differ_by_template() {
+    fn every_filled_section_shows_in_every_template() {
         let cv = crate::profile::example_with(crate::profile::extra_sections())
             .unwrap()
             .cv(DEFAULT_VERSION)
             .unwrap();
-        let shows = |t: &str| text(&compile(&cv, None, t).unwrap()).contains("centres d'intérêt");
-        assert!(!shows("elegant"));
-        assert!(shows("creatif"));
+        for t in TEMPLATES {
+            let shown = text(&compile(&cv, None, t.name).unwrap());
+            for (key, title) in crate::profile::SECTION_TITLES {
+                assert!(shown.contains(&title.to_lowercase()), "{} : {key}", t.name);
+            }
+        }
     }
 
     fn text_offsets(doc: &PagedDocument) -> f64 {
@@ -1959,7 +1962,7 @@ mod tests {
 
     #[test]
     fn fit_fills_elegant() {
-        let cv = example().cv(DEFAULT_VERSION).unwrap();
+        let cv = example().cv("backend").unwrap();
         let fitted = fit(&cv, None, "elegant").unwrap();
         assert_eq!(fitted.pages().len(), 1);
         let normal = compile(&cv, None, "elegant").unwrap();

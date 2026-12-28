@@ -7,7 +7,7 @@
     "font": "Lato",
     "size": 10,
     "margins": { "x": 1.2, "y": 1.1 },
-    "sections": ["skills", "languages", "interests", "experience", "projects", "education"],
+    "sections": ["skills", "languages", "interests", "experience", "projects", "education", "certificates", "volunteer", "awards", "publications"],
     "titles": {}
   }
 }
